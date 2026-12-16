@@ -1,4 +1,4 @@
-import { currentQuestion, markSolved, onQuestionChange } from './questions.js';
+import { currentQuestion, markSolved, onQuestionChange, solvedActions } from './questions.js';
 import { reconnectTerminals } from './terminals.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +39,8 @@ async function poll() {
   let next = { state: 'offline', detail: '' };
   try {
     const res = await fetch('/api/env/status', { cache: 'no-store' });
+    // The session ended (expired, or signed out in another tab): back to sign in.
+    if (res.status === 401) return location.reload();
     if (res.ok) next = await res.json();
   } catch { /* stays offline */ }
   if (next.state === 'ready' && !['ready', 'preparing'].includes(state)) reconnectTerminals();
@@ -83,6 +85,10 @@ export function initEnvironment() {
     action(`/api/check/${id}`, 'Checking your answer...', (r) => {
       if (r.passed) markSolved(id);
       showResult(r.passed ? 'ok' : 'bad', r.passed ? 'Correct!' : 'Not correct yet', r.checks, r.error);
+      if (r.passed) {
+        $('result').append(solvedActions());
+        $('result').scrollTop = $('result').scrollHeight;
+      }
     });
   };
   $('reset-cluster').onclick = () => {

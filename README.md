@@ -23,11 +23,13 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
 | `frontend/` | The web app, served by nginx |
 | `backend/env/` | Owns the cluster (kind in Docker-in-Docker), prepares questions, serves the terminal |
 | `backend/checker/` | Runs a question's `check.sh` |
+| `backend/auth/` | Sign up, sign in and sessions, stored in PostgreSQL |
 | `questions/` | All scenarios |
 
 ## Add a scenario
 
 1. Create `questions/<category>/<category>-<number>-<slug>/` with:
+   - `intro.md`: what the scenario covers, shown before the task
    - `question.md`: the task, hints and solution
    - `setup.sh`: prepares the cluster. It must work when run again on a used cluster
    - `check.sh`: prints `PASS: ...` or `FAIL: ...` lines (helpers are in `backend/lib.sh`)
@@ -37,12 +39,4 @@ Ids must be unique across exams, so prefix the category for the other exams, for
 
 ## Release
 
-```bash
-git tag v0.2.0
-```
-
-```bash
-git push origin v0.2.0
-```
-
-GitHub Actions publishes `kubedrill-frontend`, `kubedrill-env` and `kubedrill-checker` to GHCR for amd64 and arm64. Then bump the default version in `lab/docker-compose.yml` in cka-prep.
+Change the version in `VERSION` in your PR. When the PR is merged to `main`, GitHub Actions publishes `kubedrill-frontend`, `kubedrill-env`, `kubedrill-checker` and `kubedrill-auth` to GHCR for amd64 and arm64. Then bump the default version in `lab/docker-compose.yml` in cka-prep.

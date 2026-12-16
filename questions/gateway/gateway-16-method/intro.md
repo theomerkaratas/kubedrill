@@ -1,0 +1,4 @@
+```text
+matches:
+- method: POST
+```

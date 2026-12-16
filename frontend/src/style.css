@@ -502,3 +502,17 @@ body[data-page="scenario"][data-stage="intro"] :is(.timer, #reset-cluster, .view
 .action:hover { border-color: var(--border-hover); }
 .action.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
 .action.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+/* Lessons in an intro: paragraphs and diagrams */
+.intro-card { width: min(720px, 100%); }
+.intro-body p { margin: 12px 0; }
+.intro-body p:first-child { margin-top: 0; }
+.intro-body pre {
+  margin: 14px 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font: 12.5px/1.55 var(--mono);
+}
+.intro-body pre code { font-size: inherit; }

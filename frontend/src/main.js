@@ -1,5 +1,6 @@
 import './style.css';
-import { initQuestions, onQuestionChange } from './questions.js';
+import { requireUser } from './auth.js';
+import { initQuestions, onQuestionChange, setUser } from './questions.js';
 import { initTerminals } from './terminals.js';
 import { initEnvironment } from './environment.js';
 
@@ -117,12 +118,16 @@ function initCopy() {
   });
 }
 
-initSplitter();
-initTimer();
-initCopy();
 initTheme();
-initMobile();
-initTerminals();
-initEnvironment();
-// Last: it routes to the current URL, which notifies the modules above.
-initQuestions();
+requireUser().then((user) => {
+  if (!user) return;
+  setUser(user);
+  initSplitter();
+  initTimer();
+  initCopy();
+  initMobile();
+  initTerminals();
+  initEnvironment();
+  // Last: it routes to the current URL, which notifies the modules above.
+  initQuestions();
+});

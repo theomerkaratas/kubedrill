@@ -29,12 +29,18 @@ const listeners = [];
 export const currentQuestion = () => current;
 export const onQuestionChange = (fn) => listeners.push(fn);
 
+// Solved marks are kept per account.
+let solvedKey = 'solved';
+export function setUser(user) {
+  solvedKey = `solved:${user.id}`;
+}
+
 function solved() {
-  try { return new Set(JSON.parse(localStorage.getItem('solved')) ?? []); } catch { return new Set(); }
+  try { return new Set(JSON.parse(localStorage.getItem(solvedKey)) ?? []); } catch { return new Set(); }
 }
 
 export function markSolved(id) {
-  try { localStorage.setItem('solved', JSON.stringify([...solved().add(id)])); } catch {}
+  try { localStorage.setItem(solvedKey, JSON.stringify([...solved().add(id)])); } catch {}
 }
 
 function groupByCategory(all) {
@@ -94,7 +100,7 @@ function countCard(href, title, description, items) {
 }
 
 function renderHome() {
-  renderMenu('KubeDrill', 'Pick an exam', exams.map((exam) => {
+  renderMenu('kubedrill', 'Pick an exam', exams.map((exam) => {
     const items = exam.categories.flatMap((c) => c.items);
     if (items.length) return countCard(exam.path, exam.label, exam.name, items);
     const soon = el('div', 'card soon');
@@ -176,6 +182,49 @@ async function loadText(q) {
   }
 }
 
+// Every scenario opens on an intro of what it covers; "Next" reveals the task.
+function setStage(stage) {
+  document.body.dataset.stage = stage;
+  document.getElementById('workspace').inert = stage === 'intro';
+}
+
+async function loadIntro(q) {
+  const mine = request;
+  const c = q.category;
+  const body = document.getElementById('intro-body');
+  body.replaceChildren();
+  document.getElementById('intro-kicker').textContent = `${c.exam.label} · ${c.label} · Scenario ${c.items.indexOf(q) + 1} of ${c.items.length}`;
+  document.getElementById('intro-title').textContent = q.name;
+  document.getElementById('intro-next').onclick = () => setStage('task');
+  setStage('intro');
+  try {
+    const res = await fetch(q.file.replace(/question\.md$/, 'intro.md'), { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const md = await res.text();
+    if (mine === request) body.innerHTML = DOMPurify.sanitize(marked.parse(md));
+  } catch {
+    // A scenario without an intro opens on its task.
+    if (mine === request) setStage('task');
+  }
+}
+
+// Shown under a correct answer.
+export function solvedActions() {
+  const box = el('div', 'result-actions');
+  const items = current.category.items;
+  const next = items[items.indexOf(current) + 1];
+  if (next) {
+    const a = el('a', 'action primary', 'Next →');
+    a.href = next.path;
+    a.title = next.name;
+    box.append(a);
+  }
+  const exit = el('a', 'action', 'Exit to main menu');
+  exit.href = '/menu';
+  box.append(exit);
+  return box;
+}
+
 function resolve() {
   let path = location.pathname.replace(/\/+$/, '');
   // Links from before the exam was part of the URL: /helm/4
@@ -194,7 +243,7 @@ function navigate(e) {
   const a = e.target.closest('a');
   if (!a || a.origin !== location.origin || a.target || e.defaultPrevented) return;
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  if (!a.matches('.back, .brand, .card, .crumbs a')) return;
+  if (!a.matches('.back, .brand, .card, .crumbs a, .action')) return;
   e.preventDefault();
   if (a.pathname !== location.pathname) history.pushState(null, '', a.pathname);
   route();
@@ -222,17 +271,21 @@ function route() {
     renderHome();
   }
   const name = question?.name ?? category?.label ?? exam?.label;
-  document.title = name ? `${name} · KubeDrill` : 'KubeDrill';
+  document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;
   current = question;
   request++;
   listeners.forEach((fn) => fn(current));
-  if (current) loadText(current);
+  if (current) {
+    loadText(current);
+    loadIntro(current);
+  }
 }
 
 function fail(title, text) {
   document.body.dataset.page = 'scenario';
+  setStage('task');
   showMessage(title, text);
 }
 

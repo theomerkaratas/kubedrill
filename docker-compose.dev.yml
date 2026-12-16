@@ -13,7 +13,7 @@ services:
       - "127.0.0.1:${LAB_PORT:-8081}:80"
     volumes:
       - ./questions:/questions:ro
-    depends_on: [env, checker]
+    depends_on: [env, checker, auth]
 
   env:
     build:
@@ -34,6 +34,39 @@ services:
       - dind-socket:/run/dind
     depends_on: [env]
 
+  auth:
+    build:
+      context: .
+      dockerfile: backend/auth/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://kubedrill:${POSTGRES_PASSWORD:-kubedrill}@db:5432/kubedrill
+    networks: [default, db]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Only the auth service can reach the database. In particular the env service
+  # can't, which matters because the lab terminal is a root shell inside it.
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kubedrill
+      POSTGRES_DB: kubedrill
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kubedrill}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kubedrill"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+networks:
+  db:
+    internal: true
+
 volumes:
   dind-socket:
   dind-data:
+  db-data:

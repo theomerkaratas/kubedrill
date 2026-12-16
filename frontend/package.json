@@ -1,0 +1,19 @@
+{
+  "name": "kubedrill-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "dompurify": "^3.5.1",
+    "marked": "^15.0.12"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6"
+  }
+}

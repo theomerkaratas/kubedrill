@@ -1,0 +1,226 @@
+"""Environment backend: owns the lab cluster, runs question setups, serves the terminal."""
+import asyncio
+import fcntl
+import json
+import os
+import pty
+import re
+import signal
+import struct
+import subprocess
+import termios
+
+from aiohttp import WSMsgType, web
+
+CLUSTER = "cka"
+CONTROLPLANE = "cka-control-plane"
+NODE_IMAGE = os.environ["NODE_IMAGE"]
+# "<category>-<number>-<slug>"; the files live in /questions/<category>/<id>/
+QUESTION_ID = re.compile(r"^([a-zA-Z0-9][a-zA-Z0-9_-]*?)-[0-9]+-[a-zA-Z0-9_-]+$")
+SETUP_TIMEOUT = 600
+
+state = {"state": "starting", "detail": "Starting Docker"}
+lock = asyncio.Lock()
+
+
+async def run(*cmd, timeout=600):
+    proc = await asyncio.create_subprocess_exec(
+        *cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout)
+    except asyncio.TimeoutError:
+        os.killpg(proc.pid, signal.SIGKILL)
+        await proc.wait()
+        return 124, f"timed out after {timeout}s"
+    return proc.returncode, out.decode(errors="replace")
+
+
+def set_state(value, detail=""):
+    state.update(state=value, detail=detail)
+    print(f"[{value}] {detail}", flush=True)
+
+
+async def create_cluster():
+    set_state("starting", "Creating the cluster (the first run downloads ~1 GB)")
+    await run("kind", "delete", "cluster", "--name", CLUSTER)
+    code, out = await run("kind", "create", "cluster", "--name", CLUSTER,
+                          "--image", NODE_IMAGE, "--config", "/lab/kind.yaml",
+                          "--wait", "180s", timeout=900)
+    if code:
+        raise RuntimeError(out[-2000:])
+    set_state("starting", "Installing terminal tools")
+    code, out = await install_tools()
+    if code:
+        print(f"warning: could not install terminal tools:\n{out}", flush=True)
+    await install_helm()
+
+
+async def install_tools():
+    script = r"""
+cat >> /root/.bashrc <<'EOF'
+export KUBECONFIG=/etc/kubernetes/admin.conf
+alias k=kubectl
+source <(kubectl completion bash)
+complete -o default -F __start_kubectl k
+EOF
+apt-get update -qq && apt-get install -y -qq vim bash-completion less >/dev/null &&
+echo 'source /usr/share/bash-completion/bash_completion' | cat - /root/.bashrc > /tmp/rc && mv /tmp/rc /root/.bashrc
+"""
+    return await run("docker", "exec", CONTROLPLANE, "bash", "-c", script, timeout=240)
+
+
+async def install_helm():
+    code, out = await run("docker", "cp", "/lab/bin/helm", f"{CONTROLPLANE}:/usr/local/bin/helm")
+    if code:
+        raise RuntimeError(f"could not install helm on the control plane: {out}")
+
+
+async def cluster_healthy():
+    code, _ = await run("docker", "exec", CONTROLPLANE, "kubectl",
+                        "--kubeconfig=/etc/kubernetes/admin.conf", "get", "--raw=/readyz",
+                        timeout=15)
+    return code == 0
+
+
+async def boot():
+    async with lock:
+        try:
+            for _ in range(60):
+                if (await run("docker", "info", timeout=10))[0] == 0:
+                    break
+                await asyncio.sleep(1)
+            else:
+                raise RuntimeError("Docker did not start. Is the container privileged?")
+
+            _, clusters = await run("kind", "get", "clusters")
+            if CLUSTER in clusters.split():
+                set_state("starting", "Waiting for the existing cluster")
+                await run("sh", "-c", f"docker start $(docker ps -aq --filter label=io.x-k8s.kind.cluster={CLUSTER})")
+                for _ in range(40):
+                    if await cluster_healthy():
+                        await install_helm()
+                        set_state("ready")
+                        return
+                    await asyncio.sleep(3)
+            await create_cluster()
+            set_state("ready")
+        except Exception as exc:
+            set_state("error", str(exc))
+
+
+async def get_status(_):
+    return web.json_response(state)
+
+
+async def prepare(request):
+    qid = request.match_info["id"]
+    match = QUESTION_ID.match(qid)
+    script = f"/questions/{match[1]}/{qid}/setup.sh" if match else None
+    if not script or not os.path.isfile(script):
+        return web.json_response({"ok": False, "output": "This question has no setup.sh"}, status=404)
+    if lock.locked() or state["state"] != "ready":
+        return web.json_response({"ok": False, "output": "The environment is busy or not ready"}, status=409)
+    async with lock:
+        set_state("preparing", qid)
+        try:
+            code, out = await run(
+                "bash", "-c", 'source /lab/lib.sh; set -eo pipefail; source "$1"', "setup", script,
+                timeout=SETUP_TIMEOUT)
+        finally:
+            set_state("ready")
+    return web.json_response({"ok": code == 0, "output": out[-10000:]})
+
+
+async def reset(_):
+    if lock.locked():
+        return web.json_response({"ok": False, "output": "The environment is busy"}, status=409)
+
+    async def job():
+        async with lock:
+            try:
+                await create_cluster()
+                set_state("ready")
+            except Exception as exc:
+                set_state("error", str(exc))
+
+    set_state("starting", "Resetting the cluster")
+    asyncio.create_task(job())
+    return web.json_response({"ok": True}, status=202)
+
+
+def set_size(fd, cols, rows):
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+
+
+async def terminal(request):
+    ws = web.WebSocketResponse(heartbeat=30)
+    await ws.prepare(request)
+    if state["state"] not in ("ready", "preparing"):
+        await ws.close()
+        return ws
+
+    master, slave = pty.openpty()
+    set_size(master, 80, 24)
+    proc = subprocess.Popen(
+        ["docker", "exec", "-it", "-e", "TERM=xterm-256color", "-w", "/root", CONTROLPLANE, "bash"],
+        stdin=slave, stdout=slave, stderr=slave, start_new_session=True,
+        preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
+    os.close(slave)
+
+    loop = asyncio.get_running_loop()
+    queue = asyncio.Queue()
+
+    def readable():
+        try:
+            data = os.read(master, 65536)
+        except OSError:
+            data = b""
+        if not data:
+            loop.remove_reader(master)
+        queue.put_nowait(data)
+
+    loop.add_reader(master, readable)
+
+    async def pump():
+        while data := await queue.get():
+            await ws.send_bytes(data)
+        await ws.close()
+
+    pump_task = asyncio.create_task(pump())
+    try:
+        async for msg in ws:
+            if msg.type == WSMsgType.BINARY:
+                data = msg.data
+                while data:
+                    data = data[os.write(master, data):]
+            elif msg.type == WSMsgType.TEXT:
+                try:
+                    m = json.loads(msg.data)
+                    if m.get("type") == "resize":
+                        set_size(master, int(m["cols"]), int(m["rows"]))
+                except (ValueError, KeyError, struct.error):
+                    pass
+    finally:
+        loop.remove_reader(master)
+        pump_task.cancel()
+        if proc.poll() is None:
+            proc.kill()
+        await loop.run_in_executor(None, proc.wait)
+        os.close(master)
+    return ws
+
+
+async def on_startup(app):
+    app["boot"] = asyncio.create_task(boot())
+
+
+app = web.Application()
+app.on_startup.append(on_startup)
+app.add_routes([
+    web.get("/api/env/status", get_status),
+    web.post("/api/env/prepare/{id}", prepare),
+    web.post("/api/env/reset", reset),
+    web.get("/ws/terminal", terminal),
+])
+web.run_app(app, port=8000, print=None)

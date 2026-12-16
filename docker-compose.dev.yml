@@ -1,0 +1,39 @@
+# Development: builds the images from this checkout and mounts questions/,
+# so a new or edited question shows up on a page refresh.
+#
+#   docker compose -f docker-compose.dev.yml up -d --build
+name: kubedrill-dev
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8081}:80"
+    volumes:
+      - ./questions:/questions:ro
+    depends_on: [env, checker]
+
+  env:
+    build:
+      context: .
+      dockerfile: backend/env/Dockerfile
+    privileged: true
+    volumes:
+      - ./questions:/questions:ro
+      - dind-socket:/run/dind
+      - dind-data:/var/lib/docker
+
+  checker:
+    build:
+      context: .
+      dockerfile: backend/checker/Dockerfile
+    volumes:
+      - ./questions:/questions:ro
+      - dind-socket:/run/dind
+    depends_on: [env]
+
+volumes:
+  dind-socket:
+  dind-data:

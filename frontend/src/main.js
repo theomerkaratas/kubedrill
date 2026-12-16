@@ -1,0 +1,128 @@
+import './style.css';
+import { initQuestions, onQuestionChange } from './questions.js';
+import { initTerminals } from './terminals.js';
+import { initEnvironment } from './environment.js';
+
+const $ = (id) => document.getElementById(id);
+
+function initSplitter() {
+  const splitter = $('splitter');
+  const workspace = $('workspace');
+  let pct = 40;
+  const set = (value) => {
+    pct = Math.min(75, Math.max(20, value));
+    workspace.style.setProperty('--split', `${pct}%`);
+  };
+  splitter.onpointerdown = (e) => {
+    splitter.setPointerCapture(e.pointerId);
+    splitter.classList.add('dragging');
+  };
+  splitter.onpointermove = (e) => {
+    if (!splitter.hasPointerCapture(e.pointerId)) return;
+    const { left, width } = workspace.getBoundingClientRect();
+    set(((e.clientX - left) / width) * 100);
+  };
+  splitter.onlostpointercapture = () => splitter.classList.remove('dragging');
+  splitter.onkeydown = (e) => {
+    if (e.key === 'ArrowLeft') set(pct - 2);
+    if (e.key === 'ArrowRight') set(pct + 2);
+  };
+}
+
+function initTimer() {
+  let elapsed = 0;
+  let startedAt = null;
+  const render = () => {
+    const total = Math.floor((elapsed + (startedAt ? Date.now() - startedAt : 0)) / 1000);
+    $('timer-value').textContent = [total / 3600, (total / 60) % 60, total % 60]
+      .map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
+  };
+  $('timer-toggle').onclick = () => {
+    if (startedAt) {
+      elapsed += Date.now() - startedAt;
+      startedAt = null;
+    } else {
+      startedAt = Date.now();
+    }
+    $('timer-toggle').textContent = startedAt ? 'Pause' : 'Start';
+    render();
+  };
+  const reset = () => {
+    elapsed = 0;
+    startedAt = null;
+    $('timer-toggle').textContent = 'Start';
+    render();
+  };
+  $('timer-reset').onclick = reset;
+  // Every scenario is timed on its own.
+  onQuestionChange(reset);
+  setInterval(render, 500);
+}
+
+function initTheme() {
+  const root = document.documentElement;
+  const set = (theme) => {
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === 'white' ? '#ffffff' : '#000000';
+    try { localStorage.setItem('theme', theme); } catch {}
+  };
+  $('theme-toggle').onclick = () => set(root.dataset.theme === 'white' ? 'black' : 'white');
+  set(root.dataset.theme);
+}
+
+function initMobile() {
+  const workspace = $('workspace');
+  const buttons = [...document.querySelectorAll('#view-switch button[data-view]')];
+  const show = (view) => {
+    workspace.dataset.view = view;
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  };
+  for (const button of buttons) {
+    button.onclick = () => {
+      show(button.dataset.view);
+      document.activeElement?.blur();
+    };
+  }
+  onQuestionChange(() => show('task'));
+  // iOS doesn't shrink the page when the on-screen keyboard opens; follow the visible height.
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const fitViewport = () => {
+    if (Math.abs(vv.scale - 1) > 0.01) return;
+    document.documentElement.style.setProperty('--app-height', `${vv.height}px`);
+    window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', fitViewport);
+  fitViewport();
+}
+
+function initCopy() {
+  let hide;
+  const toast = (text) => {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(hide);
+    hide = setTimeout(() => el.classList.remove('show'), 1500);
+  };
+  $('task-content').addEventListener('click', async (e) => {
+    const code = e.target.closest('code');
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code.textContent.replace(/\n$/, ''));
+      toast('Copied');
+    } catch {
+      toast('Could not copy');
+    }
+  });
+}
+
+initSplitter();
+initTimer();
+initCopy();
+initTheme();
+initMobile();
+initTerminals();
+initEnvironment();
+// Last: it routes to the current URL, which notifies the modules above.
+initQuestions();

@@ -1,0 +1,3 @@
+check "expiration.txt lists the certificates" on "$CONTROLPLANE" 'f=/course/kubeadm-09/expiration.txt; grep -q "^apiserver " $f && grep -q "^admin.conf " $f'
+check "The apiserver certificate was renewed" on "$CONTROLPLANE" 's=$(openssl x509 -noout -serial -in /etc/kubernetes/pki/apiserver.crt) && [ -n "$s" ] && [ "$s" != "$(cat /var/lib/cka-lab-apiserver-serial)" ]'
+check "kube-apiserver serves the new certificate" on "$CONTROLPLANE" 's=$(echo | openssl s_client -connect 127.0.0.1:6443 2>/dev/null | openssl x509 -noout -serial) && [ -n "$s" ] && [ "$s" != "$(cat /var/lib/cka-lab-apiserver-serial)" ] && [ "$s" = "$(openssl x509 -noout -serial -in /etc/kubernetes/pki/apiserver.crt)" ]'

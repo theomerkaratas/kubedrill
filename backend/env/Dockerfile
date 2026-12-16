@@ -1,0 +1,10 @@
+# Build from the repository root:  docker build -f backend/env/Dockerfile .
+FROM docker:29-dind
+RUN apk add --no-cache bash python3 py3-aiohttp kind
+COPY --from=alpine/helm:3.19.0 /usr/bin/helm /lab/bin/helm
+COPY backend/lib.sh backend/env/server.py backend/env/kind.yaml backend/env/entrypoint.sh /lab/
+COPY questions /questions
+ENV DOCKER_HOST=unix:///run/dind/docker.sock \
+    DOCKER_TLS_CERTDIR="" \
+    NODE_IMAGE=kindest/node:v1.35.0
+ENTRYPOINT ["bash", "/lab/entrypoint.sh"]

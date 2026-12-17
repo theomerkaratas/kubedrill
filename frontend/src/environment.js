@@ -77,7 +77,9 @@ export async function prepareExam(category, progress) {
   const job = examJob = {};
   updateButtons();
   const failed = [];
+  const ready = await prepareTogether(todo, job, progress);
   for (const q of todo) {
+    if (ready.has(q.id)) continue;
     const n = category.items.indexOf(q) + 1;
     for (;;) {
       if (examJob !== job) return null;
@@ -105,6 +107,38 @@ export async function prepareExam(category, progress) {
   examJob = null;
   updateButtons();
   return failed;
+}
+
+// First the questions the backend can set up several at a time. Resolves to the ids that
+// are done. Whatever is left, or all of them if this fails, is prepared one by one.
+async function prepareTogether(todo, job, progress) {
+  while (todo.length > 1 && examJob === job) {
+    if (state === 'ready' && !busy) {
+      progress('Preparing several questions at once...');
+      busy = true;
+      updateButtons();
+      let res = null;
+      let body = null;
+      try {
+        res = await fetch('/api/env/prepare-parallel', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: todo.map((q) => q.id) }),
+        });
+        body = await res.json();
+      } catch { /* decided below */ }
+      busy = false;
+      updateButtons();
+      if (res?.status !== 409) {
+        const done = new Set(body?.ok ? body.done : []);
+        done.forEach(markPrepared);
+        return done;
+      }
+    } else {
+      progress(`Waiting for the environment (${labels[state] ?? state})...`);
+    }
+    await sleep(1500);
+  }
+  return new Set();
 }
 
 // Resolves to one boolean per question, or null if cancelled.

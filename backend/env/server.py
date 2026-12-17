@@ -13,12 +13,14 @@ import time
 from aiohttp import WSMsgType, web
 
 from lifecycle import DELETED, Lifecycle, describe, explain_timeout, read_index, setup_progress
+from parallel import parallel_safe
 from paths import question_file
 
 CLUSTER = "cka"
 CONTROLPLANE = "cka-control-plane"
 NODE_IMAGE = os.environ["NODE_IMAGE"]
 SETUP_TIMEOUT = 600
+PARALLEL_SETUPS = 4
 # Lists the containers that were running when the cluster was stopped for being idle.
 # It lives in the Docker volume, so it survives a restart of this service.
 STOPPED_MARKER = "/var/lib/docker/kubedrill-stopped"
@@ -349,6 +351,55 @@ async def prepare(request):
     return web.json_response({"ok": code == 0, "output": out[-10000:]})
 
 
+async def prepare_parallel(request):
+    """Set up, a few at a time, those of the given questions whose setups don't get in each
+    other's way. Answers with the ids that are done; the page prepares the rest one by one."""
+    try:
+        ids = list(dict.fromkeys((await request.json())["ids"]))
+    except (ValueError, KeyError, TypeError):
+        return web.json_response({"ok": False, "output": "Expected {\"ids\": [...]}"}, status=400)
+    scripts = {}
+    for qid in ids:
+        path = question_file(qid, "setup.sh") if isinstance(qid, str) else None
+        if path:
+            with open(path) as f:
+                if parallel_safe(f.read()):
+                    scripts[qid] = path
+    if len(scripts) < 2:
+        return web.json_response({"ok": True, "done": []})
+
+    async def work():
+        life.step("Resetting what earlier scenarios changed on the nodes")
+        await run("bash", "-c", "source /lab/lib.sh; reset_nodes", timeout=SETUP_TIMEOUT)
+        slots = asyncio.Semaphore(PARALLEL_SETUPS)
+        index = read_index("/questions/index.json")
+
+        async def one(qid, script):
+            info = describe(qid, index) or {}
+            exam = info.get("exam")
+            name = f"Question {exam['number']}" if exam else info.get("title") or qid
+            async with slots:
+                started = time.monotonic()
+                code, out = await run("bash", "-c", 'source /lab/lib.sh; set -eo pipefail; source "$1"',
+                                      "setup", script, timeout=SETUP_TIMEOUT)
+                took = f"{time.monotonic() - started:.0f}s"
+            if code:
+                life.step(f"{name} did not finish after {took}, it will be tried again on its own")
+                print(f"setup of {qid} failed (exit {code}):\n{out[-2000:]}", flush=True)
+                return None
+            life.step(f"{name} is ready ({took})")
+            return qid
+
+        done = await asyncio.gather(*(one(q, s) for q, s in scripts.items()))
+        return [qid for qid in done if qid]
+
+    key = "parallel:" + ",".join(sorted(scripts))
+    done = await life.prepare(key, {"title": f"{len(scripts)} questions at once"}, work)
+    if done is None:
+        return web.json_response({"ok": False, "output": "The environment is busy or not ready"}, status=409)
+    return web.json_response({"ok": True, "done": done})
+
+
 def show_progress():
     last = None
 
@@ -472,6 +523,7 @@ app.add_routes([
     web.get("/api/env/status", get_status),
     web.get("/api/env/events", events),
     web.post("/api/env/prepare/{id}", prepare),
+    web.post("/api/env/prepare-parallel", prepare_parallel),
     web.post("/api/env/reset", reset),
     web.post("/api/env/lease/{id}", lease),
     web.post("/api/env/release/{id}", release),

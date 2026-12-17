@@ -21,4 +21,5 @@ on "$CONTROLPLANE" 'mkdir -p /var/lib/kubedrill/heal
   cp $m /var/lib/kubedrill/heal/kube-controller-manager.yaml
   sed -E "s|^( *- )kube-controller-manager$|\1kube-contro1ler-manager|" $m > /tmp/kcm.yaml && cat /tmp/kcm.yaml > $m
   grep -q kube-contro1ler-manager $m'
-sleep 25
+# Carry on as soon as the controller-manager has stopped running.
+on "$CONTROLPLANE" 'for i in $(seq 40); do pgrep -x kube-controller >/dev/null || break; sleep 1; done'

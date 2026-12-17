@@ -241,6 +241,23 @@ async def cluster_healthy():
     return code == 0
 
 
+async def stop_returned_nodes():
+    """Docker starts the nodes again when it restarts itself. Stop them if the cluster is meant to be off.
+
+    Leaves the markers alone (they say how to bring the cluster back), and paused nodes paused."""
+    code, out = await run("docker", "ps", "--format", "{{.Names}}", "--filter", "status=running",
+                          "--filter", f"label=io.x-k8s.kind.cluster={CLUSTER}", timeout=30)
+    if code:
+        raise RuntimeError(out[-500:])
+    names = out.split()
+    if not names:
+        return
+    life.step(f"Docker started the cluster again by itself, stopping {', '.join(names)}")
+    code, out = await run("docker", "stop", "-t", "30", *names, timeout=180)
+    if code:
+        raise RuntimeError(out[-500:])
+
+
 async def boot():
     async with life.lock:
         try:
@@ -257,6 +274,8 @@ async def boot():
                 (STOPPED_MARKER, "Stopped to save CPU and memory. It starts again with your next scenario."),
             ) if os.path.exists(marker)]
             if away:
+                if not life.in_use():
+                    await stop_returned_nodes()
                 set_state("stopped", away[0])
                 if life.in_use():
                     life.spawn(life.wake())

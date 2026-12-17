@@ -1,0 +1,1 @@
+The Gateway API splits what an Ingress did into two objects. The **Gateway** opens a port (a listener), the **HTTPRoute** says which host and path go to which Service. The route points at the Gateway with `parentRefs`.

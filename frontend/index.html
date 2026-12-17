@@ -21,12 +21,17 @@
       <span>kube<b>drill</b></span>
     </a>
     <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
-    <span class="status offline" id="env-status">Offline</span>
+    <button type="button" class="status offline" id="env-status" popovertarget="env-details" aria-haspopup="dialog" title="What is the lab environment doing?">Offline</button>
+    <div class="popover env-details" id="env-details" popover role="dialog" aria-labelledby="env-details-title">
+      <h2 id="env-details-title"></h2>
+      <dl id="env-details-rows"></dl>
+      <p id="env-details-note"></p>
+      <ol class="env-log" id="env-details-log" aria-label="Steps"></ol>
+      <button type="button" class="env-copy" id="env-details-copy" hidden>Copy logs</button>
+    </div>
     <button id="reset-cluster" disabled>Reset cluster</button>
     <div class="timer">
       <span id="timer-value">00:00:00</span>
-      <button id="timer-toggle">Start</button>
-      <button id="timer-reset">Reset</button>
     </div>
     <span class="user" id="user-email"></span>
     <button id="signout" title="Sign out" aria-label="Sign out">
@@ -35,6 +40,12 @@
       </svg>
     </button>
     <a class="back" id="back" href="/menu">← Back</a>
+    <button type="button" id="creator" popovertarget="creator-menu">Creator</button>
+    <nav class="popover creator-menu" id="creator-menu" popover aria-label="Creator links">
+      <a href="https://theomerkaratas.github.io/resume/" target="_blank" rel="noopener noreferrer">Resume</a>
+      <a href="https://www.linkedin.com/in/theomerkaratas/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="https://github.com/theomerkaratas" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
     <button id="theme-toggle" aria-label="Switch between black and white theme">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <circle cx="12" cy="12" r="8"/>
@@ -67,25 +78,55 @@
 
   <main class="menu" id="menu"></main>
 
+  <main class="mock" id="mock"></main>
+
   <nav class="view-switch" id="view-switch" aria-label="Switch panel">
     <button data-view="task" aria-pressed="true">Task</button>
     <button data-view="terminal" aria-pressed="false">Terminal</button>
   </nav>
 
   <div class="layout">
+    <section class="quiz" id="quiz"></section>
     <section class="intro" id="intro">
       <div class="intro-card">
         <p class="intro-kicker" id="intro-kicker"></p>
         <h1 id="intro-title"></h1>
         <div class="intro-body" id="intro-body"></div>
+        <div class="intro-limit">
+          <span>Time limit</span>
+          <div id="intro-limit-choices"></div>
+          <small>The clock starts when the environment is ready. When it runs out, the session is closed.</small>
+        </div>
         <button class="primary" id="intro-next">Next →</button>
+      </div>
+    </section>
+    <section class="intro exam-gate" id="exam-gate"></section>
+    <section class="timeup" id="timeup" role="alertdialog" aria-labelledby="timeup-title">
+      <div class="intro-card">
+        <h1 id="timeup-title">Time's up</h1>
+        <p id="timeup-text"></p>
+        <div class="exam-actions">
+          <button class="primary" id="timeup-retry">Try again</button>
+          <a class="action" id="timeup-back" href="/menu">Back to the list</a>
+        </div>
       </div>
     </section>
     <main class="workspace" id="workspace" data-view="task">
       <section class="task-pane">
+        <div class="sim-head" id="sim-head">
+          <strong id="sim-title"></strong>
+          <div class="exam-controls">
+            <button id="exam-pause">Pause</button>
+            <button id="exam-end">End exam</button>
+            <button id="exam-results">Results</button>
+          </div>
+        </div>
+        <div class="sim-nav" id="sim-nav"></div>
+        <div class="sim-status" id="sim-status" role="status" hidden></div>
         <div class="task-content" id="task-content"></div>
         <div class="result" id="result" hidden></div>
         <div class="task-actions">
+          <button id="flag" aria-pressed="false">⚑ Flag this</button>
           <button id="prepare" disabled>Prepare environment</button>
           <button id="check" class="primary" disabled>Check answer</button>
         </div>

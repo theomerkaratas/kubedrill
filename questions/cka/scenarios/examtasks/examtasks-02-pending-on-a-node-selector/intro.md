@@ -1,0 +1,1 @@
+A Pending Pod tells you why in its events. When the scheduler says that no node matches, there are two sides that can change: what the Pod asks for, and what the nodes offer. Read the task to see which side you are allowed to touch.

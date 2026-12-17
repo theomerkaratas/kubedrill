@@ -3,6 +3,9 @@ import { requireUser } from './auth.js';
 import { initQuestions, onQuestionChange, setUser } from './questions.js';
 import { initTerminals } from './terminals.js';
 import { initEnvironment } from './environment.js';
+import { initExam, examRemaining } from './exam.js';
+import { initLimit, scenarioRemaining } from './limit.js';
+import { copyText } from './clipboard.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,33 +33,18 @@ function initSplitter() {
   };
 }
 
+// The clock in the top bar: a countdown for the open scenario or exam simulator.
 function initTimer() {
-  let elapsed = 0;
-  let startedAt = null;
+  let sim = false;
   const render = () => {
-    const total = Math.floor((elapsed + (startedAt ? Date.now() - startedAt : 0)) / 1000);
+    const total = Math.ceil((sim ? examRemaining() : scenarioRemaining()) / 1000);
     $('timer-value').textContent = [total / 3600, (total / 60) % 60, total % 60]
       .map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
   };
-  $('timer-toggle').onclick = () => {
-    if (startedAt) {
-      elapsed += Date.now() - startedAt;
-      startedAt = null;
-    } else {
-      startedAt = Date.now();
-    }
-    $('timer-toggle').textContent = startedAt ? 'Pause' : 'Start';
+  onQuestionChange((q) => {
+    sim = Boolean(q?.category.sim);
     render();
-  };
-  const reset = () => {
-    elapsed = 0;
-    startedAt = null;
-    $('timer-toggle').textContent = 'Start';
-    render();
-  };
-  $('timer-reset').onclick = reset;
-  // Every scenario is timed on its own.
-  onQuestionChange(reset);
+  });
   setInterval(render, 500);
 }
 
@@ -99,21 +87,24 @@ function initMobile() {
 
 function initCopy() {
   let hide;
-  const toast = (text) => {
+  // A small label just above the pointer.
+  const toast = (text, e) => {
     const el = $('toast');
     el.textContent = text;
+    el.style.left = `${Math.min(innerWidth - 70, Math.max(70, e.clientX))}px`;
+    el.style.top = `${Math.max(32, e.clientY - 12)}px`;
     el.classList.add('show');
     clearTimeout(hide);
     hide = setTimeout(() => el.classList.remove('show'), 1500);
   };
   $('task-content').addEventListener('click', async (e) => {
-    const code = e.target.closest('code');
+    const code = e.target.closest('code') ?? e.target.closest('pre')?.querySelector(':scope > code');
     if (!code) return;
     try {
-      await navigator.clipboard.writeText(code.textContent.replace(/\n$/, ''));
-      toast('Copied');
+      await copyText(code.textContent.replace(/\n$/, ''));
+      toast('Copy', e);
     } catch {
-      toast('Could not copy');
+      toast('Could not copy', e);
     }
   });
 }
@@ -128,6 +119,8 @@ requireUser().then((user) => {
   initMobile();
   initTerminals();
   initEnvironment();
+  initExam();
+  initLimit();
   // Last: it routes to the current URL, which notifies the modules above.
   initQuestions();
 });

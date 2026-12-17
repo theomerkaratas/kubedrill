@@ -1,0 +1,3 @@
+source /questions/_shared/exam.sh
+soon "Without owner: rejected" '! printf "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: a, namespace: admission-37}\nspec:\n  selector: {matchLabels: {x: y}}\n  template:\n    metadata: {labels: {x: y}}\n    spec:\n      containers: [{name: c, image: nginx}]\n" | kubectl create --dry-run=server -f -'
+run "With owner: accepted" 'printf "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: a, namespace: admission-37, labels: {owner: me}}\nspec:\n  selector: {matchLabels: {x: y}}\n  template:\n    metadata: {labels: {x: y}}\n    spec:\n      containers: [{name: c, image: nginx}]\n" | kubectl create --dry-run=server -f -'

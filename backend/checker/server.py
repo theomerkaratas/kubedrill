@@ -1,4 +1,5 @@
 """Checker backend: runs a question's check.sh and turns its PASS/FAIL lines into JSON."""
+import fcntl
 import json
 import os
 import re
@@ -6,12 +7,27 @@ import signal
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# "<category>-<number>-<slug>"; the files live in /questions/<category>/<id>/
-PATH = re.compile(r"^/api/check/(([a-zA-Z0-9][a-zA-Z0-9_-]*?)-[0-9]+-[a-zA-Z0-9_-]+)$")
+from paths import question_file
+
+PATH = re.compile(r"^/api/check/([a-zA-Z0-9_-]+)$")
 TIMEOUT = 120
+# Held (shared) while a check runs, so the env service doesn't stop the cluster under it.
+CHECK_LOCK = "/run/dind/kubedrill-check.lock"
 
 
 def run_check(script):
+    fd = os.open(CHECK_LOCK, os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return {"passed": False, "checks": [], "error": "The cluster is stopping. Try again in a moment."}
+        return run_locked(script)
+    finally:
+        os.close(fd)
+
+
+def run_locked(script):
     proc = subprocess.Popen(
         ["bash", "-c", 'source /lab/lib.sh; source "$1"', "check", script],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -41,8 +57,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         match = PATH.match(self.path)
-        script = f"/questions/{match[2]}/{match[1]}/check.sh" if match else None
-        if not script or not os.path.isfile(script):
+        script = question_file(match[1], "check.sh") if match else None
+        if not script:
             return self.reply(404, {"passed": False, "checks": [], "error": "This question has no check.sh"})
         self.reply(200, run_check(script))
 

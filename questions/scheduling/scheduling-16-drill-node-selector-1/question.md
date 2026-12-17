@@ -1,0 +1,29 @@
+# Drill: Pin a Pod with nodeSelector (1/5)
+
+In Namespace `drscg16` the node `cka-worker` has the label `kubedrill.io/disk=nvme`. Create a Pod `app` (image `nginx:1.27-alpine`) that can **only run on nodes with that label**.
+
+<details>
+<summary>Hint 1</summary>
+
+The command pattern is on the intro screen. Only the values change.
+
+</details>
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+kubectl apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata: {name: app, namespace: drscg16}
+spec:
+  nodeSelector: {kubedrill.io/disk: nvme}
+  containers:
+    - {name: app, image: "nginx:1.27-alpine"}
+EOF
+```
+
+Try the next repetition without looking at the solution.
+
+</details>

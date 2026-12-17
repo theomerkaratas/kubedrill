@@ -25,10 +25,13 @@ class Base(unittest.IsolatedAsyncioTestCase):
             if self.start_error:
                 raise RuntimeError(self.start_error)
 
+        async def delete():
+            self.calls.append("delete")
+
         def guard():
             return None if self.checking else (lambda: None)
 
-        self.life = Lifecycle(stop_cluster=stop, start_cluster=start, check_guard=guard,
+        self.life = Lifecycle(stop_cluster=stop, start_cluster=start, delete_cluster=delete, check_guard=guard,
                               clock=lambda: self.now, ttl=180, grace=30, log=lambda _: None)
         self.life.set_state("ready")
 
@@ -107,6 +110,65 @@ class Stopping(Base):
         self.assertEqual(self.life.state, "error")
 
 
+class Leaving(Base):
+    def leave_scenario(self):
+        self.life.acquire("tab")
+        self.life.release("tab", discard=True)
+        self.now += 31
+
+    async def test_leaving_a_scenario_deletes_the_cluster(self):
+        self.leave_scenario()
+        self.assertTrue(await self.life.tick())
+        self.assertEqual(self.calls, ["delete"])
+        self.assertEqual(self.life.state, "stopped")
+        self.assertFalse(await self.life.tick())
+
+    async def test_not_before_the_grace_period_is_over(self):
+        self.life.acquire("tab")
+        self.life.release("tab", discard=True)
+        self.now += 29
+        self.assertFalse(await self.life.tick())
+
+    async def test_a_reload_keeps_the_cluster(self):
+        self.life.acquire("old-page")
+        self.life.release("old-page", discard=True)
+        self.life.acquire("new-page")
+        self.now += 100
+        self.assertFalse(await self.life.tick())
+        self.assertEqual(self.calls, [])
+
+    async def test_another_open_tab_keeps_the_cluster(self):
+        self.life.acquire("a")
+        self.life.acquire("b")
+        self.life.release("a", discard=True)
+        self.now += 100
+        self.assertFalse(await self.life.tick())
+
+    async def test_the_last_tab_decides(self):
+        self.life.acquire("scenario")
+        self.life.acquire("exam")
+        self.life.release("scenario", discard=True)
+        self.life.release("exam")
+        self.now += 31
+        self.assertTrue(await self.life.tick())
+        self.assertEqual(self.calls, ["stop"])
+
+    async def test_a_tab_that_vanishes_only_stops_it(self):
+        self.life.acquire("tab")
+        self.now += 181
+        self.assertTrue(await self.life.tick())
+        self.assertEqual(self.calls, ["stop"])
+
+    async def test_a_cluster_that_is_already_stopped_is_deleted(self):
+        self.life.set_state("stopped")
+        self.life.stop_after = self.now
+        self.life.leases["tab"] = self.now + 10
+        self.life.release("tab", discard=True)
+        self.now += 31
+        self.assertTrue(await self.life.tick())
+        self.assertEqual(self.calls, ["delete"])
+
+
 class DuringSetup(Base):
     async def test_leaving_during_setup_lets_it_finish_then_stops(self):
         finish = asyncio.Event()
@@ -149,6 +211,24 @@ class DuringSetup(Base):
         await self.settle()
         self.assertEqual(self.calls, ["setup done"])
         self.assertEqual(self.life.state, "ready")
+
+    async def test_coming_back_during_a_setup_waits_for_it(self):
+        finish = asyncio.Event()
+        runs = []
+
+        async def work():
+            runs.append(1)
+            await finish.wait()
+            return 0, "done"
+
+        first = asyncio.ensure_future(self.life.prepare("a-1-x", None, work))
+        await asyncio.sleep(0.01)
+        again = asyncio.ensure_future(self.life.prepare("a-1-x", None, work))
+        await asyncio.sleep(0.01)
+        first.cancel()
+        finish.set()
+        self.assertEqual(await again, (0, "done"))
+        self.assertEqual(runs, [1])
 
     async def test_a_second_setup_is_refused(self):
         finish = asyncio.Event()

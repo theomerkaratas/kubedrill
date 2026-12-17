@@ -127,14 +127,17 @@
         <div class="result" id="result" hidden></div>
         <div class="task-actions">
           <button id="flag" aria-pressed="false">⚑ Flag this</button>
-          <button id="prepare" disabled>Prepare environment</button>
           <button id="check" class="primary" disabled>Check answer</button>
         </div>
       </section>
 
       <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize panels"></div>
 
-      <section class="terminal-pane">
+      <section class="terminal-pane" id="terminal-pane">
+        <div class="term-wait" role="status">
+          <strong>The terminal opens when the environment is ready</strong>
+          <span>You can read the task in the meantime.</span>
+        </div>
         <div class="tabbar">
           <div class="tabs" id="tabs"></div>
           <button class="tab-add" id="tab-add" title="New terminal" aria-label="New terminal">+</button>

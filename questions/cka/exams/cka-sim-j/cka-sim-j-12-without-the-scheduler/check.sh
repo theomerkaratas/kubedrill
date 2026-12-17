@@ -1,7 +1,11 @@
 source /questions/_shared/exam.sh
-eq "onyx-pod is on cka-control-plane" j-manual pod/onyx-pod '{.spec.nodeName}' cka-control-plane
-eq "onyx-pod is running" j-manual pod/onyx-pod '{.status.phase}' Running
-run "onyx-pod has no control plane toleration" 'out=$(kubectl -n j-manual get pod onyx-pod -o jsonpath="{.spec.tolerations}") && ! grep -q control-plane <<<"$out"'
-run "The control plane taint is still there" 'kubectl get node cka-control-plane -o jsonpath="{.spec.taints[*].key}" | grep -q node-role.kubernetes.io/control-plane'
-eq "ember-pod is on cka-worker" j-manual pod/ember-pod '{.spec.nodeName}' cka-worker
-soon "The scheduler is running again" 'kubectl -n kube-system get pods -l component=kube-scheduler -o jsonpath="{.items[*].status.containerStatuses[0].ready}" | grep -q true'
+k='kubectl --request-timeout=10s'
+field() { on kube-sched "[ \"\$($k -n j-manual get pod $1 -o jsonpath='$2')\" = '$3' ]"; }
+lab() { local i; for i in 1 2 3 4 5 6; do on kube-sched "$1" && return 0; sleep 5; done; return 1; }
+
+check "onyx-pod is on kube-sched" field onyx-pod '{.spec.nodeName}' kube-sched
+check "onyx-pod is running" field onyx-pod '{.status.phase}' Running
+check "onyx-pod has no control plane toleration" on kube-sched "out=\$($k -n j-manual get pod onyx-pod -o jsonpath='{.spec.tolerations}') && ! grep -q control-plane <<<\"\$out\""
+check "The control plane taint is still there" on kube-sched "$k get node kube-sched -o jsonpath='{.spec.taints[*].key}' | grep -q node-role.kubernetes.io/control-plane"
+check "ember-pod is on kube-sched-worker" field ember-pod '{.spec.nodeName}' kube-sched-worker
+check "The scheduler is running again" lab "$k -n kube-system get pods -l component=kube-scheduler -o jsonpath='{.items[*].status.containerStatuses[0].ready}' | grep -q true"

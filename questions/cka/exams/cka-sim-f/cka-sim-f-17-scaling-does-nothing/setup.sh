@@ -1,6 +1,11 @@
 source /questions/_shared/exam.sh
-fresh_ns f-scale
-kubectl apply -f - <<'YAML'
+source /questions/_shared/nodes.sh
+new_cluster kube-scale
+on kube-scale 'set -e
+img=$(kubeadm config images list 2>/dev/null | grep pause)
+kubectl create namespace f-scale
+for i in $(seq 30); do kubectl -n f-scale get serviceaccount default >/dev/null 2>&1 && break; sleep 2; done
+kubectl apply -f - <<YAML
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: edge-proxy, namespace: f-scale}
@@ -13,12 +18,11 @@ spec:
       tolerations: [{operator: Exists}]
       containers:
         - name: proxy
-          image: nginx:1.27-alpine
+          image: "$img"
 YAML
 kubectl -n f-scale rollout status deployment edge-proxy --timeout=180s
-on "$CONTROLPLANE" 'mkdir -p /var/lib/kubedrill/heal
-  m=/etc/kubernetes/manifests/kube-controller-manager.yaml
-  cp $m /var/lib/kubedrill/heal/kube-controller-manager.yaml
-  sed -E "s|^( *- )kube-controller-manager$|\1kube-contro1ler-manager|" $m > /tmp/kcm.yaml && cat /tmp/kcm.yaml > $m
-  grep -q kube-contro1ler-manager $m'
-sleep 25
+m=/etc/kubernetes/manifests/kube-controller-manager.yaml
+sed -E "s|^( *- )kube-controller-manager$|\1kube-contro1ler-manager|" $m > /tmp/kcm.yaml && cat /tmp/kcm.yaml > $m
+grep -q kube-contro1ler-manager $m
+# Carry on as soon as the controller-manager has stopped running.
+for i in $(seq 40); do pgrep -x kube-controller >/dev/null || break; sleep 1; done'

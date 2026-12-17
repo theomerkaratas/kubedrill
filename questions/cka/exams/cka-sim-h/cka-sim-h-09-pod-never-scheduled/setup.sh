@@ -25,7 +25,11 @@ for i in $(seq 60); do [ "$(kubectl get deploy ledger-api -o jsonpath="{.status.
 m=/etc/kubernetes/manifests
 sed -E "s|^( *- )kube-controller-manager$|\1kube-contro1ler-manager|" $m/kube-controller-manager.yaml > /tmp/kcm && cat /tmp/kcm > $m/kube-controller-manager.yaml
 sed "s|kubeconfig=/etc/kubernetes/scheduler.conf|kubeconfig=/etc/kubernetes/scheduIer.conf|g" $m/kube-scheduler.yaml > /tmp/sch && cat /tmp/sch > $m/kube-scheduler.yaml
-sleep 45
+# Carry on as soon as both broken components have stopped running.
+for i in $(seq 60); do
+  pgrep -x kube-controller >/dev/null || pgrep -x kube-scheduler >/dev/null || break
+  sleep 1
+done
 kubectl scale deployment ledger-api --replicas=2
 kubectl apply -f - <<YAML
 apiVersion: v1

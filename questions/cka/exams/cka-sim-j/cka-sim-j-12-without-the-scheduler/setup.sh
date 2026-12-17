@@ -1,3 +1,6 @@
 source /questions/_shared/exam.sh
-on "$CONTROLPLANE" '[ ! -f /root/kube-scheduler.yaml.j12 ] || mv /root/kube-scheduler.yaml.j12 /etc/kubernetes/manifests/kube-scheduler.yaml'
-fresh_ns j-manual
+source /questions/_shared/nodes.sh
+new_cluster kube-sched kube-sched-worker
+on kube-sched 'kubectl create namespace j-manual
+for i in $(seq 30); do kubectl -n j-manual get serviceaccount default >/dev/null 2>&1 && exit 0; sleep 2; done
+exit 1'

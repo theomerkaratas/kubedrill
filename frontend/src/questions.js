@@ -488,8 +488,13 @@ function renderSimNav(q) {
     history.pushState(null, '', select.value);
     route();
   };
-  document.getElementById('sim-nav').replaceChildren(
-    link(items[i - 1], '‹', 'Previous question'), select, link(items[i + 1], '›', 'Next question'));
+  select.setAttribute('aria-label', 'Question');
+  document.getElementById('sim-nav').replaceChildren(select);
+  // Previous and Next sit around "Flag this", where the hand is after finishing a task.
+  const actions = flag.parentElement;
+  actions.querySelectorAll('.sim-step').forEach((step) => step.remove());
+  actions.prepend(link(items[i - 1], '←', 'Previous question'));
+  actions.append(link(items[i + 1], 'Next →', 'Next question'));
 }
 
 export function refreshSimNav() {

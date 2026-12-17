@@ -108,7 +108,9 @@ body[data-page="home"] .back { display: none; }
 .crumbs a { flex: none; color: inherit; text-decoration: none; }
 .crumbs a:hover { color: var(--text); }
 .crumbs span { color: var(--text); }
-#reset-cluster { margin-left: auto; }
+/* Keeps the clock and the account buttons on the right, whichever of them are shown. */
+.topbar-space { flex: 1; margin-left: -12px; }
+body[data-page="auth"] .topbar-space { display: none; }
 #theme-toggle { width: 34px; height: 31px; padding: 0; display: grid; place-items: center; flex: none; }
 body:not([data-page="scenario"]) .timer,
 body:not([data-page="scenario"]) .layout,
@@ -195,7 +197,12 @@ a.row:hover { border-color: var(--border-hover); background-color: var(--hover);
 /* Exam simulator: question switcher above the task. */
 .sim-nav { display: none; }
 body[data-kind="sim"] .sim-nav { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-.sim-nav select { flex: 1; min-width: 0; border-radius: 6px; }
+.sim-nav select {
+  flex: 1; min-width: 0; border-radius: 6px; cursor: pointer;
+  appearance: none; -webkit-appearance: none; padding: 8px 34px 8px 12px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center;
+}
+.sim-nav select:hover { border-color: var(--border-hover); }
 .sim-nav select option { background: var(--bg); }
 .sim-step {
   display: grid;
@@ -221,7 +228,8 @@ body[data-kind="sim"] #flag { display: block; border-radius: 6px; }
 #flag[aria-pressed="true"] { color: var(--warn); border-color: var(--warn); }
 .sim-status { padding: 8px 14px; border-bottom: 1px solid var(--line); border-left: 2px solid var(--warn); font-size: 12.5px; color: var(--muted); }
 .sim-status[hidden] { display: none; }
-.sim-nav .sim-step { flex: none; width: 32px; padding: 0; font-size: 16px; }
+.task-actions .sim-step { flex: none; width: auto; min-width: 46px; padding: 6px 14px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+body:not([data-kind="sim"]) .task-actions .sim-step { display: none; }
 .exam-controls { display: flex; gap: 6px; }
 .exam-controls button { font-size: 13px; padding: 5px 10px; }
 body:not([data-exam="running"]) #exam-pause, body:not([data-exam="running"]) #exam-end, body:not([data-exam="ended"]) #exam-results { display: none; }
@@ -448,7 +456,8 @@ body[data-kind="quiz"] :is(.intro, .workspace, .view-switch, .timer, .status, #r
   .status::before { display: inline-block; margin-right: 6px; }
   /* First row: question and status. Second row: cluster reset and timer. */
   .topbar::after { content: ""; flex-basis: 100%; order: 1; margin-top: -8px; }
-  #reset-cluster { order: 2; margin-left: 0; font-size: 13px; padding: 5px 9px; }
+  .topbar-space { display: none; }
+  #reset-cluster { order: 2; font-size: 13px; padding: 5px 9px; }
   .timer { order: 3; margin-left: auto; gap: 6px; padding-left: 0; border-left: 0; }
   .timer button { padding: 5px 9px; font-size: 13px; }
   #timer-toggle { min-width: 54px; }

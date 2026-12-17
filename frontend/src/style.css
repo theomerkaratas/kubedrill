@@ -567,7 +567,8 @@ body[data-page="auth"] .topbar::after { display: none; }
 
 /* Logo */
 .logo { width: 26px; height: 26px; }
-.brand b { font-weight: inherit; color: #4f86f0; }
+.brand span { color: #1864aa; }
+.brand b { font-weight: inherit; color: #f97015; }
 
 /* Scenario intro, laid over the workspace so the terminal keeps its size. */
 .layout { position: relative; }

@@ -1,0 +1,29 @@
+# Drill: Create a Gateway (5/5)
+
+In Namespace `drgay40` create a Gateway `admin` with class `nginx` and one HTTP listener named `http` on port `9000`.
+
+<details>
+<summary>Hint 1</summary>
+
+The command pattern is on the intro screen. Only the values change.
+
+</details>
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+kubectl apply -f - <<'EOF'
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: admin, namespace: drgay40}
+spec:
+  gatewayClassName: nginx
+  listeners:
+    - {name: http, protocol: HTTP, port: 9000}
+EOF
+```
+
+Try the next repetition without looking at the solution.
+
+</details>

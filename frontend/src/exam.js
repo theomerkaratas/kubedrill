@@ -1,7 +1,7 @@
 // An exam simulator is one timed sitting. It opens on an info screen, starts only after
 // the candidate confirms, can be paused, and is scored when it is ended or the time is up.
 import { currentQuestion, onQuestionChange, onScenarioStart, openQuestion, userKey, forgetPreparedOf, refreshSimNav } from './questions.js';
-import { prepareExam, scoreExam, cancelExamJob } from './environment.js';
+import { prepareExam, scoreExam, cancelExamJob, offerExamRetry } from './environment.js';
 
 const DURATION = 2 * 60 * 60 * 1000;
 const PASSING = 66;
@@ -80,7 +80,7 @@ async function start() {
   });
   if (mine !== token || !failed) return;
   save(c, { status: 'running', elapsed: 0, startedAt: Date.now() });
-  show(null, failed.length ? `Setup failed for question ${failed.join(', ')}. Open it and press "Prepare environment".` : '');
+  show(null, failed.length ? `Setup failed for question ${failed.join(', ')}. Open it and press "Try again".` : '');
 }
 
 function pause() {
@@ -206,6 +206,7 @@ function render() {
   box.replaceChildren(...(content ? [content] : []));
   $('workspace').inert = Boolean(content);
   if (content) document.activeElement?.blur();
+  if (!content && s.status === 'running') offerExamRetry();
   const status = $('sim-status');
   status.hidden = !(note && !content);
   status.textContent = content ? '' : note;

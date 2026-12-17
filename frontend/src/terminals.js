@@ -171,6 +171,15 @@ export const endTerminals = closeAllSessions;
 export function ensureTerminal() {
   if (!sessions.length) createSession();
 }
+// Closed and hidden until the environment module says it is ready.
+export function lockTerminals() {
+  closeAllSessions();
+  document.getElementById('terminal-pane').dataset.locked = '';
+}
+export function unlockTerminals() {
+  delete document.getElementById('terminal-pane').dataset.locked;
+  ensureTerminal();
+}
 
 export function reconnectTerminals() {
   for (const s of sessions) if (!s.ws) s.connect();
@@ -191,7 +200,6 @@ export function initTerminals() {
   // The questions of an exam simulator share theirs.
   onQuestionChange((question, sameExam) => {
     if (sameExam) return;
-    closeAllSessions();
-    if (question && question.type !== 'quiz') createSession();
+    lockTerminals();
   });
 }

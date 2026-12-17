@@ -1,5 +1,5 @@
-import { currentQuestion, markPrepared, markSolved, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
-import { reconnectTerminals } from './terminals.js';
+import { currentQuestion, examNeedsCluster, forgetPreparedMarks, markPrepared, markSolved, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
+import { lockTerminals, reconnectTerminals, unlockTerminals } from './terminals.js';
 import { describeStatus } from './prep.js';
 import { copyText } from './clipboard.js';
 
@@ -10,6 +10,14 @@ const labels = { starting: 'Starting', ready: 'Ready', preparing: 'Preparing', s
 const LEASE_RENEW = 20000;
 const lease = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 let holding = false;
+// The open page is a scenario (not an exam): leaving it deletes its environment.
+let inScenario = false;
+
+function releaseUrl() {
+  if (!inScenario || examNeedsCluster()) return `/api/env/release/${lease}`;
+  forgetPreparedMarks();
+  return `/api/env/release/${lease}?discard=1`;
+}
 
 function renew() {
   if (holding) fetch(`/api/env/lease/${lease}`, { method: 'POST' }).catch(() => {});
@@ -19,7 +27,7 @@ function hold(wanted) {
   if (wanted === holding) return;
   holding = wanted;
   if (wanted) return renew();
-  fetch(`/api/env/release/${lease}`, { method: 'POST', keepalive: true }).catch(() => {});
+  fetch(releaseUrl(), { method: 'POST', keepalive: true }).catch(() => {});
 }
 
 function initLease() {
@@ -29,10 +37,16 @@ function initLease() {
   addEventListener('pageshow', renew);
   // Best effort only: if this never arrives, the lease expires on the server.
   addEventListener('pagehide', () => {
-    if (holding) navigator.sendBeacon(`/api/env/release/${lease}`);
+    if (holding) navigator.sendBeacon(releaseUrl());
   });
 }
 let state = 'offline';
+// The question whose setup the backend is running right now, if any.
+let jobId = null;
+// The open scenario's setup has finished, so its terminal and its check are available.
+let scenarioReady = false;
+// The setup request in flight. Coming back to its scenario waits for it again.
+let inflight = null;
 let busy = false;
 // Bumped on navigation, so a slow answer for one scenario is never shown in another.
 let visit = 0;
@@ -127,33 +141,85 @@ export async function scoreExam(category, progress) {
 function updateButtons() {
   const idle = state === 'ready' && !busy;
 
-  $('prepare').disabled = $('check').disabled = !idle || !currentQuestion();
+  const q = currentQuestion();
+  $('check').disabled = !idle || !q || (!q.category.sim && !scenarioReady);
   $('reset-cluster').disabled = busy || Boolean(examJob) || !['ready', 'stopped', 'error'].includes(state);
 }
 
-function prepare() {
+async function prepare() {
+  const { id } = currentQuestion();
+  const startedIn = visit;
   wantsPrepare = false;
-  action(`/api/env/prepare/${currentQuestion().id}`, 'Preparing the environment...', (r, status) => {
-    if (r.ok) {
-      markPrepared(currentQuestion().id);
-      emit('prepared', currentQuestion().id);
-      return showResult('ok', 'Environment is ready for this question');
-    }
-    // Another setup or a reset got there first: try again once it is done.
-    if (status === 409) return queuePrepare();
-    showResult('bad', 'Setup failed', [], r.output);
-  });
+  if (inflight?.id !== id) {
+    inflight = { id, promise: fetch(`/api/env/prepare/${id}`, { method: 'POST' })
+      .then(async (res) => ({ status: res.status, body: await res.json() })) };
+  }
+  const job = inflight;
+  busy = true;
+  updateButtons();
+  showResult('pending', 'Preparing the environment...');
+  let answer = null;
+  let error = '';
+  try {
+    answer = await job.promise;
+  } catch (err) {
+    error = String(err);
+  }
+  if (inflight === job) {
+    inflight = null;
+    busy = false;
+  }
+  updateButtons();
+  if (startedIn !== visit) return prepareIfWanted();
+  if (answer?.body.ok) {
+    markPrepared(id);
+    scenarioReady = true;
+    state = 'ready'; // until the next poll says otherwise
+    unlockTerminals();
+    updateButtons();
+    emit('prepared', id);
+    return showResult('ok', 'Environment is ready for this question');
+  }
+  // Another setup or a reset got there first: try again once it is done.
+  if (answer?.status === 409) return queuePrepare();
+  showResult('bad', answer ? 'Setup failed' : 'Request failed', [], answer ? answer.body.output : error);
+  addRetry();
+}
+
+function addRetry() {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'result-retry';
+  button.textContent = 'Try again';
+  button.onclick = () => {
+    wantsPrepare = true;
+    showResult('pending', 'Waiting for the environment...');
+    prepareIfWanted();
+  };
+  $('result').append(button);
+}
+
+// A task of a running exam whose setup failed when the exam was started.
+export function offerExamRetry() {
+  const q = currentQuestion();
+  if (!q?.category.sim || wasPrepared(q.id) || busy || examJob || wantsPrepare) return;
+  showResult('bad', 'This task could not be set up');
+  addRetry();
 }
 
 function queuePrepare() {
   wantsPrepare = true;
   state = 'preparing'; // until the next poll says otherwise
+  jobId = null;
   updateButtons();
   showResult('pending', 'Waiting for the environment...');
 }
 
 function prepareIfWanted() {
-  if (wantsPrepare && state === 'ready' && !busy && currentQuestion()) prepare();
+  const q = currentQuestion();
+  if (!wantsPrepare || !q) return;
+  const joinable = inflight?.id === q.id;
+  if (joinable || (!busy && (state === 'ready' || (state === 'preparing' && jobId === q.id)))) prepare();
 }
 
 function showResult(kind, title, lines = [], output = '') {
@@ -227,8 +293,11 @@ async function poll() {
     if (res.status === 401) return location.reload();
     if (res.ok) next = await res.json();
   } catch { /* stays offline */ }
-  if (next.state === 'ready' && !['ready', 'preparing'].includes(state)) reconnectTerminals();
+  if (next.state === 'ready' && state !== 'ready') reconnectTerminals();
   state = next.state;
+  jobId = next.job?.id ?? null;
+  // An exam's tasks share one terminal, available whenever its cluster is.
+  if (state === 'ready' && !examJob && currentQuestion()?.category.sim) unlockTerminals();
   const badge = $('env-status');
   badge.className = `status ${state}`;
   badge.textContent = state === 'starting' && next.detail ? next.detail : labels[state] ?? state;
@@ -260,6 +329,8 @@ export function initEnvironment() {
   initLease();
   onQuestionChange((q, sameExam) => {
     hold(Boolean(q) && q.type !== 'quiz');
+    if (q) inScenario = q.type !== 'quiz' && !q.category.sim;
+    if (!sameExam) scenarioReady = false;
     visit++;
     wantsPrepare = false;
     $('result').hidden = true;
@@ -269,11 +340,13 @@ export function initEnvironment() {
   onScenarioStart((q) => {
     // An exam prepares all of its questions itself, once the candidate starts it.
     if (q.category.sim) return;
+    scenarioReady = false;
+    lockTerminals();
+    updateButtons();
     wantsPrepare = true;
-    if (state === 'ready' && !busy) prepare();
-    else showResult('pending', 'Waiting for the environment...');
+    showResult('pending', 'Waiting for the environment...');
+    prepareIfWanted();
   });
-  $('prepare').onclick = prepare;
   $('check').onclick = () => {
     const { id } = currentQuestion();
     action(`/api/check/${id}`, 'Checking your answer...', (r) => {
@@ -292,8 +365,15 @@ export function initEnvironment() {
     if (!confirm('Delete the lab cluster and create a fresh one? Everything you did in it will be lost.')) return;
     forgetPrepared();
     emit('reset');
+    scenarioReady = false;
+    if (currentQuestion()) lockTerminals();
     action('/api/env/reset', 'Resetting the cluster...',
-      (r) => (r.ok ? showResult('pending', 'The cluster is being recreated. This takes a minute or two.') : showResult('bad', 'Reset failed', [], r.output)));
+      (r) => {
+        if (!r.ok) return showResult('bad', 'Reset failed', [], r.output);
+        const q = currentQuestion();
+        if (q && !q.category.sim) return queuePrepare();
+        showResult('pending', 'The cluster is being recreated. This takes a minute or two.');
+      });
   };
   let copied;
   $('env-details-copy').onclick = async (e) => {

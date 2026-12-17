@@ -3,7 +3,7 @@
 // have their own clock and are not affected.
 import { onQuestionChange, onScenarioStart, restartScenario } from './questions.js';
 import { onPrepared, onSolved, onClusterReset } from './environment.js';
-import { endTerminals, ensureTerminal } from './terminals.js';
+import { endTerminals } from './terminals.js';
 
 const CHOICES = [10, 20];
 const $ = (id) => document.getElementById(id);
@@ -80,10 +80,7 @@ export function initLimit() {
     deadline = null;
   });
   onClusterReset(stop);
-  $('timeup-retry').onclick = () => {
-    ensureTerminal();
-    restartScenario();
-  };
+  $('timeup-retry').onclick = restartScenario;
   setInterval(() => {
     if (deadline !== null && Date.now() >= deadline) expire();
   }, 500);

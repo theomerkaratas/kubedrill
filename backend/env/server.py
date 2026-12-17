@@ -22,6 +22,8 @@ SETUP_TIMEOUT = 600
 # Lists the containers that were running when the cluster was stopped for being idle.
 # It lives in the Docker volume, so it survives a restart of this service.
 STOPPED_MARKER = "/var/lib/docker/kubedrill-stopped"
+# Present after the cluster was deleted because its scenario was left.
+DELETED_MARKER = "/var/lib/docker/kubedrill-deleted"
 # Shared with the checker, which holds it while a check.sh runs.
 CHECK_LOCK = "/run/dind/kubedrill-check.lock"
 
@@ -64,8 +66,21 @@ async def stop_cluster():
         raise RuntimeError(out[-500:])
 
 
+async def delete_cluster():
+    code, out = await run("kind", "delete", "cluster", "--name", CLUSTER, timeout=180)
+    if code:
+        raise RuntimeError(out[-500:])
+    if os.path.exists(STOPPED_MARKER):
+        os.remove(STOPPED_MARKER)
+    open(DELETED_MARKER, "w").close()
+
+
 async def start_cluster():
-    """Start what stop_cluster stopped. Never recreates anything."""
+    """Start what stop_cluster stopped, or create a new cluster after delete_cluster."""
+    if os.path.exists(DELETED_MARKER):
+        await create_cluster()
+        os.remove(DELETED_MARKER)
+        return
     try:
         with open(STOPPED_MARKER) as f:
             names = f.read().split()
@@ -112,7 +127,8 @@ def check_guard():
     return lambda: os.close(fd)
 
 
-life = Lifecycle(stop_cluster=stop_cluster, start_cluster=start_cluster, check_guard=check_guard,
+life = Lifecycle(stop_cluster=stop_cluster, start_cluster=start_cluster, delete_cluster=delete_cluster,
+                 check_guard=check_guard,
                  log=lambda line: print(line, flush=True))
 set_state = life.set_state
 
@@ -176,8 +192,10 @@ async def boot():
             else:
                 raise RuntimeError("Docker did not start. Is the container privileged?")
 
-            if os.path.exists(STOPPED_MARKER):
-                set_state("stopped", "Stopped to save CPU and memory. It starts again with your next scenario.")
+            deleted = os.path.exists(DELETED_MARKER)
+            if deleted or os.path.exists(STOPPED_MARKER):
+                set_state("stopped", "Deleted. A fresh environment is created with your next scenario." if deleted
+                          else "Stopped to save CPU and memory. It starts again with your next scenario.")
                 if life.in_use():
                     life.spawn(life.wake())
                 return
@@ -206,7 +224,7 @@ async def lease(request):
 
 
 async def release(request):
-    life.release(request.match_info["id"])
+    life.release(request.match_info["id"], discard=request.query.get("discard") == "1")
     return web.json_response({"ok": True})
 
 
@@ -256,8 +274,9 @@ async def reset(_):
         async with life.lock:
             try:
                 await create_cluster()
-                if os.path.exists(STOPPED_MARKER):
-                    os.remove(STOPPED_MARKER)
+                for marker in (STOPPED_MARKER, DELETED_MARKER):
+                    if os.path.exists(marker):
+                        os.remove(marker)
                 life.touch()
                 set_state("ready")
             except Exception as exc:
@@ -275,7 +294,7 @@ def set_size(fd, cols, rows):
 async def terminal(request):
     ws = web.WebSocketResponse(heartbeat=30)
     await ws.prepare(request)
-    if life.state not in ("ready", "preparing"):
+    if life.state != "ready":  # not while a setup is still changing the cluster
         await ws.close()
         return ws
 

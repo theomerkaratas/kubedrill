@@ -83,6 +83,20 @@ export function forgetPreparedOf(items) {
   try { localStorage.setItem(`${solvedKey}:prepared`, JSON.stringify([...left])); } catch {}
 }
 
+// An exam that is running, paused or not scored yet lives in the cluster.
+export function examNeedsCluster() {
+  try {
+    return Object.keys(localStorage).some((key) => {
+      if (!key.startsWith(`${solvedKey}:exam:`)) return false;
+      const s = JSON.parse(localStorage.getItem(key));
+      return s && (s.status !== 'ended' || !s.results);
+    });
+  } catch { return true; }
+}
+export function forgetPreparedMarks() {
+  try { localStorage.removeItem(`${solvedKey}:prepared`); } catch {}
+}
+
 // Questions of an exam simulator marked to come back to.
 function flagged() {
   try { return new Set(JSON.parse(localStorage.getItem(`${solvedKey}:flags`)) ?? []); } catch { return new Set(); }

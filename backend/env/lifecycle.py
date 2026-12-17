@@ -2,8 +2,10 @@
 
 Browser tabs that have a scenario or an exam open hold a lease and renew it while they
 are open. Once no lease is left, nothing is running and nobody has used the environment
-for a while, the cluster's containers are stopped (never deleted). The next lease starts
-them again.
+for a while, the cluster is put away. If the last tab left a scenario on purpose, the
+cluster is deleted and the next lease creates a fresh one. Otherwise (an exam that isn't
+finished, a tab that stopped answering) it is only stopped, and the next lease starts it
+again.
 
 Nothing here talks to Docker or HTTP directly: the server passes that in, so the rules
 can be tested without a cluster.
@@ -83,9 +85,10 @@ def category_of(qid):
 
 
 class Lifecycle:
-    def __init__(self, *, stop_cluster, start_cluster, check_guard, clock=time.monotonic,
-                 ttl=LEASE_TTL, grace=RELEASE_GRACE, log=print):
+    def __init__(self, *, stop_cluster, start_cluster, delete_cluster, check_guard,
+                 clock=time.monotonic, ttl=LEASE_TTL, grace=RELEASE_GRACE, log=print):
         self.stop_cluster = stop_cluster    # async () -> None
+        self.delete_cluster = delete_cluster  # async () -> None
         self.start_cluster = start_cluster  # async () -> None, raises if it can't
         self.check_guard = check_guard      # () -> release function, or None while a check runs
         self.clock, self.ttl, self.grace, self.log = clock, ttl, grace, log
@@ -98,6 +101,9 @@ class Lifecycle:
         # Until the first tab shows up, give the page a full TTL to load.
         self.stop_after = clock() + ttl
         self.tasks = set()
+        # The last tab left a scenario on purpose, so its environment is to be deleted.
+        self.discard = False
+        self.setup = None  # (question id, task) while a setup runs
 
     def set_state(self, value, detail="", job=None):
         changed = (value, detail) != (self.state, self.detail)
@@ -131,12 +137,14 @@ class Lifecycle:
 
     def acquire(self, lease):
         self.leases[lease] = self.clock() + self.ttl
+        self.discard = False
         if self.state == "stopped" and not self.lock.locked():
             self.set_state("starting", "Starting the cluster")
             self.spawn(self.wake())
 
-    def release(self, lease):
+    def release(self, lease, discard=False):
         if self.leases.pop(lease, None) is not None and not self.leases:
+            self.discard = discard
             # Leaving on purpose: don't wait out the long start-up allowance.
             self.stop_after = self.clock() + self.grace
 
@@ -159,33 +167,46 @@ class Lifecycle:
                 self.set_state("ready")
 
     async def tick(self):
-        """Stop the cluster if it is idle. Returns True if it was stopped."""
-        if self.state != "ready" or self.lock.locked() or self.in_use() or self.clock() < self.stop_after:
+        """Stop or delete the cluster if it is idle. Returns True if it did."""
+        idle_states = ("ready", "stopped", "error") if self.discard else ("ready",)
+        if self.state not in idle_states or self.lock.locked() or self.in_use() or self.clock() < self.stop_after:
             return False
         release_guard = self.check_guard()
         if release_guard is None:  # an answer is being checked right now
             self.touch()
             return False
+        delete = self.discard
+        self.discard = False
         try:
             async with self.lock:
-                self.set_state("stopping", "No scenario or exam is open")
+                if delete:
+                    self.set_state("stopping", "Deleting the environment of the scenario you left")
+                else:
+                    self.set_state("stopping", "No scenario or exam is open")
                 try:
-                    await self.stop_cluster()
+                    await (self.delete_cluster() if delete else self.stop_cluster())
                 except Exception as exc:
-                    self.set_state("error", f"Could not stop the cluster: {exc}")
+                    verb = "delete" if delete else "stop"
+                    self.set_state("error", f"Could not {verb} the cluster: {exc}")
                     return False
-                self.set_state("stopped", "Stopped to save CPU and memory. It starts again with your next scenario.")
+                if delete:
+                    self.set_state("stopped", "Deleted. A fresh environment is created with your next scenario.")
+                else:
+                    self.set_state("stopped", "Stopped to save CPU and memory. It starts again with your next scenario.")
         finally:
             release_guard()
-        if self.in_use():  # somebody opened a scenario while it was stopping
+        if self.in_use():  # somebody opened a scenario in the meantime
             self.spawn(self.wake())
         return True
 
     async def prepare(self, qid, info, work):
         """Run work() as the setup of qid. None if the environment can't take it now.
 
-        The work is shielded: a browser that disconnects doesn't interrupt a setup halfway.
+        The work is shielded: a browser that disconnects doesn't interrupt a setup halfway,
+        and one that comes back while it runs waits for that run instead of starting another.
         """
+        if self.setup and self.setup[0] == qid:
+            return await asyncio.shield(self.setup[1])
         if self.state == "stopped" and not self.lock.locked():
             self.set_state("starting", "Starting the cluster")
             self.spawn(self.wake())
@@ -199,10 +220,12 @@ class Lifecycle:
                 try:
                     return await work()
                 finally:
+                    self.setup = None
                     self.touch()
                     self.set_state("ready")
 
         task = self.spawn(job())
+        self.setup = (qid, task)
         await asyncio.sleep(0)  # let it take the lock before another request looks
         return await asyncio.shield(task)
 

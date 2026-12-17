@@ -12,7 +12,7 @@ import time
 
 from aiohttp import WSMsgType, web
 
-from lifecycle import DELETED, Lifecycle, describe, explain_timeout, read_index
+from lifecycle import DELETED, Lifecycle, describe, explain_timeout, read_index, setup_progress
 from paths import question_file
 
 CLUSTER = "cka"
@@ -33,7 +33,7 @@ CHECK_LOCK = "/run/dind/kubedrill-check.lock"
 async def run(*cmd, timeout=600, on_line=None):
     proc = await asyncio.create_subprocess_exec(
         *cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, start_new_session=True)
+        stderr=subprocess.STDOUT, start_new_session=True, limit=2**20)
 
     async def read():
         if not on_line:
@@ -198,8 +198,8 @@ async def create_cluster(state="starting"):
     await run("kind", "delete", "cluster", "--name", CLUSTER)
 
     def progress(line):
-        # kind reports each finished step as " ✓ Preparing nodes 📦"
-        if line.startswith(("✓", "✗")):
+        # kind reports each step when it begins, " • Preparing nodes 📦 ...", and when it ends, " ✓ Preparing nodes 📦"
+        if line.startswith(("•", "✓", "✗")):
             life.step(line)
 
     code, out = await run("kind", "create", "cluster", "--name", CLUSTER,
@@ -304,7 +304,8 @@ async def prepare(request):
             reset_out = out
             code, out = await run(
                 "bash", "-c", 'source /lab/lib.sh; set -eo pipefail; source "$1"', "setup", script,
-                timeout=max(1, SETUP_TIMEOUT - (time.monotonic() - started)))
+                timeout=max(1, SETUP_TIMEOUT - (time.monotonic() - started)),
+                on_line=show_progress())
             out = reset_out + out
         took = f"{time.monotonic() - started:.0f}s"
         if code == 124:
@@ -326,6 +327,34 @@ async def prepare(request):
     if code:
         print(f"setup of {qid} failed (exit {code}):\n{out[-2000:]}", flush=True)
     return web.json_response({"ok": code == 0, "output": out[-10000:]})
+
+
+def show_progress():
+    last = None
+
+    def on_line(line):
+        nonlocal last
+        text = setup_progress(line)
+        if text and text != last:
+            last = text
+            life.step(text)
+    return on_line
+
+
+async def events(request):
+    """The status as server-sent events: once on connect, then on every change."""
+    response = web.StreamResponse(headers={
+        "Content-Type": "text/event-stream", "Cache-Control": "no-store",
+        "X-Accel-Buffering": "no",  # tells nginx to pass each event on at once
+    })
+    await response.prepare(request)
+    try:
+        async for status in life.updates():
+            message = ": keep-alive\n\n" if status is None else f"data: {json.dumps(status)}\n\n"
+            await response.write(message.encode())
+    except ConnectionError:
+        pass  # the panel was closed
+    return response
 
 
 async def reset(_):
@@ -421,6 +450,7 @@ app = web.Application()
 app.on_startup.append(on_startup)
 app.add_routes([
     web.get("/api/env/status", get_status),
+    web.get("/api/env/events", events),
     web.post("/api/env/prepare/{id}", prepare),
     web.post("/api/env/reset", reset),
     web.post("/api/env/lease/{id}", lease),

@@ -14,6 +14,7 @@ can be tested without a cluster.
 import asyncio
 import collections
 import json
+import re
 import time
 
 # A lease that isn't renewed expires. Browsers throttle timers in background tabs to
@@ -24,7 +25,17 @@ LEASE_TTL = 180
 RELEASE_GRACE = 30
 DELETED = "Deleted. A fresh environment is created with your next scenario."
 # How many steps the status keeps for the badge's popover.
-LOG_SIZE = 80
+LOG_SIZE = 300
+
+# The lines of a setup's output that are shown while it runs. Only what says "still
+# waiting for Kubernetes": the rest names what the setup creates or breaks, which would
+# give the task away.
+SETUP_PROGRESS = re.compile(r"^(Waiting for .+|.+ successfully rolled out|.+ condition met)$")
+
+
+def setup_progress(line):
+    line = line.strip()
+    return line if SETUP_PROGRESS.match(line) else None
 
 
 def state_step(value, detail, job):
@@ -108,6 +119,7 @@ class Lifecycle:
         # The last tab left a scenario on purpose, so its environment is to be deleted.
         self.discard = False
         self.setup = None  # (question id, task) while a setup runs
+        self.changed = asyncio.Event()  # replaced on every change; wakes the log streams
 
     def set_state(self, value, detail="", job=None):
         changed = (value, detail) != (self.state, self.detail)
@@ -117,9 +129,27 @@ class Lifecycle:
         self.log(f"[{value}] {detail}")
         if changed or not self.steps:
             self.record(state_step(value, detail, job))
+        else:
+            self.notify()
 
     def record(self, text):
         self.steps.append({"at": int(time.time() * 1000), "text": text[:500]})
+        self.notify()
+
+    def notify(self):
+        event, self.changed = self.changed, asyncio.Event()
+        event.set()
+
+    async def updates(self, heartbeat=15):
+        """Yields the status now and after every change, and None when nothing happened for a while."""
+        while True:
+            event = self.changed  # taken first, so a change during the yield isn't missed
+            yield self.status()
+            while not event.is_set():
+                try:
+                    await asyncio.wait_for(event.wait(), heartbeat)
+                except asyncio.TimeoutError:
+                    yield None
 
     def step(self, text):
         """Something worth showing about the work in progress."""

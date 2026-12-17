@@ -6,6 +6,7 @@ import { initEnvironment } from './environment.js';
 import { initExam, examRemaining } from './exam.js';
 import { initLimit, scenarioRemaining } from './limit.js';
 import { copyText } from './clipboard.js';
+import { initClusters } from './clusters.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -121,6 +122,7 @@ requireUser().then((user) => {
   initEnvironment();
   initExam();
   initLimit();
+  initClusters();
   // Last: it routes to the current URL, which notifies the modules above.
   initQuestions();
 });

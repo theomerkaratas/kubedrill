@@ -22,7 +22,7 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
 |---|---|
 | `frontend/` | The web app, served by nginx |
 | `backend/env/` | Owns the cluster (kind in Docker-in-Docker), prepares questions, serves the terminal |
-| `backend/checker/` | Runs a question's `check.sh` |
+| `backend/checker/` | Runs a question's `check.sh`. The same image runs `clusters.py`, which lists and stops the clusters on your machine for the **Clusters** button (the only service with the host's Docker socket) |
 | `backend/auth/` | Sign up, sign in and sessions, stored in PostgreSQL |
 | `questions/` | All scenarios, as `<exam>/<category>/<id>/` (CKA: `cka/scenarios/...` and `cka/exams/...`). Scripts shared between them are in `_shared/` |
 

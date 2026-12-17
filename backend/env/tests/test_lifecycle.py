@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import json  # noqa: E402
 
-from lifecycle import Lifecycle, describe, explain_timeout  # noqa: E402
+from lifecycle import Lifecycle, describe, explain_timeout, setup_progress  # noqa: E402
 
 
 class Base(unittest.IsolatedAsyncioTestCase):
@@ -436,8 +436,55 @@ class Steps(Base):
     def test_the_log_is_bounded(self):
         for n in range(500):
             self.life.step(f"step {n}")
-        self.assertEqual(len(self.texts()), 80)
+        self.assertEqual(len(self.texts()), 300)
         self.assertEqual(self.texts()[-1], "step 499")
+
+
+class Streaming(Base):
+    async def test_the_current_status_comes_first(self):
+        stream = self.life.updates()
+        self.assertEqual((await anext(stream))["state"], "ready")
+
+    async def test_a_new_step_is_pushed_at_once(self):
+        stream = self.life.updates(heartbeat=60)
+        await anext(stream)
+        waiting = asyncio.ensure_future(anext(stream))
+        await asyncio.sleep(0.01)
+        self.assertFalse(waiting.done())
+        self.life.step("Starting node cka-worker")
+        status = await asyncio.wait_for(waiting, 1)
+        self.assertEqual(status["log"][-1]["text"], "Starting node cka-worker")
+
+    async def test_a_step_logged_while_the_last_one_was_being_sent_is_not_missed(self):
+        stream = self.life.updates(heartbeat=60)
+        await anext(stream)
+        self.life.step("logged before anyone waits")
+        status = await asyncio.wait_for(anext(stream), 1)
+        self.assertEqual(status["log"][-1]["text"], "logged before anyone waits")
+
+    async def test_every_open_panel_gets_it(self):
+        a, b = self.life.updates(heartbeat=60), self.life.updates(heartbeat=60)
+        await anext(a), await anext(b)
+        self.life.step("both")
+        for status in await asyncio.wait_for(asyncio.gather(anext(a), anext(b)), 1):
+            self.assertEqual(status["log"][-1]["text"], "both")
+
+    async def test_silence_produces_a_heartbeat(self):
+        stream = self.life.updates(heartbeat=0.01)
+        await anext(stream)
+        self.assertIsNone(await asyncio.wait_for(anext(stream), 1))
+
+
+class SetupProgress(unittest.TestCase):
+    def test_waiting_lines_are_shown(self):
+        for line in ['Waiting for deployment "checkout" rollout to finish: 1 of 2 updated replicas are available...',
+                     'deployment "checkout" successfully rolled out', "pod/web condition met"]:
+            self.assertEqual(setup_progress(line), line)
+
+    def test_lines_that_give_the_task_away_are_not(self):
+        for line in ["service/checkout patched", "deployment.apps/checkout created",
+                     'namespace "shop" deleted', "selector changed to app=chekout", ""]:
+            self.assertIsNone(setup_progress(line))
 
 
 def pods(**ready):

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#000000">
   <title>kubedrill</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 1 21.5 6.5v11L12 23 2.5 17.5v-11Z' fill='%23326ce5' stroke='%23326ce5' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M8.4 6.8v10.4M16 7.2 10.4 12l5.6 4.8' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="/src/logo.png">
   <script>
     // Before first paint, so the white theme doesn't flash black.
     try { if (localStorage.getItem('theme') === 'white') document.documentElement.dataset.theme = 'white'; } catch {}
@@ -14,10 +14,7 @@
 <body data-page="loading">
   <header class="topbar">
     <a class="brand" href="/menu">
-      <svg class="logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 1 21.5 6.5v11L12 23 2.500 17.500v-11Z" fill="#326ce5" stroke="#326ce5" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M8.400 6.800v10.400M16 7.200 10.400 12l5.600 4.800" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      <img class="logo" src="/src/logo.png" alt="">
       <span>kube<b>drill</b></span>
     </a>
     <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>

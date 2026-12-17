@@ -13,6 +13,7 @@ services:
       - "127.0.0.1:${LAB_PORT:-8081}:80"
     volumes:
       - ./questions:/questions:ro
+    networks: [default, clusters]
     depends_on: [env, checker, auth]
 
   env:
@@ -33,6 +34,19 @@ services:
       - ./questions:/questions:ro
       - dind-socket:/run/dind
     depends_on: [env]
+
+  # Lists and stops the Kubernetes clusters on this machine, for the Clusters button.
+  # It has the host's Docker socket, so it is on a network only the frontend shares.
+  clusters:
+    build:
+      context: .
+      dockerfile: backend/checker/Dockerfile
+    command: ["python3", "/lab/clusters.py"]
+    environment:
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [clusters]
 
   auth:
     build:
@@ -64,6 +78,8 @@ services:
 
 networks:
   db:
+    internal: true
+  clusters:
     internal: true
 
 volumes:

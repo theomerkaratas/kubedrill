@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isMobileDevice } from '../src/device.js';
+import { weekdays, weekSchedule } from '../src/schedule.js';
 
 const questions = new URL('../../questions/', import.meta.url);
 const exams = ['cka', 'ckad'].filter((e) => existsSync(new URL(`${e}/mobile.json`, questions)));
@@ -22,9 +23,9 @@ test('every CKA scenario topic has mobile questions', () => {
 });
 
 for (const exam of exams) {
-  test(`${exam}: 10 well-formed mobile questions per topic, of both kinds`, () => {
+  test(`${exam}: 20 well-formed mobile questions per topic, of both kinds`, () => {
     for (const topic of read(exam)) {
-      assert.equal(topic.questions.length, 10, topic.slug);
+      assert.equal(topic.questions.length, 20, topic.slug);
       assert.ok(topic.questions.some((q) => q.code) && topic.questions.some((q) => !q.code), topic.slug);
       topic.questions.forEach((q, n) => {
         const where = `${topic.slug} #${n + 1}`;
@@ -38,3 +39,13 @@ for (const exam of exams) {
     }
   });
 }
+
+test('the CKA schedule is 4 weeks of Monday to Friday, one question per topic a day', () => {
+  const topics = read('cka').map((t) => ({ items: t.questions.map((_, n) => `${t.slug}/${n}`) }));
+  const days = weekSchedule(topics);
+  assert.deepEqual(days.map((d) => `${d.week} ${d.day}`), [1, 2, 3, 4].flatMap((w) => weekdays.map((d) => `${w} ${d}`)));
+  for (const d of days) {
+    assert.equal(new Set(d.items.map((id) => id.split('/')[0])).size, topics.length, `${d.week} ${d.day}`);
+  }
+  assert.equal(new Set(days.flatMap((d) => d.items)).size, topics.length * 20);
+});

@@ -2,6 +2,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
 import { isMobileDevice } from './device.js';
+import { weekdays, weekSchedule } from './schedule.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -17,7 +18,10 @@ import { isMobileDevice } from './device.js';
 //          /cka/exam                exam simulators
 //          /cka/exam/1/5            question 5 of simulator 1 (/cka/exam/1 opens the first)
 //          /kcsa/exam/1             a multiple-choice exam
-//          /cka/mobile/helm/4       a multiple-choice question for phones and tablets
+//          /cka/mobile              questions for phones and tablets, as a weekly schedule
+//          /cka/mobile/week-1/monday/3   question 3 of that day
+//          /cka/mobile/topics       the same questions by topic
+//          /cka/mobile/helm/4       one of them, opened from its topic
 const content = document.getElementById('task-content');
 const menu = document.getElementById('menu');
 const crumbs = document.getElementById('crumbs');
@@ -32,7 +36,9 @@ const exams = [
   { key: 'sc104', label: 'SC104', name: 'Developing Helm Charts' },
   { key: 'cnpa', label: 'CNPA', name: 'Certified Cloud Native Platform Engineering Associate' },
   { key: 'tf004', label: 'TF004', name: 'HashiCorp Certified: Terraform Associate (004)' },
-].map((exam) => ({ ...exam, path: `/${exam.key}`, scenariosPath: `/${exam.key}/scenarios`, examPath: `/${exam.key}/exam`, mobilePath: `/${exam.key}/mobile`, categories: [], mobile: [] }));
+  { key: 'lfcs', label: 'LFCS', name: 'Linux Foundation Certified System Administrator' },
+  { key: 'lfca', label: 'LFCA', name: 'Linux Foundation Certified IT Associate' },
+].map((exam) => ({ ...exam, path: `/${exam.key}`, scenariosPath: `/${exam.key}/scenarios`, examPath: `/${exam.key}/exam`, mobilePath: `/${exam.key}/mobile`, mobileTopicsPath: `/${exam.key}/mobile/topics`, categories: [], mobile: [], days: [] }));
 
 let questions = [];
 let categories = [];
@@ -178,6 +184,16 @@ async function loadMobile() {
       categories.push(group);
       questions.push(...group.items);
     }
+    // The same questions again, dealt out over the weekdays. A question keeps its id,
+    // so answering it counts in both places.
+    for (const { week, day, items } of weekSchedule(exam.mobile)) {
+      const path = `${exam.mobilePath}/week-${week}/${day.toLowerCase()}`;
+      const group = { label: `Week ${week} · ${day}`, path, legacy: path, exam, sim: false, quiz: true, mobile: true, week, day };
+      group.items = items.map((q, n) => ({ ...q, category: group, topic: q.category.label, path: `${path}/${n + 1}` }));
+      exam.days.push(group);
+      categories.push(group);
+      questions.push(...group.items);
+    }
   }));
 }
 
@@ -283,7 +299,27 @@ function mobileRow(exam) {
 }
 
 function renderMobile(exam) {
-  renderMenu(`${exam.label} Mobile`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }]);
+  // "Today" is this weekday in the first week that isn't finished yet.
+  const week = (exam.days.find((d) => progress(d.items) < d.items.length) ?? exam.days[0]).week;
+  const today = weekdays[new Date().getDay() - 1];
+  const weeks = [...new Set(exam.days.map((d) => d.week))];
+  renderMenu(`${exam.label} Mobile`, 'One question from every topic, each weekday.', [
+    ...weeks.map((n) => ({ title: `Week ${n}`, grid: true, rows: exam.days.filter((d) => d.week === n).map((d) => {
+      const done = progress(d.items);
+      const isToday = n === week && d.day === today;
+      const node = row({ href: d.path, tile: done === d.items.length ? '✓' : d.day.slice(0, 2),
+        title: d.day, description: isToday ? `Today · ${d.items.length} questions` : `${d.items.length} questions`,
+        meta: `${done} / ${d.items.length}`, done, total: d.items.length, solvedMark: done === d.items.length });
+      if (isToday) node.classList.add('today');
+      return node;
+    }) })),
+    { title: 'Or pick a subject', grid: true, rows: [row({ href: exam.mobileTopicsPath, tile: '≡', title: 'By topic',
+      description: `All ${exam.mobile.length} topics` })] },
+  ]);
+}
+
+function renderMobileTopics(exam) {
+  renderMenu(`${exam.label} Mobile topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }]);
 }
 
 function renderScenarios(exam) {
@@ -433,9 +469,10 @@ function resolve() {
   const scenarios = exams.find((e) => e.scenariosPath === path && e.categories.some((c) => !c.sim)) ?? null;
   const sims = exams.find((e) => e.examPath === path && e.categories.some((c) => c.sim)) ?? null;
   const mobile = exams.find((e) => e.mobilePath === path && e.mobile.length) ?? null;
-  const canonical = question || category || exam || mock || scenarios || sims || mobile ? path : '/menu';
+  const mobileTopics = exams.find((e) => e.mobileTopicsPath === path && e.mobile.length) ?? null;
+  const canonical = question || category || exam || mock || scenarios || sims || mobile || mobileTopics ? path : '/menu';
   if (location.pathname !== canonical || location.hash) history.replaceState(null, '', canonical);
-  return { question, category, exam, mock, scenarios, sims, mobile };
+  return { question, category, exam, mock, scenarios, sims, mobile, mobileTopics };
 }
 
 function navigate(e) {
@@ -449,15 +486,15 @@ function navigate(e) {
 }
 
 function route() {
-  const { question, category, exam, mock, scenarios, sims, mobile } = resolve();
+  const { question, category, exam, mock, scenarios, sims, mobile, mobileTopics } = resolve();
   const c = question ? question.category : category;
 
   // Show the right page first: listeners open terminals, which need a visible size.
-  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam || scenarios || sims || mobile ? 'exam' : mock ? 'mock' : 'home';
+  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam || scenarios || sims || mobile || mobileTopics ? 'exam' : mock ? 'mock' : 'home';
   document.body.dataset.kind = question ? (question.type ?? (c.sim ? 'sim' : 'lab')) : '';
   // One level up, also when the page was opened from a bookmark.
   document.getElementById('back').href = question ? (c.sim ? c.exam.examPath : c.quiz ? topicsPath(c) : c.path)
-    : category ? c.exam.scenariosPath : (scenarios || sims || mock || mobile)?.path ?? '/menu';
+    : category ? c.exam.scenariosPath : mobileTopics?.mobilePath ?? (scenarios || sims || mock || mobile)?.path ?? '/menu';
   if (!mock) closeMock();
 
   if (question && (c.sim || c.quiz)) {
@@ -476,6 +513,9 @@ function route() {
   } else if (mobile) {
     setCrumbs(['Exams', '/menu'], [mobile.label, mobile.path], ['Mobile']);
     renderMobile(mobile);
+  } else if (mobileTopics) {
+    setCrumbs(['Exams', '/menu'], [mobileTopics.label, mobileTopics.path], ['Mobile', mobileTopics.mobilePath], ['Topics']);
+    renderMobileTopics(mobileTopics);
   } else if (exam) {
     setCrumbs(['Exams', '/menu'], [exam.label]);
     renderExam(exam);
@@ -487,7 +527,7 @@ function route() {
     renderHome();
   }
   const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label
-    ?? (mobile && `${mobile.label} Mobile`) ?? (scenarios && `${scenarios.label} Scenarios`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
+    ?? (mobile && `${mobile.label} Mobile`) ?? (mobileTopics && `${mobileTopics.label} Mobile topics`) ?? (scenarios && `${scenarios.label} Scenarios`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
   document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;
@@ -561,8 +601,8 @@ export function openQuestion(q) {
 
 // Multiple choice. A topic is one view: Previous / Next move through its questions,
 // and the chosen answers are kept until "Start over".
-const quizKey = (c) => userKey(`quiz:${c.legacy}`);
-const topicsPath = (c) => (c.mobile ? c.exam.mobilePath : c.exam.scenariosPath);
+const quizKey = (c) => userKey(`quiz:${c.mobile ? c.exam.mobilePath : c.legacy}`);
+const topicsPath = (c) => (c.day ? c.exam.mobilePath : c.mobile ? c.exam.mobileTopicsPath : c.exam.scenariosPath);
 function quizAnswers(c) {
   try { return JSON.parse(localStorage.getItem(quizKey(c))) ?? {}; } catch { return {}; }
 }
@@ -661,7 +701,7 @@ async function loadQuiz(q) {
     ? quizButton('Next →', 'primary', () => goToQuestion(items[i + 1]))
     : quizButton('See results', 'primary', () => showQuizResults(q)));
   card.append(
-    el('p', 'quiz-kicker', `${c.exam.label} · ${c.label} · Question ${i + 1} of ${items.length}`),
+    el('p', 'quiz-kicker', `${c.exam.label} · ${c.label} · ${q.topic ? `${q.topic} · ` : ''}Question ${i + 1} of ${items.length}`),
     steps, text, list, after, nav);
   drawSteps();
   const saved = quizAnswers(c)[q.id];
@@ -674,7 +714,8 @@ async function loadQuiz(q) {
 function showQuizResults(q) {
   request++;
   const c = q.category;
-  const answers = Object.values(quizAnswers(c));
+  const saved = quizAnswers(c);
+  const answers = c.items.filter((item) => item.id in saved).map((item) => saved[item.id]);
   const right = answers.filter((a) => a.correct).length;
   const open = c.items.length - answers.length;
   const card = el('div', 'quiz-card quiz-results');
@@ -683,12 +724,14 @@ function showQuizResults(q) {
     el('h1', '', `${right} of ${c.items.length} correct`),
     el('p', 'quiz-summary', `${answers.length - right} wrong · ${open} not answered`));
   const nav = el('div', 'quiz-nav');
-  const back = el('a', 'action', 'Back to topics');
+  const back = el('a', 'action', c.day ? 'Back to schedule' : 'Back to topics');
   back.href = topicsPath(c);
   nav.append(
     quizButton('Review answers', '', () => goToQuestion(c.items[0])),
     quizButton('Start over', '', () => {
-      saveQuizAnswers(c, {});
+      const left = quizAnswers(c);
+      for (const item of c.items) delete left[item.id];
+      saveQuizAnswers(c, left);
       goToQuestion(c.items[0]);
     }),
     back);

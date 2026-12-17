@@ -40,7 +40,7 @@ node --test frontend/test/*.test.mjs
    - `question.md`: the task, hints and solution
    - `setup.sh`: prepares the cluster. It must work when run again on a used cluster
    - `check.sh`: prints `PASS: ...` or `FAIL: ...` lines (helpers are in `backend/lib.sh`)
-2. Add it to `questions/index.json`, with `exam` set to `cka`, `ckad`, `cks`, `kcsa`, `pca`, `sc104`, `cnpa`, `kcna` or `tf004`.
+2. Add it to `questions/index.json`, with `exam` set to `cka`, `ckad`, `cks`, `kcsa`, `pca`, `sc104`, `cnpa`, `kcna`, `tf004`, `lfcs` or `lfca`.
 
 Ids must be unique across exams, so prefix the category for the other exams, for example `questions/ckad/ckad-probes/ckad-probes-01-liveness/`. A new category appears in the menu by itself.
 

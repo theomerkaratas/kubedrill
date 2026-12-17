@@ -439,7 +439,7 @@ body[data-kind="quiz"] :is(.intro, .workspace, .view-switch, .timer, .status, #r
   .brand { gap: 0; }
   .brand span { display: none; }
   .logo { width: 24px; height: 24px; }
-  .crumbs { flex: 1; }
+  .crumbs { flex: 1; overflow: hidden; }
   .back { padding: 10px 10px; font-size: 13px; }
   .menu { padding: 24px 12px 40px; }
   .menu-head { margin-bottom: 20px; }
@@ -771,3 +771,5 @@ body[data-page="scenario"][data-timeup] .workspace { visibility: hidden; }
 .clusters p { margin-top: 8px; color: var(--muted); overflow-wrap: anywhere; }
 .clusters p:empty { display: none; }
 #env-status { flex: none; }
+
+.row.today { border-color: currentColor; }

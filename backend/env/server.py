@@ -305,7 +305,8 @@ async def lease(request):
 
 
 async def release(request):
-    life.release(request.match_info["id"], discard=request.query.get("discard") == "1")
+    life.release(request.match_info["id"], discard=request.query.get("discard") == "1",
+                 now=request.query.get("now") == "1")
     return web.json_response({"ok": True})
 
 

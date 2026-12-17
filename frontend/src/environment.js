@@ -13,10 +13,11 @@ let holding = false;
 // The open page is a scenario (not an exam): leaving it deletes its environment.
 let inScenario = false;
 
-function releaseUrl() {
+// now: the user navigated away, as opposed to a page that closes and may just be reloading.
+function releaseUrl(now = false) {
   if (!inScenario || examNeedsCluster()) return `/api/env/release/${lease}`;
   forgetPreparedMarks();
-  return `/api/env/release/${lease}?discard=1`;
+  return `/api/env/release/${lease}?discard=1${now ? '&now=1' : ''}`;
 }
 
 function renew() {
@@ -27,7 +28,7 @@ function hold(wanted) {
   if (wanted === holding) return;
   holding = wanted;
   if (wanted) return renew();
-  fetch(releaseUrl(), { method: 'POST', keepalive: true }).catch(() => {});
+  fetch(releaseUrl(true), { method: 'POST', keepalive: true }).catch(() => {});
 }
 
 function initLease() {

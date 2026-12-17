@@ -176,11 +176,15 @@ class Lifecycle:
             self.set_state("starting", "Starting the cluster")
             self.spawn(self.wake())
 
-    def release(self, lease, discard=False):
+    def release(self, lease, discard=False, now=False):
         if self.leases.pop(lease, None) is not None and not self.leases:
             self.discard = discard
-            # Leaving on purpose: don't wait out the long start-up allowance.
-            self.stop_after = self.clock() + self.grace
+            # A closing page may only be reloading, so it gets a grace period to come back.
+            # A page that navigated away from its scenario says so with `now`.
+            immediately = discard and now
+            self.stop_after = self.clock() + (0 if immediately else self.grace)
+            if immediately:
+                self.spawn(self.tick())
 
     def in_use(self):
         now = self.clock()

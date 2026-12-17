@@ -6,7 +6,17 @@ Currently: **CKA** scenarios and twelve exam simulators (17 tasks each, on one s
 
 ## Use it
 
-You only need Docker, on macOS or Linux. The compose file and the start script live in the [cka-prep](https://github.com/theomerkaratas/cka-prep/tree/main/lab) repository, or use the **Get the Lab** button on the [study guide](https://theomerkaratas.github.io/cka-prep/).
+You only need Docker, on macOS or Linux:
+
+```bash
+git clone https://github.com/theomerkaratas/kubedrill.git
+cd kubedrill
+docker compose up -d
+```
+
+Open http://localhost:8080. The first start downloads about 1 GB. Stop it with `docker compose stop`.
+
+There is also a start script that waits until the lab is ready, in the [cka-prep](https://github.com/theomerkaratas/cka-prep/tree/main/lab) repository, or behind the **Get the Lab** button on the [study guide](https://theomerkaratas.github.io/cka-prep/).
 
 > The `env` container runs privileged, because it runs a Kubernetes cluster inside Docker.
 
@@ -46,4 +56,4 @@ Ids must be unique across exams, so prefix the category for the other exams, for
 
 ## Release
 
-Change the version in `VERSION` in your PR. When the PR is merged to `main`, GitHub Actions publishes `kubedrill-frontend`, `kubedrill-env`, `kubedrill-checker` and `kubedrill-auth` to GHCR for amd64 and arm64. Then bump the default version in `lab/docker-compose.yml` in cka-prep.
+Change the version in `VERSION` and the default `LAB_VERSION` in `docker-compose.yml` in your PR. When the PR is merged to `main`, GitHub Actions publishes `kubedrill-frontend`, `kubedrill-env`, `kubedrill-checker` and `kubedrill-auth` to GHCR for amd64 and arm64. Then bump the default version in `lab/docker-compose.yml` in cka-prep.

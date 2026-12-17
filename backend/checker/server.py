@@ -7,8 +7,9 @@ import signal
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# "<category>-<number>-<slug>"; the files live in /questions/<category>/<id>/
-PATH = re.compile(r"^/api/check/(([a-zA-Z0-9][a-zA-Z0-9_-]*?)-[0-9]+-[a-zA-Z0-9_-]+)$")
+from paths import question_file
+
+PATH = re.compile(r"^/api/check/([a-zA-Z0-9_-]+)$")
 TIMEOUT = 120
 # Held (shared) while a check runs, so the env service doesn't stop the cluster under it.
 CHECK_LOCK = "/run/dind/kubedrill-check.lock"
@@ -56,8 +57,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         match = PATH.match(self.path)
-        script = f"/questions/{match[2]}/{match[1]}/check.sh" if match else None
-        if not script or not os.path.isfile(script):
+        script = question_file(match[1], "check.sh") if match else None
+        if not script:
             return self.reply(404, {"passed": False, "checks": [], "error": "This question has no check.sh"})
         self.reply(200, run_check(script))
 

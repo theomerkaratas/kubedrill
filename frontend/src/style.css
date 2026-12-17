@@ -704,37 +704,6 @@ body[data-page="scenario"][data-timeup] .workspace { visibility: hidden; }
 .quiz-summary { margin-top: 8px; color: var(--muted); }
 .quiz-results .quiz-nav { justify-content: flex-start; }
 
-/* The exam simulators, folded behind one button. */
-.fold-button {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 64px;
-  padding: 10px 16px 10px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-  transition: border-color .15s, background-color .15s;
-}
-.fold-button::-webkit-details-marker { display: none; }
-.fold-button:hover { border-color: var(--border-hover); background-color: var(--hover); }
-.fold-button:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
-.fold-arrow {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin: -4px 4px 0;
-  border: solid var(--muted);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-  transition: transform .15s;
-}
-.fold[open] .fold-arrow { margin-top: 4px; transform: rotate(-135deg); }
-.fold > .rows { margin-top: 8px; }
-.fold + .menu-section { margin-top: 32px; }
-
 /* Small panels opened from the top bar. The browser handles Escape and outside clicks. */
 .status { background: transparent; border-radius: 0; cursor: pointer; }
 .status:hover { border-color: var(--border-hover); }
@@ -749,13 +718,20 @@ body[data-page="scenario"][data-timeup] .workspace { visibility: hidden; }
   font-size: 13px;
 }
 :root[data-theme="white"] .popover { background: #fff; }
-.env-details { width: min(360px, calc(100vw - 28px)); }
+.env-details { width: min(460px, calc(100vw - 28px)); }
 .env-details h2 { font-size: 13px; font-weight: 600; }
 .env-details dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 10px; }
 .env-details dl:empty, .env-details p:empty { display: none; }
 .env-details dt { color: var(--muted); }
 .env-details dd { margin: 0; overflow-wrap: anywhere; }
 .env-details p { margin-top: 8px; color: var(--muted); overflow-wrap: anywhere; }
+.env-log { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border); max-height: min(280px, 45vh); overflow-y: auto; display: grid; gap: 5px; font: 11.5px/1.45 var(--mono); }
+.env-log:empty { display: none; }
+.env-log li { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+.env-log time { color: var(--muted); }
+.env-log span { overflow-wrap: anywhere; }
+.env-log { user-select: text; -webkit-user-select: text; cursor: text; }
+.env-copy { margin-top: 10px; }
 #creator { flex: none; }
 .creator-menu { inset: 52px 14px auto auto; padding: 6px; min-width: 150px; }
 .creator-menu:popover-open { display: flex; flex-direction: column; }

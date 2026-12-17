@@ -5,6 +5,7 @@ import { initTerminals } from './terminals.js';
 import { initEnvironment } from './environment.js';
 import { initExam, examRemaining } from './exam.js';
 import { initLimit, scenarioRemaining } from './limit.js';
+import { copyText } from './clipboard.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -82,19 +83,6 @@ function initMobile() {
   };
   vv.addEventListener('resize', fitViewport);
   fitViewport();
-}
-
-// Some browsers and embedded views refuse the Clipboard API; the old way still works there.
-async function copyText(text) {
-  try { return await navigator.clipboard.writeText(text); } catch {}
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.style.cssText = 'position:fixed;opacity:0';
-  document.body.append(area);
-  area.select();
-  const ok = document.execCommand('copy');
-  area.remove();
-  if (!ok) throw new Error('copy failed');
 }
 
 function initCopy() {

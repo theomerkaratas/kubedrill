@@ -9,6 +9,7 @@ Nothing here talks to Docker or HTTP directly: the server passes that in, so the
 can be tested without a cluster.
 """
 import asyncio
+import collections
 import json
 import time
 
@@ -18,6 +19,23 @@ LEASE_TTL = 180
 # How long to wait after the last tab left. Covers a reload and going from one scenario
 # to the next through the menu.
 RELEASE_GRACE = 30
+# How many steps the status keeps for the badge's popover.
+LOG_SIZE = 80
+
+
+def state_step(value, detail, job):
+    """The log line for entering a state."""
+    if value == "ready":
+        return "Ready"
+    if value == "preparing":
+        job = job or {}
+        exam = job.get("exam")
+        if exam:
+            return f"Preparing {exam['name']}, question {exam['number']} of {exam['total']}: {job['title']}"
+        return f"Preparing {job.get('title') or detail}"
+    if value == "error":
+        return f"Error: {detail}"
+    return detail or value
 
 
 def describe(qid, index):
@@ -73,6 +91,7 @@ class Lifecycle:
         self.clock, self.ttl, self.grace, self.log = clock, ttl, grace, log
         self.state, self.detail = "starting", "Starting Docker"
         self.job = None
+        self.steps = collections.deque(maxlen=LOG_SIZE)
         self.since = clock()
         self.lock = asyncio.Lock()
         self.leases = {}
@@ -81,14 +100,25 @@ class Lifecycle:
         self.tasks = set()
 
     def set_state(self, value, detail="", job=None):
-        if (value, detail) != (self.state, self.detail):
+        changed = (value, detail) != (self.state, self.detail)
+        if changed:
             self.since = self.clock()
         self.state, self.detail, self.job = value, detail, job
         self.log(f"[{value}] {detail}")
+        if changed or not self.steps:
+            self.record(state_step(value, detail, job))
+
+    def record(self, text):
+        self.steps.append({"at": int(time.time() * 1000), "text": text[:500]})
+
+    def step(self, text):
+        """Something worth showing about the work in progress."""
+        self.log(f"[{self.state}] {text}")
+        self.record(text)
 
     def status(self):
         return {"state": self.state, "detail": self.detail, "job": self.job,
-                "elapsed": int(self.clock() - self.since)}
+                "elapsed": int(self.clock() - self.since), "log": list(self.steps)}
 
     def spawn(self, coro):
         task = asyncio.ensure_future(coro)

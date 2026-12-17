@@ -4,13 +4,18 @@ import { mocks, openMock, closeMock } from './mock.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
-// and the text of each one from /questions/<category>/<id>/question.md
+// and the text of each one from /questions/<exam>/<category>/<id>/question.md
+// CKA has one more level, like its menu: /questions/cka/scenarios/... and /questions/cka/exams/...
 //
 // An id is "<category>-<number>-<slug>" and must be unique across all exams.
-// Routes:  /menu               exams
-//          /cka                categories of an exam
-//          /cka/helm           scenario cards of a category
-//          /cka/helm/4         one scenario
+// Routes:  /menu                    exams
+//          /cka                     choose: scenarios or exam
+//          /cka/scenarios           topics of an exam
+//          /cka/scenarios/helm      scenario cards of a topic
+//          /cka/scenarios/helm/4    one scenario
+//          /cka/exam                exam simulators
+//          /cka/exam/1/5            question 5 of simulator 1 (/cka/exam/1 opens the first)
+//          /kcsa/exam/1             a multiple-choice exam
 const content = document.getElementById('task-content');
 const menu = document.getElementById('menu');
 const crumbs = document.getElementById('crumbs');
@@ -19,11 +24,13 @@ const exams = [
   { key: 'cka', label: 'CKA', name: 'Certified Kubernetes Administrator' },
   { key: 'ckad', label: 'CKAD', name: 'Certified Kubernetes Application Developer' },
   { key: 'cks', label: 'CKS', name: 'Certified Kubernetes Security Specialist' },
+  { key: 'kcna', label: 'KCNA', name: 'Kubernetes and Cloud Native Associate' },
   { key: 'kcsa', label: 'KCSA', name: 'Kubernetes and Cloud Native Security Associate' },
   { key: 'pca', label: 'PCA', name: 'Prometheus Certified Associate' },
   { key: 'sc104', label: 'SC104', name: 'Developing Helm Charts' },
   { key: 'cnpa', label: 'CNPA', name: 'Certified Cloud Native Platform Engineering Associate' },
-].map((exam) => ({ ...exam, path: `/${exam.key}`, categories: [] }));
+  { key: 'tf004', label: 'TF004', name: 'HashiCorp Certified: Terraform Associate (004)' },
+].map((exam) => ({ ...exam, path: `/${exam.key}`, scenariosPath: `/${exam.key}/scenarios`, examPath: `/${exam.key}/exam`, categories: [] }));
 
 let questions = [];
 let categories = [];
@@ -102,14 +109,21 @@ function groupByCategory(all) {
     if (!groups.has(`${exam.key}/${key}`)) {
       const prefix = q.title.match(/^([^:]+): /);
       const label = prefix ? prefix[1] : key;
-      const path = `${exam.path}/${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-      const group = { label, path, exam, items: [], sim: /^cka-sim-/.test(key), quiz: q.type === 'quiz' };
+      const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const sim = /^cka-sim-/.test(key);
+      const path = sim
+        ? `${exam.examPath}/${exam.categories.filter((c) => c.sim).length + 1}`
+        : `${exam.scenariosPath}/${slug}`;
+      // The URL from before /scenarios and /exam existed. Old links and saved quiz answers use it.
+      const legacy = `${exam.path}/${slug}`;
+      const group = { label, path, legacy, exam, items: [], sim, quiz: q.type === 'quiz' };
       groups.set(`${exam.key}/${key}`, group);
       exam.categories.push(group);
     }
     const group = groups.get(`${exam.key}/${key}`);
     q.category = group;
-    q.file = `/questions/${key}/${q.id}/question.md`;
+    const folder = q.exam === 'cka' ? `cka/${group.sim ? 'exams' : 'scenarios'}` : q.exam;
+    q.file = `/questions/${folder}/${key}/${q.id}/question.md`;
     q.path = `${group.path}/${parseInt(number, 10)}`;
     q.name = q.title.startsWith(`${group.label}: `) ? q.title.slice(group.label.length + 2) : q.title;
     group.items.push(q);
@@ -154,26 +168,11 @@ function renderMenu(title, subtitle, sections) {
   for (const section of sections.filter((s) => s.rows.length)) {
     const list = el('div', section.grid ? 'rows grid' : 'rows');
     list.append(...section.rows);
-    if (section.fold) {
-      page.append(fold(section.fold, list));
-      continue;
-    }
     if (section.title) page.append(el('h3', 'menu-section', section.title));
     page.append(list);
   }
   menu.replaceChildren(page);
   menu.scrollTop = 0;
-}
-
-// A section that stays closed behind a single button until it is clicked.
-function fold({ title, description, meta }, list) {
-  const node = el('details', 'fold');
-  const button = el('summary', 'fold-button');
-  const text = el('span', 'row-text');
-  text.append(el('span', 'row-title', title), el('span', 'row-desc', description));
-  button.append(el('span', 'row-tile', '▶'), text, el('span', 'row-meta', meta), el('span', 'fold-arrow'));
-  node.append(button, list);
-  return node;
 }
 
 function progress(items) {
@@ -195,29 +194,43 @@ function renderHome() {
   }]);
 }
 
+function categoryRow(c, i) {
+  const done = progress(c.items);
+  // A simulator is one screen, so it opens on its first question instead of a list.
+  return row({ href: c.sim ? c.items[0].path : c.path, tile: String(i + 1).padStart(2, '0'), title: c.label,
+    description: c.sim ? `${c.items.length} tasks · 2 hours` : '',
+    meta: `${done} / ${c.items.length}`, done, total: c.items.length });
+}
+
+// The two ways into a certification: its scenarios by topic, or a timed exam.
 function renderExam(exam) {
-  const toRow = (c, i) => {
-    const done = progress(c.items);
-    // A simulator is one screen, so it opens on its first question instead of a list.
-    return row({ href: c.sim ? c.items[0].path : c.path, tile: c.sim ? c.label.replace(/^.*\s/, '') : String(i + 1).padStart(2, '0'), title: c.label,
-      description: c.sim ? `${c.items.length} tasks · 2 hours` : '',
-      meta: `${done} / ${c.items.length}`, done, total: c.items.length });
-  };
+  const topics = exam.categories.filter((c) => !c.sim);
+  const items = topics.flatMap((c) => c.items);
   const sims = exam.categories.filter((c) => c.sim);
   const mock = mocks[exam.key];
-  const simRows = mock
-    ? [row({ href: `${exam.path}/exam`, tile: '▶', title: `${exam.label} Exam`,
-        description: `${mock.questions} multiple-choice questions · ${mock.minutes} minutes · ${mock.passing}% to pass` })]
-    : sims.map(toRow);
-  const simItems = sims.flatMap((c) => c.items);
-  renderMenu(exam.label, exam.name, [
-    mock ? { title: 'Exam simulators', rows: simRows } : { rows: simRows, fold: {
-      title: 'Exams',
-      description: `${sims.length} exam simulator${sims.length === 1 ? '' : 's'} · 2 hours each`,
-      meta: `${progress(simItems)} / ${simItems.length}`,
-    } },
-    { title: simRows.length ? 'Topics' : '', grid: true, rows: exam.categories.filter((c) => !c.sim).map(toRow) },
-  ]);
+  const done = progress(items);
+  renderMenu(exam.label, exam.name, [{ grid: true, rows: [
+    row({ href: exam.scenariosPath, tile: '≡', title: 'Scenarios',
+      description: `${items.length} ${noun(items)} in ${topics.length} topics`,
+      meta: `${done} / ${items.length}`, done, total: items.length }),
+    mock
+      ? row({ href: `${exam.examPath}/1`, tile: '▶', title: 'Exam',
+          description: `${mock.questions} multiple-choice questions · ${mock.minutes} minutes · ${mock.passing}% to pass` })
+      : sims.length
+        ? row({ href: exam.examPath, tile: '▶', title: 'Exam',
+            description: `${sims.length} exam simulator${sims.length === 1 ? '' : 's'} · 2 hours each` })
+        : row({ tile: '▶', title: 'Exam', description: 'No exam simulator yet', meta: 'Coming soon' }),
+  ] }]);
+}
+
+function renderScenarios(exam) {
+  renderMenu(`${exam.label} Scenarios`, exam.name,
+    [{ grid: true, rows: exam.categories.filter((c) => !c.sim).map(categoryRow) }]);
+}
+
+function renderSims(exam) {
+  renderMenu(`${exam.label} Exams`, exam.name,
+    [{ grid: true, rows: exam.categories.filter((c) => c.sim).map(categoryRow) }]);
 }
 
 function renderCategory(c) {
@@ -328,10 +341,17 @@ export function solvedActions() {
 
 function resolve() {
   let path = location.pathname.replace(/\/+$/, '');
+  const within = (p, base) => p === base || p.startsWith(`${base}/`);
   // Links from before the exam was part of the URL: /helm/4
-  if (categories.some((c) => c.exam.key === 'cka' && (`/cka${path}` === c.path || `/cka${path}`.startsWith(`${c.path}/`)))) {
+  if (categories.some((c) => c.exam.key === 'cka' && within(`/cka${path}`, c.legacy))) {
     path = `/cka${path}`;
   }
+  // Links from before /scenarios and /exam: /cka/helm/4
+  const moved = categories.find((c) => within(path, c.legacy));
+  if (moved) path = moved.path + path.slice(moved.legacy.length);
+  // A certification with a single multiple-choice exam has nothing to list.
+  const single = exams.find((e) => mocks[e.key] && e.examPath === path);
+  if (single) path = `${path}/1`;
   let category = categories.find((c) => c.path === path) ?? null;
   if (category?.sim) {
     path = category.items[0].path;
@@ -346,10 +366,12 @@ function resolve() {
   }
   const question = questions.find((q) => q.path === path) ?? null;
   const exam = exams.find((e) => e.path === path && e.categories.length) ?? null;
-  const mock = exams.find((e) => mocks[e.key] && e.categories.length && `${e.path}/exam` === path) ?? null;
-  const canonical = question || category || exam || mock ? path : '/menu';
+  const mock = exams.find((e) => mocks[e.key] && e.categories.length && `${e.examPath}/1` === path) ?? null;
+  const scenarios = exams.find((e) => e.scenariosPath === path && e.categories.some((c) => !c.sim)) ?? null;
+  const sims = exams.find((e) => e.examPath === path && e.categories.some((c) => c.sim)) ?? null;
+  const canonical = question || category || exam || mock || scenarios || sims ? path : '/menu';
   if (location.pathname !== canonical || location.hash) history.replaceState(null, '', canonical);
-  return { question, category, exam, mock };
+  return { question, category, exam, mock, scenarios, sims };
 }
 
 function navigate(e) {
@@ -363,23 +385,30 @@ function navigate(e) {
 }
 
 function route() {
-  const { question, category, exam, mock } = resolve();
+  const { question, category, exam, mock, scenarios, sims } = resolve();
   const c = question ? question.category : category;
 
   // Show the right page first: listeners open terminals, which need a visible size.
-  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam ? 'exam' : mock ? 'mock' : 'home';
+  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam || scenarios || sims ? 'exam' : mock ? 'mock' : 'home';
   document.body.dataset.kind = question ? (question.type ?? (c.sim ? 'sim' : 'lab')) : '';
   // One level up, also when the page was opened from a bookmark.
-  document.getElementById('back').href = question ? (c.sim || c.quiz ? c.exam.path : c.path) : category ? c.exam.path : mock ? mock.path : '/menu';
+  document.getElementById('back').href = question ? (c.sim ? c.exam.examPath : c.quiz ? c.exam.scenariosPath : c.path)
+    : category ? c.exam.scenariosPath : (scenarios || sims || mock)?.path ?? '/menu';
   if (!mock) closeMock();
 
   if (question && (c.sim || c.quiz)) {
-    setCrumbs([c.exam.label, c.exam.path], [c.label]);
+    setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : ['Scenarios', c.exam.scenariosPath], [c.label]);
   } else if (question) {
-    setCrumbs([c.exam.label, c.exam.path], [c.label, c.path], [question.name]);
+    setCrumbs([c.exam.label, c.exam.path], ['Scenarios', c.exam.scenariosPath], [c.label, c.path], [question.name]);
   } else if (category) {
-    setCrumbs(['Exams', '/menu'], [c.exam.label, c.exam.path], [c.label]);
+    setCrumbs(['Exams', '/menu'], [c.exam.label, c.exam.path], ['Scenarios', c.exam.scenariosPath], [c.label]);
     renderCategory(category);
+  } else if (scenarios) {
+    setCrumbs(['Exams', '/menu'], [scenarios.label, scenarios.path], ['Scenarios']);
+    renderScenarios(scenarios);
+  } else if (sims) {
+    setCrumbs(['Exams', '/menu'], [sims.label, sims.path], ['Exam']);
+    renderSims(sims);
   } else if (exam) {
     setCrumbs(['Exams', '/menu'], [exam.label]);
     renderExam(exam);
@@ -390,7 +419,8 @@ function route() {
     setCrumbs();
     renderHome();
   }
-  const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label ?? (mock && `${mock.label} Exam`);
+  const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label
+    ?? (scenarios && `${scenarios.label} Scenarios`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
   document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;
@@ -459,7 +489,7 @@ export function openQuestion(q) {
 
 // Multiple choice. A topic is one view: Previous / Next move through its questions,
 // and the chosen answers are kept until "Start over".
-const quizKey = (c) => userKey(`quiz:${c.path}`);
+const quizKey = (c) => userKey(`quiz:${c.legacy}`);
 function quizAnswers(c) {
   try { return JSON.parse(localStorage.getItem(quizKey(c))) ?? {}; } catch { return {}; }
 }
@@ -581,7 +611,7 @@ function showQuizResults(q) {
     el('p', 'quiz-summary', `${answers.length - right} wrong · ${open} not answered`));
   const nav = el('div', 'quiz-nav');
   const back = el('a', 'action', 'Back to topics');
-  back.href = c.exam.path;
+  back.href = c.exam.scenariosPath;
   nav.append(
     quizButton('Review answers', '', () => goToQuestion(c.items[0])),
     quizButton('Start over', '', () => {

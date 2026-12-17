@@ -125,7 +125,7 @@ function newAttempt() {
 
 function exitLink() {
   const a = el('a', 'action', 'Back to the exam list');
-  a.href = category.exam.path;
+  a.href = category.exam.examPath;
   return a;
 }
 

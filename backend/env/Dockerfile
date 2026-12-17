@@ -2,7 +2,7 @@
 FROM docker:29-dind
 RUN apk add --no-cache bash python3 py3-aiohttp kind
 COPY --from=alpine/helm:3.19.0 /usr/bin/helm /lab/bin/helm
-COPY backend/lib.sh backend/env/server.py backend/env/lifecycle.py backend/env/kind.yaml backend/env/entrypoint.sh /lab/
+COPY backend/lib.sh backend/paths.py backend/env/server.py backend/env/lifecycle.py backend/env/kind.yaml backend/env/entrypoint.sh /lab/
 COPY questions /questions
 ENV DOCKER_HOST=unix:///run/dind/docker.sock \
     DOCKER_TLS_CERTDIR="" \

@@ -252,6 +252,37 @@ class Details(Base):
         self.assertEqual(self.life.state, "ready")
 
 
+class Steps(Base):
+    def texts(self):
+        return [s["text"] for s in self.life.status()["log"]]
+
+    async def test_a_setup_is_logged_from_start_to_ready(self):
+        async def work():
+            self.life.step("Running the setup script")
+            return 0, ""
+
+        await self.life.prepare("helm-02-rollback", describe("helm-02-rollback", INDEX), work)
+        self.assertEqual(self.texts(),
+                         ["Ready", "Preparing Roll back a release", "Running the setup script", "Ready"])
+
+    async def test_an_exam_question_is_named(self):
+        async def work():
+            return 0, ""
+
+        await self.life.prepare("cka-sim-j-02-second", describe("cka-sim-j-02-second", INDEX), work)
+        self.assertIn("Preparing Exam Simulator #10, question 2 of 2: Second task", self.texts())
+
+    def test_repeating_a_state_is_not_logged_twice(self):
+        self.life.set_state("ready")
+        self.assertEqual(self.texts(), ["Ready"])
+
+    def test_the_log_is_bounded(self):
+        for n in range(500):
+            self.life.step(f"step {n}")
+        self.assertEqual(len(self.texts()), 80)
+        self.assertEqual(self.texts()[-1], "step 499")
+
+
 def pods(**ready):
     return json.dumps({"items": [
         {"metadata": {"labels": {"component": name.replace("_", "-")}},

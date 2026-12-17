@@ -1,6 +1,7 @@
 import { currentQuestion, markPrepared, markSolved, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
 import { reconnectTerminals } from './terminals.js';
 import { describeStatus } from './prep.js';
+import { copyText } from './clipboard.js';
 
 const $ = (id) => document.getElementById(id);
 const labels = { starting: 'Starting', ready: 'Ready', preparing: 'Preparing', stopping: 'Stopping', stopped: 'Stopped', error: 'Error', offline: 'Offline' };
@@ -187,6 +188,34 @@ function renderDetails(status) {
     return [dt, dd];
   }));
   $('env-details-note').textContent = note;
+  renderLog(status.log ?? []);
+}
+
+let shownLog = '';
+let logText = '';
+function renderLog(steps) {
+  const signature = JSON.stringify(steps);
+  if (signature === shownLog) return;
+  const list = $('env-details-log');
+  // Replacing the lines would drop a selection the reader is about to copy.
+  const selection = getSelection();
+  if (!selection.isCollapsed && list.contains(selection.anchorNode)) return;
+  shownLog = signature;
+  const clock = (at) => new Date(at).toLocaleTimeString('en-GB');
+  logText = steps.map(({ at, text }) => `${clock(at)} ${text}`).join('\n');
+  $('env-details-copy').hidden = !steps.length;
+  // Follow new steps, unless the reader scrolled up to look at older ones.
+  const follow = list.scrollHeight - list.scrollTop - list.clientHeight < 8;
+  list.replaceChildren(...steps.map(({ at, text }) => {
+    const li = document.createElement('li');
+    const time = document.createElement('time');
+    const label = document.createElement('span');
+    time.textContent = clock(at);
+    label.textContent = text;
+    li.append(time, label);
+    return li;
+  }));
+  if (follow) list.scrollTop = list.scrollHeight;
 }
 
 async function poll() {
@@ -266,5 +295,22 @@ export function initEnvironment() {
     action('/api/env/reset', 'Resetting the cluster...',
       (r) => (r.ok ? showResult('pending', 'The cluster is being recreated. This takes a minute or two.') : showResult('bad', 'Reset failed', [], r.output)));
   };
+  let copied;
+  $('env-details-copy').onclick = async (e) => {
+    const button = e.currentTarget;
+    try {
+      await copyText(logText);
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = 'Could not copy';
+    }
+    clearTimeout(copied);
+    copied = setTimeout(() => { button.textContent = 'Copy logs'; }, 1500);
+  };
+  // A hidden list has no height, so it can only be scrolled to its newest step once it opens.
+  $('env-details').addEventListener('toggle', (e) => {
+    const list = $('env-details-log');
+    if (e.newState === 'open') list.scrollTop = list.scrollHeight;
+  });
   poll();
 }

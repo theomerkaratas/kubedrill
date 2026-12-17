@@ -243,6 +243,42 @@ function showResult(kind, title, lines = [], output = '') {
   }
 }
 
+// While the panel is open, the backend pushes every step as it happens. Polling keeps
+// the badge up to date, and fills the panel if the stream isn't available.
+let stream = null;
+let live = false;
+let shownStatus = null;
+let shownAt = 0;
+let ticker = null;
+
+function showStatus(status) {
+  shownStatus = status;
+  shownAt = Date.now();
+  renderDetails(status);
+}
+
+function openStream() {
+  closeStream();
+  stream = new EventSource('/api/env/events');
+  stream.onmessage = (e) => {
+    live = true;
+    showStatus(JSON.parse(e.data));
+  };
+  stream.onerror = () => { live = false; }; // EventSource reconnects by itself
+  // "Running for" counts up between events too.
+  ticker = setInterval(() => {
+    if (!live || !shownStatus) return;
+    renderDetails({ ...shownStatus, elapsed: shownStatus.elapsed + Math.floor((Date.now() - shownAt) / 1000) });
+  }, 1000);
+}
+
+function closeStream() {
+  stream?.close();
+  stream = null;
+  live = false;
+  clearInterval(ticker);
+}
+
 function renderDetails(status) {
   const { title, rows, note } = describeStatus(status);
   $('env-details-title').textContent = title;
@@ -301,7 +337,7 @@ async function poll() {
   const badge = $('env-status');
   badge.className = `status ${state}`;
   badge.textContent = state === 'starting' && next.detail ? next.detail : labels[state] ?? state;
-  renderDetails(next);
+  if (!live) showStatus(next);
   updateButtons();
   prepareIfWanted();
   setTimeout(poll, 2500);
@@ -390,7 +426,9 @@ export function initEnvironment() {
   // A hidden list has no height, so it can only be scrolled to its newest step once it opens.
   $('env-details').addEventListener('toggle', (e) => {
     const list = $('env-details-log');
-    if (e.newState === 'open') list.scrollTop = list.scrollHeight;
+    if (e.newState !== 'open') return closeStream();
+    list.scrollTop = list.scrollHeight;
+    openStream();
   });
   poll();
 }

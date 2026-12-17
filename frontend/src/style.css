@@ -761,3 +761,4 @@ body[data-page="scenario"][data-timeup] .workspace { visibility: hidden; }
 .clusters-current { font-size: 12px; color: var(--ok); }
 .clusters p { margin-top: 8px; color: var(--muted); overflow-wrap: anywhere; }
 .clusters p:empty { display: none; }
+#env-status { flex: none; }

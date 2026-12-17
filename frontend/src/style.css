@@ -136,7 +136,7 @@ body[data-page="scenario"] .menu { display: none !important; }
 }
 .status::before { content: ""; width: 7px; height: 7px; background: currentColor; flex: none; }
 .status.ready { color: var(--ok); }
-.status.starting, .status.preparing { color: var(--warn); }
+.status.starting, .status.preparing, .status.warming { color: var(--warn); }
 .status.error { color: var(--bad); }
 
 .layout { flex: 1; min-height: 0; display: flex; }

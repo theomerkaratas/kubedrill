@@ -4,6 +4,7 @@ const phases = {
   starting: 'Starting the cluster',
   ready: 'Nothing is being prepared',
   preparing: 'Preparing',
+  warming: 'Getting your next environment ready',
   stopping: 'Stopping the cluster',
   stopped: 'The cluster is stopped',
   error: 'The environment has a problem',
@@ -32,7 +33,7 @@ export function describeStatus(status) {
   } else if (status?.detail) {
     note = status.detail;
   }
-  if (['preparing', 'starting', 'stopping'].includes(state) && Number.isFinite(status?.elapsed)) {
+  if (['preparing', 'starting', 'warming', 'stopping'].includes(state) && Number.isFinite(status?.elapsed)) {
     rows.push(['Running for', duration(status.elapsed)]);
   }
   return { title, rows: rows.filter(([, value]) => value), note };

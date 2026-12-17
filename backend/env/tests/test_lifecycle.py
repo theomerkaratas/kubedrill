@@ -16,6 +16,18 @@ class Base(unittest.IsolatedAsyncioTestCase):
         self.calls = []
         self.checking = False
         self.start_error = None
+        self.spare_error = None
+        self.pause_error = None
+
+        async def create_spare():
+            self.calls.append("create spare")
+            if self.spare_error:
+                raise RuntimeError(self.spare_error)
+
+        async def pause_spare():
+            self.calls.append("pause")
+            if self.pause_error:
+                raise RuntimeError(self.pause_error)
 
         async def stop():
             self.calls.append("stop")
@@ -31,7 +43,8 @@ class Base(unittest.IsolatedAsyncioTestCase):
         def guard():
             return None if self.checking else (lambda: None)
 
-        self.life = Lifecycle(stop_cluster=stop, start_cluster=start, delete_cluster=delete, check_guard=guard,
+        self.life = Lifecycle(stop_cluster=stop, start_cluster=start, delete_cluster=delete, create_spare=create_spare,
+                              pause_spare=pause_spare, check_guard=guard,
                               clock=lambda: self.now, ttl=180, grace=30, log=lambda _: None)
         self.life.set_state("ready")
 
@@ -119,8 +132,9 @@ class Leaving(Base):
     async def test_leaving_a_scenario_deletes_the_cluster(self):
         self.leave_scenario()
         self.assertTrue(await self.life.tick())
-        self.assertEqual(self.calls, ["delete"])
+        self.assertEqual(self.calls, ["delete", "create spare", "pause"])
         self.assertEqual(self.life.state, "stopped")
+        self.assertIn("waiting for your next scenario", self.life.detail)
         self.assertFalse(await self.life.tick())
 
     async def test_not_before_the_grace_period_is_over(self):
@@ -166,7 +180,70 @@ class Leaving(Base):
         self.life.release("tab", discard=True)
         self.now += 31
         self.assertTrue(await self.life.tick())
-        self.assertEqual(self.calls, ["delete"])
+        self.assertEqual(self.calls, ["delete", "create spare", "pause"])
+
+
+class WarmSpare(Base):
+    def setUp(self):
+        super().setUp()
+        self.life.acquire("tab")
+        self.life.release("tab", discard=True)
+        self.now += 31
+
+    async def test_the_next_scenario_wakes_the_spare(self):
+        await self.life.tick()
+        self.calls.clear()
+        self.life.acquire("tab")
+        await self.settle()
+        self.assertEqual(self.calls, ["start"])
+        self.assertEqual(self.life.state, "ready")
+
+    async def test_coming_back_while_it_is_being_created_does_not_pause_it(self):
+        finish = asyncio.Event()
+
+        async def slow():
+            self.calls.append("create spare")
+            await finish.wait()
+
+        self.life.create_spare = slow
+        ticking = asyncio.ensure_future(self.life.tick())
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.life.state, "warming")
+        self.life.acquire("tab")
+        finish.set()
+        await ticking
+        self.assertEqual(self.calls, ["delete", "create spare"])
+        self.assertEqual(self.life.state, "ready")
+
+    async def test_no_setup_starts_while_it_is_being_created(self):
+        self.life.set_state("warming")
+
+        async def work():
+            raise AssertionError("must not run")
+
+        self.assertIsNone(await self.life.prepare("a-1-x", None, work))
+
+    async def test_a_spare_that_cannot_be_created_is_created_later(self):
+        self.spare_error = "no disk space"
+        await self.life.tick()
+        self.assertEqual(self.calls, ["delete", "create spare"])
+        self.assertEqual(self.life.state, "stopped")
+        self.assertIn("created with your next scenario", self.life.detail)
+
+    async def test_a_spare_that_cannot_be_paused_is_stopped_like_any_idle_cluster(self):
+        self.pause_error = "freezer unavailable"
+        await self.life.tick()
+        self.assertEqual(self.life.state, "ready")
+        self.now += 31
+        self.assertTrue(await self.life.tick())
+        self.assertEqual(self.calls[-1], "stop")
+
+    async def test_an_unfinished_exam_gets_no_spare(self):
+        self.life.acquire("exam")
+        self.life.release("exam")
+        self.now += 31
+        await self.life.tick()
+        self.assertEqual(self.calls, ["stop"])
 
 
 class DuringSetup(Base):

@@ -125,7 +125,7 @@ async def prepare(request):
         set_state("preparing", qid)
         try:
             code, out = await run(
-                "bash", "-c", 'source /lab/lib.sh; set -eo pipefail; source "$1"', "setup", script,
+                "bash", "-c", 'source /lab/lib.sh; reset_nodes; set -eo pipefail; source "$1"', "setup", script,
                 timeout=SETUP_TIMEOUT)
         finally:
             set_state("ready")

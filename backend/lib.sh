@@ -36,3 +36,18 @@ check() {
   shift
   if "$@" </dev/null >/dev/null 2>&1; then pass "$msg"; else fail "$msg"; fi
 }
+
+# Run before every setup.sh, so that one scenario's changes to the nodes don't break
+# the next one. Scenarios which taint or label nodes use keys starting with kubedrill.io/
+reset_nodes() {
+  local node key
+  for node in "$CONTROLPLANE" "$WORKER"; do
+    kubectl uncordon "$node" >/dev/null 2>&1 || true
+    for key in $(kubectl get node "$node" -o jsonpath='{range .spec.taints[*]}{.key}{"\n"}{end}' 2>/dev/null | grep '^kubedrill.io/' || true); do
+      kubectl taint node "$node" "$key-" >/dev/null 2>&1 || true
+    done
+    for key in $(kubectl get node "$node" -o go-template='{{range $k, $v := .metadata.labels}}{{$k}}{{"\n"}}{{end}}' 2>/dev/null | grep '^kubedrill.io/' || true); do
+      kubectl label node "$node" "$key-" >/dev/null 2>&1 || true
+    done
+  done
+}

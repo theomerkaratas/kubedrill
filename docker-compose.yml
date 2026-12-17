@@ -1,0 +1,93 @@
+# KubeDrill: hands-on Kubernetes exam practice, from the published images.
+#
+#   docker compose up -d      start it, then open http://localhost:8080
+#   docker compose stop       stop it, keep your cluster and accounts
+#   docker compose down -v    remove it, including your cluster and accounts
+#
+# Another port:  LAB_PORT=9000 docker compose up -d
+# The database is only reachable by the auth service. To use your own password for it,
+# set POSTGRES_PASSWORD before the first start.
+# To work on the code instead, use docker-compose.dev.yml.
+name: kubedrill-app
+
+services:
+  frontend:
+    image: ghcr.io/theomerkaratas/kubedrill-frontend:${LAB_VERSION:-0.7.1}
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8080}:80"
+    networks: [default, clusters]
+    depends_on:
+      - env
+      - checker
+      - auth
+    restart: unless-stopped
+
+  # Owns the Kubernetes cluster (kind inside Docker-in-Docker) and serves the web terminal.
+  env:
+    image: ghcr.io/theomerkaratas/kubedrill-env:${LAB_VERSION:-0.7.1}
+    privileged: true
+    volumes:
+      - dind-socket:/run/dind
+      - dind-data:/var/lib/docker
+    restart: unless-stopped
+
+  # Checks your answers against the cluster.
+  checker:
+    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.7.1}
+    volumes:
+      - dind-socket:/run/dind
+    depends_on:
+      - env
+    restart: unless-stopped
+
+  # Lists and stops the Kubernetes clusters on this machine, for the Clusters button.
+  # It has the host's Docker socket, so it is on a network only the frontend shares.
+  # Delete this service if you don't want that; the button then disappears.
+  clusters:
+    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.7.1}
+    command: ["python3", "/lab/clusters.py"]
+    environment:
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [clusters]
+    restart: unless-stopped
+
+  # Sign up, sign in and sessions.
+  auth:
+    image: ghcr.io/theomerkaratas/kubedrill-auth:${LAB_VERSION:-0.7.1}
+    environment:
+      DATABASE_URL: postgresql://kubedrill:${POSTGRES_PASSWORD:-kubedrill}@db:5432/kubedrill
+    networks: [default, db]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Only the auth service can reach the database. The lab terminal can't.
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kubedrill
+      POSTGRES_DB: kubedrill
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kubedrill}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kubedrill"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+networks:
+  db:
+    internal: true
+  clusters:
+    internal: true
+
+volumes:
+  dind-socket:
+  dind-data:
+  db-data:

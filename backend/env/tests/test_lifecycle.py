@@ -143,6 +143,26 @@ class Leaving(Base):
         self.now += 29
         self.assertFalse(await self.life.tick())
 
+    async def test_navigating_away_deletes_at_once(self):
+        self.life.acquire("tab")
+        self.life.release("tab", discard=True, now=True)
+        await self.settle()
+        self.assertEqual(self.calls, ["delete", "create spare", "pause"])
+
+    async def test_navigating_away_in_one_tab_keeps_the_cluster_of_another(self):
+        self.life.acquire("a")
+        self.life.acquire("b")
+        self.life.release("a", discard=True, now=True)
+        await self.settle()
+        self.assertEqual(self.calls, [])
+
+    async def test_pausing_an_exam_still_gets_the_grace_period(self):
+        self.life.acquire("tab")
+        self.life.release("tab", now=True)
+        await self.settle()
+        self.assertFalse(await self.life.tick())
+        self.assertEqual(self.calls, [])
+
     async def test_a_reload_keeps_the_cluster(self):
         self.life.acquire("old-page")
         self.life.release("old-page", discard=True)

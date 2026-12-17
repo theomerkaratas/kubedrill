@@ -40,7 +40,21 @@ check() {
 # Run before every setup.sh, so that one scenario's changes to the nodes don't break
 # the next one. Scenarios which taint or label nodes use keys starting with kubedrill.io/
 reset_nodes() {
-  local node key
+  local node key available
+  # An exam task breaks the controller-manager on purpose. Put it back first:
+  # without it no Namespace can be deleted and no later setup finishes.
+  on "$CONTROLPLANE" 'f=/var/lib/kubedrill/heal/kube-controller-manager.yaml
+    if [ -f $f ]; then cat $f > /etc/kubernetes/manifests/kube-controller-manager.yaml && rm $f; fi' 2>/dev/null || true
+  # Another one makes its own StorageClass the default, which would capture every later claim.
+  kubectl annotate storageclass kubedrill-local storageclass.kubernetes.io/is-default-class- >/dev/null 2>&1 || true
+  # While a registered API doesn't answer (metrics-server is down), no Namespace can be
+  # deleted, and every setup starts by deleting one. The scenarios which need
+  # metrics-server install it again.
+  available=$(kubectl get apiservice v1beta1.metrics.k8s.io -o jsonpath='{.status.conditions[?(@.type=="Available")].status}' 2>/dev/null) || available=none
+  case $available in
+    True | none) ;;
+    *) kubectl delete apiservice v1beta1.metrics.k8s.io --ignore-not-found || true ;;
+  esac
   for node in "$CONTROLPLANE" "$WORKER"; do
     kubectl uncordon "$node" >/dev/null 2>&1 || true
     for key in $(kubectl get node "$node" -o jsonpath='{range .spec.taints[*]}{.key}{"\n"}{end}' 2>/dev/null | grep '^kubedrill.io/' || true); do

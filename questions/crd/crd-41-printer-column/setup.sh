@@ -1,0 +1,12 @@
+source /questions/_shared/exam.sh
+kubectl delete crd apps.c41.kubedrill.io --ignore-not-found --timeout=60s
+kubectl apply -f - <<YAML
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: apps.c41.kubedrill.io}
+spec:
+  group: c41.kubedrill.io
+  scope: Namespaced
+  names: {kind: App, plural: apps, singular: app}
+  versions: [{name: v1, served: true, storage: true, schema: {openAPIV3Schema: {type: object, x-kubernetes-preserve-unknown-fields: true}}}]
+YAML

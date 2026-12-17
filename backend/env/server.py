@@ -12,15 +12,19 @@ import termios
 
 from aiohttp import WSMsgType, web
 
+from lifecycle import Lifecycle, describe, explain_timeout, read_index
+
 CLUSTER = "cka"
 CONTROLPLANE = "cka-control-plane"
 NODE_IMAGE = os.environ["NODE_IMAGE"]
 # "<category>-<number>-<slug>"; the files live in /questions/<category>/<id>/
 QUESTION_ID = re.compile(r"^([a-zA-Z0-9][a-zA-Z0-9_-]*?)-[0-9]+-[a-zA-Z0-9_-]+$")
 SETUP_TIMEOUT = 600
-
-state = {"state": "starting", "detail": "Starting Docker"}
-lock = asyncio.Lock()
+# Lists the containers that were running when the cluster was stopped for being idle.
+# It lives in the Docker volume, so it survives a restart of this service.
+STOPPED_MARKER = "/var/lib/docker/kubedrill-stopped"
+# Shared with the checker, which holds it while a check.sh runs.
+CHECK_LOCK = "/run/dind/kubedrill-check.lock"
 
 
 async def run(*cmd, timeout=600):
@@ -36,9 +40,56 @@ async def run(*cmd, timeout=600):
     return proc.returncode, out.decode(errors="replace")
 
 
-def set_state(value, detail=""):
-    state.update(state=value, detail=detail)
-    print(f"[{value}] {detail}", flush=True)
+async def stop_cluster():
+    code, out = await run("docker", "ps", "--format", "{{.Names}}", timeout=30)
+    if code:
+        raise RuntimeError(out[-500:])
+    names = out.split()
+    if not names:
+        return
+    with open(STOPPED_MARKER, "w") as f:
+        f.write("\n".join(names))
+    code, out = await run("docker", "stop", "-t", "30", *names, timeout=180)
+    if code:
+        raise RuntimeError(out[-500:])
+
+
+async def start_cluster():
+    """Start what stop_cluster stopped. Never recreates anything."""
+    try:
+        with open(STOPPED_MARKER) as f:
+            names = f.read().split()
+    except FileNotFoundError:
+        names = [CONTROLPLANE]
+    # The control plane first, so the nodes get their addresses back in the same order.
+    for name in sorted(names, key=lambda n: n != CONTROLPLANE):
+        code, out = await run("docker", "start", name, timeout=120)
+        if code:
+            raise RuntimeError(f"could not start {name}: {out[-500:]}")
+    for _ in range(80):
+        if await cluster_healthy():
+            await install_helm()
+            if os.path.exists(STOPPED_MARKER):
+                os.remove(STOPPED_MARKER)
+            return
+        await asyncio.sleep(3)
+    raise RuntimeError("The cluster was started, but its API server did not become ready. "
+                       "Nothing was deleted. Restart the env service to try again, or use Reset cluster.")
+
+
+def check_guard():
+    fd = os.open(CHECK_LOCK, os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        return None
+    return lambda: os.close(fd)
+
+
+life = Lifecycle(stop_cluster=stop_cluster, start_cluster=start_cluster, check_guard=check_guard,
+                 log=lambda line: print(line, flush=True))
+set_state = life.set_state
 
 
 async def create_cluster():
@@ -84,7 +135,7 @@ async def cluster_healthy():
 
 
 async def boot():
-    async with lock:
+    async with life.lock:
         try:
             for _ in range(60):
                 if (await run("docker", "info", timeout=10))[0] == 0:
@@ -92,6 +143,12 @@ async def boot():
                 await asyncio.sleep(1)
             else:
                 raise RuntimeError("Docker did not start. Is the container privileged?")
+
+            if os.path.exists(STOPPED_MARKER):
+                set_state("stopped", "Stopped to save CPU and memory. It starts again with your next scenario.")
+                if life.in_use():
+                    life.spawn(life.wake())
+                return
 
             _, clusters = await run("kind", "get", "clusters")
             if CLUSTER in clusters.split():
@@ -110,7 +167,17 @@ async def boot():
 
 
 async def get_status(_):
-    return web.json_response(state)
+    return web.json_response(life.status())
+
+
+async def lease(request):
+    life.acquire(request.match_info["id"])
+    return web.json_response(life.status())
+
+
+async def release(request):
+    life.release(request.match_info["id"])
+    return web.json_response({"ok": True})
 
 
 async def prepare(request):
@@ -119,33 +186,42 @@ async def prepare(request):
     script = f"/questions/{match[1]}/{qid}/setup.sh" if match else None
     if not script or not os.path.isfile(script):
         return web.json_response({"ok": False, "output": "This question has no setup.sh"}, status=404)
-    if lock.locked() or state["state"] != "ready":
+    async def work():
+        code, out = await run(
+            "bash", "-c", 'source /lab/lib.sh; reset_nodes; set -eo pipefail; source "$1"', "setup", script,
+            timeout=SETUP_TIMEOUT)
+        if code == 124:
+            _, pods = await run("docker", "exec", CONTROLPLANE, "kubectl", "--kubeconfig=/etc/kubernetes/admin.conf",
+                                "--request-timeout=20s", "-n", "kube-system", "get", "pods", "-o", "json", timeout=40)
+            out = f"{out}\n\n{explain_timeout(pods)}"
+        return code, out
+
+    result = await life.prepare(qid, describe(qid, read_index("/questions/index.json")), work)
+    if result is None:
         return web.json_response({"ok": False, "output": "The environment is busy or not ready"}, status=409)
-    async with lock:
-        set_state("preparing", qid)
-        try:
-            code, out = await run(
-                "bash", "-c", 'source /lab/lib.sh; reset_nodes; set -eo pipefail; source "$1"', "setup", script,
-                timeout=SETUP_TIMEOUT)
-        finally:
-            set_state("ready")
+    code, out = result
+    if code:
+        print(f"setup of {qid} failed (exit {code}):\n{out[-2000:]}", flush=True)
     return web.json_response({"ok": code == 0, "output": out[-10000:]})
 
 
 async def reset(_):
-    if lock.locked():
+    if life.lock.locked():
         return web.json_response({"ok": False, "output": "The environment is busy"}, status=409)
 
     async def job():
-        async with lock:
+        async with life.lock:
             try:
                 await create_cluster()
+                if os.path.exists(STOPPED_MARKER):
+                    os.remove(STOPPED_MARKER)
+                life.touch()
                 set_state("ready")
             except Exception as exc:
                 set_state("error", str(exc))
 
     set_state("starting", "Resetting the cluster")
-    asyncio.create_task(job())
+    life.spawn(job())
     return web.json_response({"ok": True}, status=202)
 
 
@@ -156,7 +232,7 @@ def set_size(fd, cols, rows):
 async def terminal(request):
     ws = web.WebSocketResponse(heartbeat=30)
     await ws.prepare(request)
-    if state["state"] not in ("ready", "preparing"):
+    if life.state not in ("ready", "preparing"):
         await ws.close()
         return ws
 
@@ -191,6 +267,7 @@ async def terminal(request):
     try:
         async for msg in ws:
             if msg.type == WSMsgType.BINARY:
+                life.touch()
                 data = msg.data
                 while data:
                     data = data[os.write(master, data):]
@@ -213,6 +290,7 @@ async def terminal(request):
 
 async def on_startup(app):
     app["boot"] = asyncio.create_task(boot())
+    app["watch"] = asyncio.create_task(life.watch())
 
 
 app = web.Application()
@@ -221,6 +299,8 @@ app.add_routes([
     web.get("/api/env/status", get_status),
     web.post("/api/env/prepare/{id}", prepare),
     web.post("/api/env/reset", reset),
+    web.post("/api/env/lease/{id}", lease),
+    web.post("/api/env/release/{id}", release),
     web.get("/ws/terminal", terminal),
 ])
 web.run_app(app, port=8000, print=None)

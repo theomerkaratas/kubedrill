@@ -27,6 +27,6 @@ kubectl -n wl08 set resources deploy/web --requests=cpu=100m
 kubectl -n wl08 autoscale deploy web --min=2 --max=6 --cpu-percent=70
 ```
 
-Until metrics-server is installed, `kubectl get hpa` shows `<unknown>` as the current value. The object itself is correct.
+For the first minute `kubectl get hpa` shows `<unknown>` as the current value. After that metrics-server has measured the Pods and you see a percentage.
 
 </details>

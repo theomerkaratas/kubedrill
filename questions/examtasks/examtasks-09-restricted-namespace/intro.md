@@ -1,0 +1,1 @@
+Pod Security Admission rejects Pods that violate the level a Namespace enforces. The rejection message, on the ReplicaSet, lists every field you have to set. The fix belongs in the workload, not in the Namespace labels.

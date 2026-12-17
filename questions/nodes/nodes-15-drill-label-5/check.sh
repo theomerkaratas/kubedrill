@@ -1,3 +1,3 @@
 source /questions/_shared/learn.sh
-t1() { [ -n "$(kubectl get node cka-worker -l kubedrill.io/tier=batch -o name)" ]; }
+t1() { kubectl get nodes -l kubedrill.io/tier=batch -o name | grep -qx node/cka-worker; }
 check "The label is set" t1

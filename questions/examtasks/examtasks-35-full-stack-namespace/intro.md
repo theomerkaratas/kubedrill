@@ -1,0 +1,1 @@
+The longer exam tasks are just several short ones in a row. Read the whole task first, then do it in dependency order: Namespace, then things the Pods need, then the Pods, then what points at the Pods.

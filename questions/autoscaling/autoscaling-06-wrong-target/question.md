@@ -16,6 +16,6 @@ HPA `web` in Namespace `au06` has never scaled anything. Deployment `web` exists
 kubectl -n au06 patch hpa web --type=merge -p '{"spec":{"scaleTargetRef":{"name":"web"}}}'
 ```
 
-On a real cluster `kubectl describe hpa` would have said `FailedGetScale`.
+Before the fix, `kubectl -n au06 describe hpa web` shows the event `FailedGetScale`.
 
 </details>

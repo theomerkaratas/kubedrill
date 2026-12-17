@@ -1,0 +1,190 @@
+"""When the lab cluster runs, stops and starts again, and what it is busy with.
+
+Browser tabs that have a scenario or an exam open hold a lease and renew it while they
+are open. Once no lease is left, nothing is running and nobody has used the environment
+for a while, the cluster's containers are stopped (never deleted). The next lease starts
+them again.
+
+Nothing here talks to Docker or HTTP directly: the server passes that in, so the rules
+can be tested without a cluster.
+"""
+import asyncio
+import json
+import time
+
+# A lease that isn't renewed expires. Browsers throttle timers in background tabs to
+# about once a minute, so this has to be well above that.
+LEASE_TTL = 180
+# How long to wait after the last tab left. Covers a reload and going from one scenario
+# to the next through the menu.
+RELEASE_GRACE = 30
+
+
+def describe(qid, index):
+    """What a question id refers to, for people. None if the index doesn't know it."""
+    question = next((q for q in index if q.get("id") == qid), None)
+    if not question:
+        return None
+    category = category_of(qid)
+    label, _, name = question.get("title", "").partition(": ")
+    info = {"track": str(question.get("exam", "")).upper(), "category": label,
+            "title": name or label, "exam": None}
+    if category and category.startswith("cka-sim-"):
+        ids = [q["id"] for q in index if category_of(q.get("id", "")) == category]
+        info["exam"] = {"name": label, "number": ids.index(qid) + 1, "total": len(ids)}
+    return info
+
+
+def explain_timeout(pods_json):
+    """A likely reason for a setup that timed out, from `kubectl get pods -n kube-system -o json`."""
+    try:
+        pods = json.loads(pods_json)["items"]
+    except (ValueError, KeyError, TypeError):
+        return "The Kubernetes API did not answer, so the cluster itself is probably unhealthy or starved for CPU."
+    broken = []
+    for pod in pods:
+        component = pod.get("metadata", {}).get("labels", {}).get("component", "")
+        if component not in ("etcd", "kube-apiserver", "kube-controller-manager", "kube-scheduler"):
+            continue
+        statuses = pod.get("status", {}).get("containerStatuses") or [{}]
+        if not all(s.get("ready") for s in statuses):
+            broken.append(f"{component} ({sum(s.get('restartCount', 0) for s in statuses)} restarts)")
+    if not broken:
+        return "The control plane looks healthy, so the setup script itself took too long."
+    return ("The cluster's control plane is not healthy: " + ", ".join(sorted(broken)) + " not ready. "
+            "Setups cannot finish like this. The usual cause is Docker running out of CPU or memory: "
+            "stop other clusters or containers and try again, or use Reset cluster.")
+
+
+def category_of(qid):
+    parts = qid.split("-")
+    for i in range(1, len(parts)):
+        if parts[i].isdigit():
+            return "-".join(parts[:i])
+    return None
+
+
+class Lifecycle:
+    def __init__(self, *, stop_cluster, start_cluster, check_guard, clock=time.monotonic,
+                 ttl=LEASE_TTL, grace=RELEASE_GRACE, log=print):
+        self.stop_cluster = stop_cluster    # async () -> None
+        self.start_cluster = start_cluster  # async () -> None, raises if it can't
+        self.check_guard = check_guard      # () -> release function, or None while a check runs
+        self.clock, self.ttl, self.grace, self.log = clock, ttl, grace, log
+        self.state, self.detail = "starting", "Starting Docker"
+        self.job = None
+        self.since = clock()
+        self.lock = asyncio.Lock()
+        self.leases = {}
+        # Until the first tab shows up, give the page a full TTL to load.
+        self.stop_after = clock() + ttl
+        self.tasks = set()
+
+    def set_state(self, value, detail="", job=None):
+        if (value, detail) != (self.state, self.detail):
+            self.since = self.clock()
+        self.state, self.detail, self.job = value, detail, job
+        self.log(f"[{value}] {detail}")
+
+    def status(self):
+        return {"state": self.state, "detail": self.detail, "job": self.job,
+                "elapsed": int(self.clock() - self.since)}
+
+    def spawn(self, coro):
+        task = asyncio.ensure_future(coro)
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+        return task
+
+    def touch(self, seconds=None):
+        self.stop_after = max(self.stop_after, self.clock() + (self.grace if seconds is None else seconds))
+
+    def acquire(self, lease):
+        self.leases[lease] = self.clock() + self.ttl
+        if self.state == "stopped" and not self.lock.locked():
+            self.set_state("starting", "Starting the cluster")
+            self.spawn(self.wake())
+
+    def release(self, lease):
+        if self.leases.pop(lease, None) is not None and not self.leases:
+            # Leaving on purpose: don't wait out the long start-up allowance.
+            self.stop_after = self.clock() + self.grace
+
+    def in_use(self):
+        now = self.clock()
+        expired = [k for k, until in self.leases.items() if until <= now]
+        for k in expired:
+            del self.leases[k]
+        return bool(self.leases)
+
+    async def wake(self):
+        async with self.lock:
+            self.set_state("starting", "Starting the cluster")
+            try:
+                await self.start_cluster()
+            except Exception as exc:
+                self.set_state("error", str(exc))
+            else:
+                self.touch()
+                self.set_state("ready")
+
+    async def tick(self):
+        """Stop the cluster if it is idle. Returns True if it was stopped."""
+        if self.state != "ready" or self.lock.locked() or self.in_use() or self.clock() < self.stop_after:
+            return False
+        release_guard = self.check_guard()
+        if release_guard is None:  # an answer is being checked right now
+            self.touch()
+            return False
+        try:
+            async with self.lock:
+                self.set_state("stopping", "No scenario or exam is open")
+                try:
+                    await self.stop_cluster()
+                except Exception as exc:
+                    self.set_state("error", f"Could not stop the cluster: {exc}")
+                    return False
+                self.set_state("stopped", "Stopped to save CPU and memory. It starts again with your next scenario.")
+        finally:
+            release_guard()
+        if self.in_use():  # somebody opened a scenario while it was stopping
+            self.spawn(self.wake())
+        return True
+
+    async def prepare(self, qid, info, work):
+        """Run work() as the setup of qid. None if the environment can't take it now.
+
+        The work is shielded: a browser that disconnects doesn't interrupt a setup halfway.
+        """
+        if self.state == "stopped" and not self.lock.locked():
+            self.set_state("starting", "Starting the cluster")
+            self.spawn(self.wake())
+            return None
+        if self.lock.locked() or self.state != "ready":
+            return None
+
+        async def job():
+            async with self.lock:
+                self.set_state("preparing", qid, {"id": qid, **(info or {})})
+                try:
+                    return await work()
+                finally:
+                    self.touch()
+                    self.set_state("ready")
+
+        task = self.spawn(job())
+        await asyncio.sleep(0)  # let it take the lock before another request looks
+        return await asyncio.shield(task)
+
+    async def watch(self, interval=5):
+        while True:
+            await asyncio.sleep(interval)
+            await self.tick()
+
+
+def read_index(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []

@@ -1,0 +1,1 @@
+`CreateContainerConfigError` means the kubelet could not assemble the container, usually because a ConfigMap, Secret or key it references does not exist. The kubelet keeps retrying, so creating the missing object is enough.

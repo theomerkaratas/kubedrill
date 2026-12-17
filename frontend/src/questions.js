@@ -1,5 +1,6 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { mocks, openMock, closeMock } from './mock.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -18,6 +19,10 @@ const exams = [
   { key: 'cka', label: 'CKA', name: 'Certified Kubernetes Administrator' },
   { key: 'ckad', label: 'CKAD', name: 'Certified Kubernetes Application Developer' },
   { key: 'cks', label: 'CKS', name: 'Certified Kubernetes Security Specialist' },
+  { key: 'kcsa', label: 'KCSA', name: 'Kubernetes and Cloud Native Security Associate' },
+  { key: 'pca', label: 'PCA', name: 'Prometheus Certified Associate' },
+  { key: 'sc104', label: 'SC104', name: 'Developing Helm Charts' },
+  { key: 'cnpa', label: 'CNPA', name: 'Certified Cloud Native Platform Engineering Associate' },
 ].map((exam) => ({ ...exam, path: `/${exam.key}`, categories: [] }));
 
 let questions = [];
@@ -28,11 +33,57 @@ const listeners = [];
 
 export const currentQuestion = () => current;
 export const onQuestionChange = (fn) => listeners.push(fn);
+// Called when the task of a scenario is revealed: on "Next", or right away if it has no intro.
+const startListeners = [];
+export const onScenarioStart = (fn) => startListeners.push(fn);
+
+function startTask() {
+  setStage('task');
+  startListeners.forEach((fn) => fn(current));
+}
+
+// Runs the open scenario again from its task: a new setup and a new clock.
+export function restartScenario() {
+  if (current) startTask();
+}
 
 // Solved marks are kept per account.
 let solvedKey = 'solved';
 export function setUser(user) {
   solvedKey = `solved:${user.id}`;
+}
+export const userKey = (name) => `${solvedKey}:${name}`;
+
+function preparedSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(`${solvedKey}:prepared`)) ?? []); } catch { return new Set(); }
+}
+export const wasPrepared = (id) => preparedSet().has(id);
+export function markPrepared(id) {
+  try { localStorage.setItem(`${solvedKey}:prepared`, JSON.stringify([...preparedSet().add(id)])); } catch {}
+}
+export function forgetPrepared() {
+  try {
+    localStorage.removeItem(`${solvedKey}:prepared`);
+    // A new cluster also ends every exam attempt that was running in the old one.
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(`${solvedKey}:exam:`)) localStorage.removeItem(key);
+    }
+  } catch {}
+}
+export function forgetPreparedOf(items) {
+  const left = preparedSet();
+  for (const q of items) left.delete(q.id);
+  try { localStorage.setItem(`${solvedKey}:prepared`, JSON.stringify([...left])); } catch {}
+}
+
+// Questions of an exam simulator marked to come back to.
+function flagged() {
+  try { return new Set(JSON.parse(localStorage.getItem(`${solvedKey}:flags`)) ?? []); } catch { return new Set(); }
+}
+function toggleFlag(id) {
+  const flags = flagged();
+  if (!flags.delete(id)) flags.add(id);
+  try { localStorage.setItem(`${solvedKey}:flags`, JSON.stringify([...flags])); } catch {}
 }
 
 function solved() {
@@ -52,7 +103,7 @@ function groupByCategory(all) {
       const prefix = q.title.match(/^([^:]+): /);
       const label = prefix ? prefix[1] : key;
       const path = `${exam.path}/${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-      const group = { label, path, exam, items: [] };
+      const group = { label, path, exam, items: [], sim: /^cka-sim-/.test(key), quiz: q.type === 'quiz' };
       groups.set(`${exam.key}/${key}`, group);
       exam.categories.push(group);
     }
@@ -73,58 +124,108 @@ function el(tag, className, text) {
   return node;
 }
 
-function card(href, title, description) {
-  const a = el('a', 'card');
-  a.href = href;
-  a.append(el('h2', '', title));
-  if (description) a.append(el('p', '', description));
-  return a;
+function row({ href, tile, title, description, meta, done, total, solvedMark }) {
+  const node = el(href ? 'a' : 'div', href ? 'row' : 'row soon');
+  if (href) node.href = href;
+  if (solvedMark) node.classList.add('solved');
+  const text = el('span', 'row-text');
+  text.append(el('span', 'row-title', title));
+  if (description) text.append(el('span', 'row-desc', description));
+  node.append(el('span', 'row-tile', tile), text);
+  if (meta) {
+    const side = el('span', 'row-side');
+    side.append(el('span', 'row-meta', meta));
+    if (total) {
+      const bar = el('span', 'row-bar');
+      bar.append(el('i'));
+      bar.firstChild.style.width = `${(100 * done) / total}%`;
+      side.append(bar);
+    }
+    node.append(side);
+  }
+  return node;
 }
 
-function renderMenu(title, subtitle, cards) {
+function renderMenu(title, subtitle, sections) {
+  const page = el('div', 'menu-page');
   const head = el('div', 'menu-head');
   head.append(el('h1', '', title), el('p', '', subtitle));
-  const grid = el('div', 'cards');
-  grid.append(...cards);
-  menu.replaceChildren(head, grid);
+  page.append(head);
+  for (const section of sections.filter((s) => s.rows.length)) {
+    const list = el('div', section.grid ? 'rows grid' : 'rows');
+    list.append(...section.rows);
+    if (section.fold) {
+      page.append(fold(section.fold, list));
+      continue;
+    }
+    if (section.title) page.append(el('h3', 'menu-section', section.title));
+    page.append(list);
+  }
+  menu.replaceChildren(page);
   menu.scrollTop = 0;
 }
 
-function countCard(href, title, description, items) {
-  const done = solved();
-  const a = card(href, title, description);
-  const n = items.filter((q) => done.has(q.id)).length;
-  a.append(el('span', 'card-badge', `${items.length} Scenarios`));
-  if (n) a.append(el('span', 'card-progress', `${n} / ${items.length} solved`));
-  return a;
+// A section that stays closed behind a single button until it is clicked.
+function fold({ title, description, meta }, list) {
+  const node = el('details', 'fold');
+  const button = el('summary', 'fold-button');
+  const text = el('span', 'row-text');
+  text.append(el('span', 'row-title', title), el('span', 'row-desc', description));
+  button.append(el('span', 'row-tile', '▶'), text, el('span', 'row-meta', meta), el('span', 'fold-arrow'));
+  node.append(button, list);
+  return node;
 }
 
+function progress(items) {
+  const done = solved();
+  return items.filter((q) => done.has(q.id)).length;
+}
+
+const noun = (items) => (items.every((q) => q.type === 'quiz') ? 'questions' : 'scenarios');
+
 function renderHome() {
-  renderMenu('kubedrill', 'Pick an exam', exams.map((exam) => {
-    const items = exam.categories.flatMap((c) => c.items);
-    if (items.length) return countCard(exam.path, exam.label, exam.name, items);
-    const soon = el('div', 'card soon');
-    soon.append(el('h2', '', exam.label), el('p', '', exam.name), el('span', 'card-badge', 'Coming soon'));
-    return soon;
-  }));
+  renderMenu('Choose a track', 'Hands-on labs, exam simulators and practice questions.', [{
+    rows: exams.map((exam) => {
+      const items = exam.categories.flatMap((c) => c.items);
+      if (!items.length) return row({ tile: exam.label, title: exam.name || exam.label, meta: 'Coming soon' });
+      const done = progress(items);
+      return row({ href: exam.path, tile: exam.label, title: exam.name || exam.label,
+        meta: `${done} / ${items.length} ${noun(items)}`, done, total: items.length });
+    }),
+  }]);
 }
 
 function renderExam(exam) {
-  renderMenu(exam.label, 'Pick a category', exam.categories.map((c) => countCard(c.path, c.label, '', c.items)));
+  const toRow = (c, i) => {
+    const done = progress(c.items);
+    // A simulator is one screen, so it opens on its first question instead of a list.
+    return row({ href: c.sim ? c.items[0].path : c.path, tile: c.sim ? c.label.replace(/^.*\s/, '') : String(i + 1).padStart(2, '0'), title: c.label,
+      description: c.sim ? `${c.items.length} tasks · 2 hours` : '',
+      meta: `${done} / ${c.items.length}`, done, total: c.items.length });
+  };
+  const sims = exam.categories.filter((c) => c.sim);
+  const mock = mocks[exam.key];
+  const simRows = mock
+    ? [row({ href: `${exam.path}/exam`, tile: '▶', title: `${exam.label} Exam`,
+        description: `${mock.questions} multiple-choice questions · ${mock.minutes} minutes · ${mock.passing}% to pass` })]
+    : sims.map(toRow);
+  const simItems = sims.flatMap((c) => c.items);
+  renderMenu(exam.label, exam.name, [
+    mock ? { title: 'Exam simulators', rows: simRows } : { rows: simRows, fold: {
+      title: 'Exams',
+      description: `${sims.length} exam simulator${sims.length === 1 ? '' : 's'} · 2 hours each`,
+      meta: `${progress(simItems)} / ${simItems.length}`,
+    } },
+    { title: simRows.length ? 'Topics' : '', grid: true, rows: exam.categories.filter((c) => !c.sim).map(toRow) },
+  ]);
 }
 
 function renderCategory(c) {
   const done = solved();
-  const n = c.items.filter((q) => done.has(q.id)).length;
-  renderMenu(c.label, `${c.items.length} scenarios · ${n} solved`, c.items.map((q) => {
-    const a = card(q.path, `${c.label}: ${q.name}`, q.description);
-    if (done.has(q.id)) {
-      const mark = el('span', 'card-check', '✓');
-      mark.title = 'Solved';
-      a.append(mark);
-    }
-    return a;
-  }));
+  renderMenu(c.label, `${c.items.length} ${noun(c.items)} · ${progress(c.items)} solved`, [{
+    rows: c.items.map((q, i) => row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
+      title: q.name, description: q.description, solvedMark: done.has(q.id) })),
+  }]);
 }
 
 function setCrumbs(...parts) {
@@ -195,7 +296,7 @@ async function loadIntro(q) {
   body.replaceChildren();
   document.getElementById('intro-kicker').textContent = `${c.exam.label} · ${c.label} · Scenario ${c.items.indexOf(q) + 1} of ${c.items.length}`;
   document.getElementById('intro-title').textContent = q.name;
-  document.getElementById('intro-next').onclick = () => setStage('task');
+  document.getElementById('intro-next').onclick = startTask;
   setStage('intro');
   try {
     const res = await fetch(q.file.replace(/question\.md$/, 'intro.md'), { cache: 'no-store' });
@@ -204,7 +305,7 @@ async function loadIntro(q) {
     if (mine === request) body.innerHTML = DOMPurify.sanitize(marked.parse(md));
   } catch {
     // A scenario without an intro opens on its task.
-    if (mine === request) setStage('task');
+    if (mine === request) startTask();
   }
 }
 
@@ -231,34 +332,50 @@ function resolve() {
   if (categories.some((c) => c.exam.key === 'cka' && (`/cka${path}` === c.path || `/cka${path}`.startsWith(`${c.path}/`)))) {
     path = `/cka${path}`;
   }
+  let category = categories.find((c) => c.path === path) ?? null;
+  if (category?.sim) {
+    path = category.items[0].path;
+    category = null;
+  }
+  // A multiple-choice topic is one screen too: it opens where you left off.
+  if (category?.quiz) {
+    const answers = quizAnswers(category);
+    const done = solved();
+    path = (category.items.find((q) => !(q.id in answers) && !done.has(q.id)) ?? category.items[0]).path;
+    category = null;
+  }
   const question = questions.find((q) => q.path === path) ?? null;
-  const category = categories.find((c) => c.path === path) ?? null;
   const exam = exams.find((e) => e.path === path && e.categories.length) ?? null;
-  const canonical = question || category || exam ? path : '/menu';
+  const mock = exams.find((e) => mocks[e.key] && e.categories.length && `${e.path}/exam` === path) ?? null;
+  const canonical = question || category || exam || mock ? path : '/menu';
   if (location.pathname !== canonical || location.hash) history.replaceState(null, '', canonical);
-  return { question, category, exam };
+  return { question, category, exam, mock };
 }
 
 function navigate(e) {
   const a = e.target.closest('a');
   if (!a || a.origin !== location.origin || a.target || e.defaultPrevented) return;
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  if (!a.matches('.back, .brand, .card, .crumbs a, .action')) return;
+  if (!a.matches('.back, .brand, .row, .crumbs a, .action')) return;
   e.preventDefault();
   if (a.pathname !== location.pathname) history.pushState(null, '', a.pathname);
   route();
 }
 
 function route() {
-  const { question, category, exam } = resolve();
+  const { question, category, exam, mock } = resolve();
   const c = question ? question.category : category;
 
   // Show the right page first: listeners open terminals, which need a visible size.
-  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam ? 'exam' : 'home';
+  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam ? 'exam' : mock ? 'mock' : 'home';
+  document.body.dataset.kind = question ? (question.type ?? (c.sim ? 'sim' : 'lab')) : '';
   // One level up, also when the page was opened from a bookmark.
-  document.getElementById('back').href = question ? c.path : category ? c.exam.path : '/menu';
+  document.getElementById('back').href = question ? (c.sim || c.quiz ? c.exam.path : c.path) : category ? c.exam.path : mock ? mock.path : '/menu';
+  if (!mock) closeMock();
 
-  if (question) {
+  if (question && (c.sim || c.quiz)) {
+    setCrumbs([c.exam.label, c.exam.path], [c.label]);
+  } else if (question) {
     setCrumbs([c.exam.label, c.exam.path], [c.label, c.path], [question.name]);
   } else if (category) {
     setCrumbs(['Exams', '/menu'], [c.exam.label, c.exam.path], [c.label]);
@@ -266,21 +383,216 @@ function route() {
   } else if (exam) {
     setCrumbs(['Exams', '/menu'], [exam.label]);
     renderExam(exam);
+  } else if (mock) {
+    setCrumbs(['Exams', '/menu'], [mock.label, mock.path], ['Exam']);
+    openMock(mock, solvedKey);
   } else {
     setCrumbs();
     renderHome();
   }
-  const name = question?.name ?? category?.label ?? exam?.label;
+  const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label ?? (mock && `${mock.label} Exam`);
   document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;
+  // Moving between the questions of one simulator stays on the same screen, with the same terminals.
+  const sameExam = Boolean(question && c.sim && current?.category === c);
   current = question;
   request++;
-  listeners.forEach((fn) => fn(current));
+  listeners.forEach((fn) => fn(current, sameExam));
   if (current) {
+    if (current.type === 'quiz') return loadQuiz(current);
     loadText(current);
-    loadIntro(current);
+    if (c.sim) {
+      renderSimNav(current);
+      request++;
+      startTask();
+      loadText(current);
+    } else {
+      loadIntro(current);
+    }
   }
+}
+
+// Exam simulators: jump between the tasks of the exam.
+function renderSimNav(q) {
+  document.getElementById('sim-title').textContent = `${q.category.exam.label} Simulator ${q.category.label.replace(/^.*\s/, '')}`;
+  const flags = flagged();
+  const flag = document.getElementById('flag');
+  flag.setAttribute('aria-pressed', String(flags.has(q.id)));
+  flag.textContent = flags.has(q.id) ? '⚑ Flagged' : '⚑ Flag this';
+  flag.onclick = () => {
+    toggleFlag(q.id);
+    renderSimNav(q);
+  };
+  const items = q.category.items;
+  const i = items.indexOf(q);
+  const link = (to, text, label) => {
+    const a = el(to ? 'a' : 'span', 'action sim-step', text);
+    if (to) a.href = to.path;
+    a.setAttribute('aria-label', label);
+    return a;
+  };
+  const select = el('select');
+  const done = solved();
+  select.append(...items.map((item, n) => {
+    const o = el('option', '', `Question ${n + 1}${flags.has(item.id) ? ' ⚑' : ''}${done.has(item.id) ? '  ✓' : ''}`);
+    o.value = item.path;
+    o.selected = item === q;
+    return o;
+  }));
+  select.onchange = () => {
+    history.pushState(null, '', select.value);
+    route();
+  };
+  document.getElementById('sim-nav').replaceChildren(
+    link(items[i - 1], '‹', 'Previous question'), select, link(items[i + 1], '›', 'Next question'));
+}
+
+export function refreshSimNav() {
+  if (current?.category.sim) renderSimNav(current);
+}
+
+export function openQuestion(q) {
+  if (location.pathname !== q.path) history.pushState(null, '', q.path);
+  route();
+}
+
+// Multiple choice. A topic is one view: Previous / Next move through its questions,
+// and the chosen answers are kept until "Start over".
+const quizKey = (c) => userKey(`quiz:${c.path}`);
+function quizAnswers(c) {
+  try { return JSON.parse(localStorage.getItem(quizKey(c))) ?? {}; } catch { return {}; }
+}
+function saveQuizAnswers(c, answers) {
+  try { localStorage.setItem(quizKey(c), JSON.stringify(answers)); } catch {}
+}
+
+function goToQuestion(q) {
+  // Replaced, not pushed: the browser's Back leaves the quiz instead of undoing each Next.
+  history.replaceState(null, '', q.path);
+  if (q === current) loadQuiz(q);
+  else route();
+}
+
+function quizButton(text, className, onclick) {
+  const b = el('button', className, text);
+  b.type = 'button';
+  b.onclick = onclick;
+  return b;
+}
+
+// The question text, "- [ ]" / "- [x]" options, then "---" and the explanation.
+async function loadQuiz(q) {
+  const box = document.getElementById('quiz');
+  const mine = ++request;
+  if (box.dataset.topic !== q.category.path) box.replaceChildren();
+  box.dataset.topic = q.category.path;
+  let md;
+  try {
+    const res = await fetch(q.file, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    md = await res.text();
+  } catch (err) {
+    if (mine === request) box.replaceChildren(el('p', 'quiz-error', `Could not load this question: ${err.message}`));
+    return;
+  }
+  if (mine !== request) return;
+  const option = /^- \[( |x)\] (.*)$/gm;
+  const [body, explanation = ''] = md.split(/^---$/m);
+  const options = [...body.matchAll(option)].map((m) => ({ correct: m[1] === 'x', text: m[2] }));
+  const c = q.category;
+  const items = c.items;
+  const i = items.indexOf(q);
+  const card = el('div', 'quiz-card');
+  const steps = el('nav', 'quiz-steps');
+  steps.setAttribute('aria-label', 'Questions');
+  const drawSteps = () => {
+    const answers = quizAnswers(c);
+    steps.replaceChildren(...items.map((item, n) => {
+      const a = answers[item.id];
+      const b = quizButton(String(n + 1), a ? (a.correct ? 'ok' : 'bad') : '', () => goToQuestion(item));
+      if (item === q) b.setAttribute('aria-current', 'step');
+      return b;
+    }));
+  };
+  const text = el('div', 'quiz-text');
+  text.innerHTML = DOMPurify.sanitize(marked.parse(body.replace(option, '')));
+  const list = el('div', 'quiz-options');
+  const after = el('div', 'quiz-after');
+  after.hidden = true;
+  const reveal = (chosen) => {
+    [...list.children].forEach((x, k) => {
+      x.disabled = true;
+      if (options[k].correct) x.classList.add('correct');
+      else if (options[k].text === chosen.text) x.classList.add('wrong');
+    });
+    const why = el('div');
+    why.innerHTML = DOMPurify.sanitize(marked.parse(explanation));
+    after.replaceChildren(el('strong', chosen.correct ? 'ok' : 'bad', chosen.correct ? 'Correct' : 'Not quite'), why);
+    if (!chosen.correct) {
+      after.append(quizButton('Try again', 'quiz-retry', () => {
+        const answers = quizAnswers(c);
+        delete answers[q.id];
+        saveQuizAnswers(c, answers);
+        loadQuiz(q);
+      }));
+    }
+    after.hidden = false;
+  };
+  options.forEach((o, n) => {
+    const b = quizButton('', 'quiz-option', () => {
+      saveQuizAnswers(c, { ...quizAnswers(c), [q.id]: { text: o.text, correct: o.correct } });
+      if (o.correct) markSolved(q.id);
+      drawSteps();
+      reveal(o);
+    });
+    const label = el('span');
+    label.innerHTML = DOMPurify.sanitize(marked.parseInline(o.text));
+    b.append(el('span', 'row-tile', 'ABCDEF'[n]), label);
+    list.append(b);
+  });
+  const nav = el('div', 'quiz-nav');
+  const prev = quizButton('← Previous', '', () => goToQuestion(items[i - 1]));
+  prev.disabled = i === 0;
+  nav.append(prev, i < items.length - 1
+    ? quizButton('Next →', 'primary', () => goToQuestion(items[i + 1]))
+    : quizButton('See results', 'primary', () => showQuizResults(q)));
+  card.append(
+    el('p', 'quiz-kicker', `${c.exam.label} · ${c.label} · Question ${i + 1} of ${items.length}`),
+    steps, text, list, after, nav);
+  drawSteps();
+  const saved = quizAnswers(c)[q.id];
+  if (saved && options.some((o) => o.text === saved.text)) reveal(saved);
+  box.replaceChildren(card);
+  box.scrollTop = 0;
+  steps.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+}
+
+function showQuizResults(q) {
+  request++;
+  const c = q.category;
+  const answers = Object.values(quizAnswers(c));
+  const right = answers.filter((a) => a.correct).length;
+  const open = c.items.length - answers.length;
+  const card = el('div', 'quiz-card quiz-results');
+  card.append(
+    el('p', 'quiz-kicker', `${c.exam.label} · ${c.label}`),
+    el('h1', '', `${right} of ${c.items.length} correct`),
+    el('p', 'quiz-summary', `${answers.length - right} wrong · ${open} not answered`));
+  const nav = el('div', 'quiz-nav');
+  const back = el('a', 'action', 'Back to topics');
+  back.href = c.exam.path;
+  nav.append(
+    quizButton('Review answers', '', () => goToQuestion(c.items[0])),
+    quizButton('Start over', '', () => {
+      saveQuizAnswers(c, {});
+      goToQuestion(c.items[0]);
+    }),
+    back);
+  card.append(nav);
+  const box = document.getElementById('quiz');
+  box.replaceChildren(card);
+  box.scrollTop = 0;
 }
 
 function fail(title, text) {

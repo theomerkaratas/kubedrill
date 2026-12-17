@@ -1,4 +1,6 @@
 source /questions/_shared/learn.sh
+source /questions/_shared/metrics.sh
+ensure_metrics_server
 fresh_ns au03
 fresh_dir /course/au03
 kubectl -n au03 create deployment web --image=nginx:1.27-alpine

@@ -1,0 +1,1 @@
+In a NetworkPolicy, `from` entries match Pods of **other** Namespaces only through a `namespaceSelector`. Every Namespace carries the label `kubernetes.io/metadata.name` with its own name, which is the easiest way to select one.

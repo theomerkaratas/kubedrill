@@ -1,0 +1,1 @@
+-o wide adds the supported verbs to api-resources.

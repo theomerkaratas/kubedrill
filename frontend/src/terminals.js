@@ -167,6 +167,11 @@ function closeAllSessions() {
   renderTabs();
 }
 
+export const endTerminals = closeAllSessions;
+export function ensureTerminal() {
+  if (!sessions.length) createSession();
+}
+
 export function reconnectTerminals() {
   for (const s of sessions) if (!s.ws) s.connect();
 }
@@ -183,8 +188,10 @@ export function initTerminals() {
   document.getElementById('tab-add').onclick = createSession;
   new ResizeObserver(() => active?.fit.fit()).observe(areaEl);
   // Terminals belong to one scenario: none on the menu, fresh ones for each question.
-  onQuestionChange((question) => {
+  // The questions of an exam simulator share theirs.
+  onQuestionChange((question, sameExam) => {
+    if (sameExam) return;
     closeAllSessions();
-    if (question) createSession();
+    if (question && question.type !== 'quiz') createSession();
   });
 }

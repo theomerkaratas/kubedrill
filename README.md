@@ -2,7 +2,7 @@
 
 Hands-on practice for the Kubernetes certifications, running on your own machine. Every scenario has a task, a real cluster with a web terminal, and an automatic check of your answer.
 
-Currently: **140 CKA scenarios** (Helm, Kustomize, kubeadm, Network Policies, Volumes, etcd, Troubleshooting). CKAD and CKS are planned.
+Currently: **CKA** scenarios and twelve exam simulators (17 tasks each, on one screen), **SC104** (Developing Helm Charts) scenarios, and multiple-choice practice questions for **PCA**, **CNPA** and **KCSA**, with a timed KCSA exam simulator. CKAD and CKS are planned.
 
 ## Use it
 
@@ -26,6 +26,13 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
 | `backend/auth/` | Sign up, sign in and sessions, stored in PostgreSQL |
 | `questions/` | All scenarios |
 
+The lab cluster is stopped (not deleted) about half a minute after the last open scenario or exam is left, and started again by the next one. Tests for that and for the top bar:
+
+```bash
+python3 -m unittest discover -s backend/env/tests
+node --test frontend/test/*.test.mjs
+```
+
 ## Add a scenario
 
 1. Create `questions/<category>/<category>-<number>-<slug>/` with:
@@ -33,7 +40,7 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
    - `question.md`: the task, hints and solution
    - `setup.sh`: prepares the cluster. It must work when run again on a used cluster
    - `check.sh`: prints `PASS: ...` or `FAIL: ...` lines (helpers are in `backend/lib.sh`)
-2. Add it to `questions/index.json`, with `exam` set to `cka`, `ckad` or `cks`.
+2. Add it to `questions/index.json`, with `exam` set to `cka`, `ckad`, `cks`, `kcsa`, `pca`, `sc104` or `cnpa`.
 
 Ids must be unique across exams, so prefix the category for the other exams, for example `questions/ckad-probes/ckad-probes-01-liveness/`. A new category appears in the menu by itself.
 

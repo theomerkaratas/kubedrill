@@ -1,0 +1,1 @@
+--dry-run=client -o yaml is the most valuable flag combination in the exam.

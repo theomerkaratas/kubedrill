@@ -26,7 +26,7 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
 | `backend/auth/` | Sign up, sign in and sessions, stored in PostgreSQL |
 | `questions/` | All scenarios, as `<exam>/<category>/<id>/` (CKA: `cka/scenarios/...` and `cka/exams/...`). Scripts shared between them are in `_shared/` |
 
-About half a minute after you leave a scenario, its lab cluster is deleted, and the next scenario gets a fresh one. While an exam is unfinished, or when a tab just stops responding, the cluster is only stopped and started again later. Tests for that and for the top bar:
+About half a minute after you leave a scenario, its lab cluster is deleted and a fresh one is created and paused, so the next scenario starts in seconds. While an exam is unfinished, or when a tab just stops responding, the cluster is only stopped and started again later. Tests for that and for the top bar:
 
 ```bash
 python3 -m unittest discover -s backend/env/tests

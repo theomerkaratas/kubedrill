@@ -12,7 +12,7 @@ import time
 
 from aiohttp import WSMsgType, web
 
-from lifecycle import Lifecycle, describe, explain_timeout, read_index
+from lifecycle import DELETED, Lifecycle, describe, explain_timeout, read_index
 from paths import question_file
 
 CLUSTER = "cka"
@@ -24,6 +24,8 @@ SETUP_TIMEOUT = 600
 STOPPED_MARKER = "/var/lib/docker/kubedrill-stopped"
 # Present after the cluster was deleted because its scenario was left.
 DELETED_MARKER = "/var/lib/docker/kubedrill-deleted"
+# Lists the containers of a fresh cluster that is waiting, paused, for the next scenario.
+WARM_MARKER = "/var/lib/docker/kubedrill-warm"
 # Shared with the checker, which holds it while a check.sh runs.
 CHECK_LOCK = "/run/dind/kubedrill-check.lock"
 
@@ -46,7 +48,10 @@ async def run(*cmd, timeout=600, on_line=None):
     try:
         out = await asyncio.wait_for(read(), timeout)
     except asyncio.TimeoutError:
-        os.killpg(proc.pid, signal.SIGKILL)
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # it exited just as the time ran out
         await proc.wait()
         return 124, f"timed out after {timeout}s"
     return proc.returncode, out.decode(errors="replace")
@@ -70,9 +75,60 @@ async def delete_cluster():
     code, out = await run("kind", "delete", "cluster", "--name", CLUSTER, timeout=180)
     if code:
         raise RuntimeError(out[-500:])
-    if os.path.exists(STOPPED_MARKER):
-        os.remove(STOPPED_MARKER)
+    for marker in (STOPPED_MARKER, WARM_MARKER):
+        if os.path.exists(marker):
+            os.remove(marker)
     open(DELETED_MARKER, "w").close()
+
+
+async def create_spare():
+    await create_cluster(state="warming")
+    # Let it settle completely, so nothing is left half started when it is paused.
+    life.step("Waiting for the nodes and system pods")
+    for what in (["nodes", "--all"], ["pods", "--all", "-n", "kube-system"]):
+        code, out = await kubectl("wait", "--for=condition=Ready", *what, "--timeout=180s", timeout=200)
+        if code:
+            raise RuntimeError(out[-500:])
+    os.remove(DELETED_MARKER)
+
+
+async def pause_spare():
+    code, out = await run("docker", "ps", "--format", "{{.Names}}", "--filter",
+                          f"label=io.x-k8s.kind.cluster={CLUSTER}", timeout=30)
+    names = out.split()
+    if code or not names:
+        raise RuntimeError(out[-500:] or "no containers to pause")
+    with open(WARM_MARKER, "w") as f:
+        f.write("\n".join(names))
+    code, out = await run("docker", "pause", *names, timeout=60)
+    if code:
+        await run("docker", "unpause", *names, timeout=60)
+        os.remove(WARM_MARKER)
+        raise RuntimeError(out[-500:])
+
+
+async def resume_spare():
+    with open(WARM_MARKER) as f:
+        names = f.read().split()
+    life.step("Waking up the fresh environment")
+    for name in sorted(names, key=lambda n: n != CONTROLPLANE):
+        code, out = await run("docker", "unpause", name, timeout=60)
+        if code:
+            # Not paused any more, for example after Docker itself was restarted.
+            code, out = await run("docker", "start", name, timeout=120)
+        if code:
+            raise RuntimeError(f"could not wake {name}: {out[-500:]}")
+    if not await wait_for_api(80):
+        raise RuntimeError("The waiting environment did not wake up. Use Reset cluster to get a new one.")
+    code, out = await kubectl("wait", "--for=condition=Ready", "nodes", "--all", "--timeout=120s", timeout=140)
+    if code:
+        raise RuntimeError(out[-500:])
+    os.remove(WARM_MARKER)
+
+
+async def kubectl(*args, timeout):
+    return await run("docker", "exec", CONTROLPLANE, "kubectl",
+                     "--kubeconfig=/etc/kubernetes/admin.conf", *args, timeout=timeout)
 
 
 async def start_cluster():
@@ -81,6 +137,8 @@ async def start_cluster():
         await create_cluster()
         os.remove(DELETED_MARKER)
         return
+    if os.path.exists(WARM_MARKER):
+        return await resume_spare()
     try:
         with open(STOPPED_MARKER) as f:
             names = f.read().split()
@@ -128,13 +186,14 @@ def check_guard():
 
 
 life = Lifecycle(stop_cluster=stop_cluster, start_cluster=start_cluster, delete_cluster=delete_cluster,
+                 create_spare=create_spare, pause_spare=pause_spare,
                  check_guard=check_guard,
                  log=lambda line: print(line, flush=True))
 set_state = life.set_state
 
 
-async def create_cluster():
-    set_state("starting", "Creating the cluster (the first run downloads ~1 GB)")
+async def create_cluster(state="starting"):
+    set_state(state, "Creating the cluster (the first run downloads ~1 GB)")
     life.step("Deleting the old cluster, if there is one")
     await run("kind", "delete", "cluster", "--name", CLUSTER)
 
@@ -148,7 +207,7 @@ async def create_cluster():
                           "--wait", "180s", timeout=900, on_line=progress)
     if code:
         raise RuntimeError(out[-2000:])
-    set_state("starting", "Installing terminal tools")
+    set_state(state, "Installing terminal tools")
     code, out = await install_tools()
     if code:
         print(f"warning: could not install terminal tools:\n{out}", flush=True)
@@ -192,10 +251,13 @@ async def boot():
             else:
                 raise RuntimeError("Docker did not start. Is the container privileged?")
 
-            deleted = os.path.exists(DELETED_MARKER)
-            if deleted or os.path.exists(STOPPED_MARKER):
-                set_state("stopped", "Deleted. A fresh environment is created with your next scenario." if deleted
-                          else "Stopped to save CPU and memory. It starts again with your next scenario.")
+            away = [detail for marker, detail in (
+                (DELETED_MARKER, DELETED),
+                (WARM_MARKER, "A fresh environment is waiting for your next scenario."),
+                (STOPPED_MARKER, "Stopped to save CPU and memory. It starts again with your next scenario."),
+            ) if os.path.exists(marker)]
+            if away:
+                set_state("stopped", away[0])
                 if life.in_use():
                     life.spawn(life.wake())
                 return
@@ -274,7 +336,7 @@ async def reset(_):
         async with life.lock:
             try:
                 await create_cluster()
-                for marker in (STOPPED_MARKER, DELETED_MARKER):
+                for marker in (STOPPED_MARKER, DELETED_MARKER, WARM_MARKER):
                     if os.path.exists(marker):
                         os.remove(marker)
                 life.touch()

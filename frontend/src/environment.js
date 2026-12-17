@@ -4,7 +4,7 @@ import { describeStatus } from './prep.js';
 import { copyText } from './clipboard.js';
 
 const $ = (id) => document.getElementById(id);
-const labels = { starting: 'Starting', ready: 'Ready', preparing: 'Preparing', stopping: 'Stopping', stopped: 'Stopped', error: 'Error', offline: 'Offline' };
+const labels = { starting: 'Starting', ready: 'Ready', preparing: 'Preparing', warming: 'Warming up', stopping: 'Stopping', stopped: 'Stopped', error: 'Error', offline: 'Offline' };
 // While a scenario or an exam is open, this tab holds a lease on the cluster. Without
 // any lease the backend stops the cluster; an expired lease covers a closed tab.
 const LEASE_RENEW = 20000;

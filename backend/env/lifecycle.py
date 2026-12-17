@@ -3,7 +3,8 @@
 Browser tabs that have a scenario or an exam open hold a lease and renew it while they
 are open. Once no lease is left, nothing is running and nobody has used the environment
 for a while, the cluster is put away. If the last tab left a scenario on purpose, the
-cluster is deleted and the next lease creates a fresh one. Otherwise (an exam that isn't
+cluster is replaced by a fresh spare, which waits paused (no CPU) for the next lease.
+Otherwise (an exam that isn't
 finished, a tab that stopped answering) it is only stopped, and the next lease starts it
 again.
 
@@ -21,6 +22,7 @@ LEASE_TTL = 180
 # How long to wait after the last tab left. Covers a reload and going from one scenario
 # to the next through the menu.
 RELEASE_GRACE = 30
+DELETED = "Deleted. A fresh environment is created with your next scenario."
 # How many steps the status keeps for the badge's popover.
 LOG_SIZE = 80
 
@@ -85,10 +87,12 @@ def category_of(qid):
 
 
 class Lifecycle:
-    def __init__(self, *, stop_cluster, start_cluster, delete_cluster, check_guard,
+    def __init__(self, *, stop_cluster, start_cluster, delete_cluster, create_spare, pause_spare, check_guard,
                  clock=time.monotonic, ttl=LEASE_TTL, grace=RELEASE_GRACE, log=print):
         self.stop_cluster = stop_cluster    # async () -> None
         self.delete_cluster = delete_cluster  # async () -> None
+        self.create_spare = create_spare    # async () -> None, leaves a fresh cluster running
+        self.pause_spare = pause_spare      # async () -> None
         self.start_cluster = start_cluster  # async () -> None, raises if it can't
         self.check_guard = check_guard      # () -> release function, or None while a check runs
         self.clock, self.ttl, self.grace, self.log = clock, ttl, grace, log
@@ -190,14 +194,37 @@ class Lifecycle:
                     self.set_state("error", f"Could not {verb} the cluster: {exc}")
                     return False
                 if delete:
-                    self.set_state("stopped", "Deleted. A fresh environment is created with your next scenario.")
+                    await self.warm()
                 else:
                     self.set_state("stopped", "Stopped to save CPU and memory. It starts again with your next scenario.")
         finally:
             release_guard()
-        if self.in_use():  # somebody opened a scenario in the meantime
+        if self.state == "stopped" and self.in_use():  # somebody opened a scenario in the meantime
             self.spawn(self.wake())
         return True
+
+    async def warm(self):
+        """Replace the cluster that was just deleted. Called with the lock held."""
+        self.set_state("warming", "Creating a fresh environment for your next scenario")
+        try:
+            await self.create_spare()
+        except Exception as exc:
+            self.step(f"Could not create it ahead of time: {exc}")
+            self.set_state("stopped", DELETED)
+            return
+        if self.in_use():  # somebody is already waiting for it
+            self.touch()
+            self.set_state("ready")
+            return
+        try:
+            await self.pause_spare()
+        except Exception as exc:
+            # It works, it just isn't paused. The normal idle stop will pick it up.
+            self.step(f"Could not pause the fresh environment: {exc}")
+            self.touch()
+            self.set_state("ready")
+            return
+        self.set_state("stopped", "A fresh environment is waiting for your next scenario.")
 
     async def prepare(self, qid, info, work):
         """Run work() as the setup of qid. None if the environment can't take it now.

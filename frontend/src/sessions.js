@@ -91,34 +91,54 @@ function when(t) {
   return `${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })} ${time}`;
 }
 
-function result(s) {
-  if (s.area === 'Exam') return `${countOf(s)} / ${s.total} correct · ${minutesOf(s)} min · ${s.passed ? 'Passed' : 'Not passed'}`;
-  const solved = s.area === 'Scenarios' ? `${countOf(s)} solved` : `${countOf(s)} correct`;
-  return `${solved}${s.area === 'Scenarios' || s.answered.length === countOf(s) ? '' : ` of ${s.answered.length} answered`} · ${minutesOf(s)} min`;
+// What was achieved in a finished scenario or question: { minutes, score }. Kept per account.
+const resultsKey = () => `${storageKey}:results`;
+export function saveResult(id, result) {
+  try {
+    const all = JSON.parse(localStorage.getItem(resultsKey())) ?? {};
+    all[id] = result;
+    localStorage.setItem(resultsKey(), JSON.stringify(all));
+  } catch {}
+}
+export function resultOf(id) {
+  try { return (JSON.parse(localStorage.getItem(resultsKey())) ?? {})[id] ?? null; } catch { return null; }
+}
+// The newest scored attempt of an exam, or of one of its simulators.
+export const lastAttempt = (examKey, topic) => sessions({ examKey, area: 'Exam', topic })[0] ?? null;
+export const describeAttempt = (s) => `${countOf(s)} / ${s.total} correct · ${minutesOf(s)} min · ${s.passed ? 'Passed' : 'Not passed'}`;
+
+// The Sessions button in the top bar lists the sessions that are open right now, and what
+// the lab cluster that runs them is using. Finished sessions are not listed.
+const memory = (bytes) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`);
+
+async function usage() {
+  try {
+    const res = await fetch('/api/clusters', { cache: 'no-store' });
+    const mine = (await res.json()).clusters?.find((c) => c.current);
+    return mine ? `${mine.cpu.toFixed(1)} CPU · ${memory(mine.memory)}` : null;
+  } catch { return null; }
 }
 
-function line(s) {
+let timer = null;
+async function render() {
+  const list = document.getElementById('history-list');
+  const open = scope && (!active || Date.now() - active.ended <= IDLE) ? scope : null;
+  document.getElementById('history-empty').hidden = Boolean(open);
+  if (!open) return list.replaceChildren();
   const li = el('li', 'session');
   const text = el('span', 'session-text');
-  text.append(el('span', 'session-title', `${s.exam} · ${s.area} · ${s.topic}`), el('span', 'session-meta', result(s)));
-  li.append(text, el('span', 'session-when', when(s.ended)));
-  return li;
-}
-
-// The Sessions button in the top bar opens the list of all sessions, newest first.
-function render() {
-  const all = sessions();
-  const list = document.getElementById('history-list');
-  list.replaceChildren(...all.map((s, n) => {
-    const li = line(s);
-    if (n === 0) li.querySelector('.session-title').append(el('span', 'session-latest', 'Last session'));
-    return li;
-  }));
-  document.getElementById('history-empty').hidden = all.length > 0;
+  const meta = el('span', 'session-meta', 'CPU and RAM: loading...');
+  text.append(el('span', 'session-title', `${open.exam} · ${open.area} · ${open.topic}`), meta);
+  li.append(text, el('span', 'session-when', `since ${when(since)}`));
+  list.replaceChildren(li);
+  const used = await usage();
+  meta.textContent = used ?? 'CPU and RAM: not available';
+  if (document.getElementById('history').matches(':popover-open')) timer = setTimeout(render, 5000);
 }
 
 export function initSessions() {
   document.getElementById('history').addEventListener('toggle', (e) => {
+    clearTimeout(timer);
     if (e.newState === 'open') render();
   });
 }

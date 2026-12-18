@@ -2,7 +2,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
 import { weekdays, weekSchedule } from './schedule.js';
-import { noteAnswer, noteSolved, sessions, setSessionsKey, visitTopic } from './sessions.js';
+import { describeAttempt, lastAttempt, noteAnswer, noteSolved, resultOf, saveResult, sessions, setSessionsKey, visitTopic } from './sessions.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -45,6 +45,7 @@ let questions = [];
 let categories = [];
 let current = null;
 let request = 0;
+let openedAt = Date.now(); // when the open question was opened
 const listeners = [];
 
 export const currentQuestion = () => current;
@@ -121,9 +122,45 @@ function solved() {
   try { return new Set(JSON.parse(localStorage.getItem(solvedKey)) ?? []); } catch { return new Set(); }
 }
 
-export function markSolved(id) {
+// result: { minutes, score } of this completion, shown when a finished row is clicked.
+export function markSolved(id, result) {
   try { localStorage.setItem(solvedKey, JSON.stringify([...solved().add(id)])); } catch {}
+  if (result) saveResult(id, result);
   noteSolved(id);
+}
+
+// A small window over the page: what a finished item took and scored.
+function showResultDialog(title, lines, href) {
+  const dialog = el('dialog', 'result-dialog');
+  dialog.append(el('h2', '', title), ...lines.map((l) => el('p', '', l)));
+  const actions = el('div', 'result-dialog-actions');
+  const close = el('button', '', 'Close');
+  close.type = 'button';
+  close.onclick = () => dialog.close();
+  const open = el('button', '', 'Open');
+  open.type = 'button';
+  open.onclick = () => { dialog.close(); history.pushState(null, '', href); route(); };
+  actions.append(close, open);
+  dialog.append(actions);
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+// A finished row opens its numbers first; the dialog has a button for the item itself.
+function withResult(node, title, lines) {
+  node.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    showResultDialog(title, lines, node.getAttribute('href'));
+  });
+  return node;
+}
+
+function itemResult(q) {
+  const r = resultOf(q.id);
+  return r ? [`Completed in ${r.minutes} min`, `Score: ${r.score}`] : ['Completed. No time or score was recorded for this one.'];
 }
 
 // An exam whose questions are all multiple choice (KCNA, KCSA, PCA, CNPA) has questions, not
@@ -295,9 +332,11 @@ function renderHome() {
 function categoryRow(c, i) {
   const done = progress(c.items);
   // A simulator is one screen, so it opens on its first question instead of a list.
-  return row({ href: c.sim ? c.items[0].path : c.path, tile: String(i + 1).padStart(2, '0'), title: c.label,
+  const node = row({ href: c.sim ? c.items[0].path : c.path, tile: String(i + 1).padStart(2, '0'), title: c.label,
     description: c.sim ? `${c.items.length} tasks · 2 hours` : '',
     meta: `${done} / ${c.items.length}`, done, total: c.items.length });
+  const attempt = c.sim && lastAttempt(c.exam.key, `Simulator ${c.label.replace(/^.*\s/, '')}`);
+  return attempt ? withResult(node, c.label, [describeAttempt(attempt)]) : node;
 }
 
 // The two ways into a certification: its scenarios by topic, or a timed exam.
@@ -320,8 +359,10 @@ function renderExam(exam) {
       description: `${items.length} ${noun(items)} in ${topics.length} topics`,
       meta: `${done} / ${items.length}`, done, total: items.length }),
     mock
-      ? row({ href: `${exam.examPath}/1`, icon: 'exam', title: 'Exam',
-          description: `${mock.questions} multiple-choice questions · ${mock.minutes} minutes · ${mock.passing}% to pass`, ...examCount })
+      ? ((node, attempt) => (attempt ? withResult(node, 'Exam', [describeAttempt(attempt)]) : node))(
+        row({ href: `${exam.examPath}/1`, icon: 'exam', title: 'Exam',
+          description: `${mock.questions} multiple-choice questions · ${mock.minutes} minutes · ${mock.passing}% to pass`, ...examCount }),
+        lastAttempt(exam.key, 'Exam'))
       : sims.length
         ? row({ href: exam.examPath, icon: 'exam', title: 'Exam',
             description: `${sims.length} exam simulator${sims.length === 1 ? '' : 's'} · 2 hours each`, ...examCount })
@@ -378,8 +419,12 @@ function renderSims(exam) {
 function renderCategory(c) {
   const done = solved();
   renderMenu(c.label, `${c.items.length} ${noun(c.items)} · ${progress(c.items)} solved`, [{
-    rows: c.items.map((q, i) => row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
-      title: q.name, description: q.description, solvedMark: done.has(q.id) })),
+    grid: 2,
+    rows: c.items.map((q, i) => {
+      const node = row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
+        title: q.name, description: q.description, solvedMark: done.has(q.id) });
+      return done.has(q.id) ? withResult(node, q.name, itemResult(q)) : node;
+    }),
   }]);
 }
 
@@ -528,6 +573,9 @@ function navigate(e) {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   if (!a.matches('.back, .brand, .row, .crumbs a, .action')) return;
   e.preventDefault();
+  // Leaving a scenario or an exam task deletes its environment.
+  if (a.matches('.back') && current && !current.category.quiz
+    && !confirm('Exit this scenario? Its environment is deleted and your progress in it is lost.')) return;
   if (a.pathname !== location.pathname) history.pushState(null, '', a.pathname);
   route();
 }
@@ -543,7 +591,7 @@ function route() {
   document.getElementById('back').href = question ? (c.sim ? c.exam.examPath : c.quiz ? topicsPath(c) : c.path)
     : category ? c.listPath : mobileTopics?.mobilePath ?? (scenarios || questionsList || sims || mock || mobile)?.path ?? '/menu';
   // On an exam screen (an exam simulator task or a timed exam) the way out is called Exit.
-  document.getElementById('back').textContent = (question && c.sim) || mock ? '← Exit' : '← Back';
+  document.getElementById('back').textContent = (question && !c.quiz) || mock ? '← Exit' : '← Back';
   if (!mock) closeMock();
   if (question && !c.sim) {
     visitTopic({ id: c.path, examKey: c.exam.key, exam: c.exam.label, area: topicArea(c), topic: c.label,
@@ -590,6 +638,7 @@ function route() {
   // Moving between the questions of one simulator stays on the same screen, with the same terminals.
   const sameExam = Boolean(question && c.sim && current?.category === c);
   current = question;
+  openedAt = Date.now();
   request++;
   listeners.forEach((fn) => fn(current, sameExam));
   if (current) {
@@ -741,7 +790,7 @@ async function loadQuiz(q) {
   options.forEach((o, n) => {
     const b = quizButton('', 'quiz-option', () => {
       saveQuizAnswers(c, { ...quizAnswers(c), [q.id]: { text: o.text, correct: o.correct } });
-      if (o.correct) markSolved(q.id);
+      if (o.correct) markSolved(q.id, { minutes: Math.max(1, Math.round((Date.now() - openedAt) / 60000)), score: '1 / 1 correct' });
       noteAnswer(q.id);
       drawSteps();
       reveal(o);

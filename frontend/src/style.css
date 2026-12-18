@@ -800,3 +800,17 @@ body[data-page="auth"] #sessions-button { display: none; }
 .result-dialog h2 { font-size: 14px; font-weight: 600; }
 .result-dialog p { margin-top: 8px; font: 13px var(--mono); color: var(--muted); }
 .result-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+.difficulty { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; font: 500 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); vertical-align: 1px; }
+.difficulty.easy { color: var(--ok); }
+.difficulty.medium { color: var(--warn); }
+.difficulty.hard { color: var(--bad); }
+.levels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.level { padding: 4px 10px; font: 12px var(--mono); }
+.level[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.row[hidden] { display: none; }
+.result .why { display: block; margin-top: 2px; font: 12px var(--mono); color: var(--muted); }
+.result li.rule { color: var(--bad); }
+.result .score { margin: 4px 0 8px; font: 12.5px var(--mono); color: var(--muted); }
+.result .score-bar { height: 4px; margin: 6px 0 10px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+.result .score-bar i { display: block; height: 100%; background: var(--warn); }

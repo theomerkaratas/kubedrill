@@ -27,6 +27,19 @@ def run_check(script):
         os.close(fd)
 
 
+def parse(out):
+    """PASS:/FAIL: lines, each optionally followed by "WHY: <what was found>" and "KIND: constraint"."""
+    checks = []
+    for line in out.splitlines():
+        if line.startswith(("PASS: ", "FAIL: ")):
+            checks.append({"ok": line.startswith("PASS: "), "message": line[6:]})
+        elif checks and line.startswith("WHY: "):
+            checks[-1]["why"] = line[5:][:300]
+        elif checks and line.startswith("KIND: "):
+            checks[-1]["kind"] = line[6:].strip()
+    return checks
+
+
 def run_locked(script):
     proc = subprocess.Popen(
         ["bash", "-c", 'source /lab/lib.sh; source "$1"', "check", script],
@@ -39,8 +52,7 @@ def run_locked(script):
         proc.communicate()
         return {"passed": False, "checks": [], "error": f"check.sh timed out after {TIMEOUT}s"}
 
-    checks = [{"ok": line.startswith("PASS: "), "message": line[6:]}
-              for line in out.splitlines() if line.startswith(("PASS: ", "FAIL: "))]
+    checks = parse(out)
     if not checks:
         return {"passed": False, "checks": [], "error": out[-4000:] or "check.sh reported no checks"}
     return {"passed": proc.returncode == 0 and all(c["ok"] for c in checks), "checks": checks}

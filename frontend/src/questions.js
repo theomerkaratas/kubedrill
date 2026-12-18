@@ -38,7 +38,7 @@ const exams = [
   { key: 'tf004', label: 'TF004', name: 'HashiCorp Certified: Terraform Associate (004)' },
   { key: 'lfcs', label: 'LFCS', name: 'Linux Foundation Certified System Administrator' },
   { key: 'lfca', label: 'LFCA', name: 'Linux Foundation Certified IT Associate' },
-].map((exam) => ({ ...exam, path: `/${exam.key}`, scenariosPath: `/${exam.key}/scenarios`, choice: false, examPath: `/${exam.key}/exam`, mobilePath: `/${exam.key}/mobile`, mobileTopicsPath: `/${exam.key}/mobile/topics`, categories: [], mobile: [], days: [] }));
+].map((exam) => ({ ...exam, path: `/${exam.key}`, scenariosPath: `/${exam.key}/scenarios`, questionsPath: `/${exam.key}/questions`, choice: false, examPath: `/${exam.key}/exam`, mobilePath: `/${exam.key}/mobile`, mobileTopicsPath: `/${exam.key}/mobile/topics`, categories: [], mobile: [], days: [] }));
 
 let questions = [];
 let categories = [];
@@ -137,21 +137,26 @@ function groupByCategory(all) {
   for (const q of all) {
     const exam = exams.find((e) => e.key === q.exam);
     const [, key, number] = q.id.match(/^(.+?)-(\d+)-/);
-    if (!groups.has(`${exam.key}/${key}`)) {
+    // An exam with hands-on scenarios and multiple-choice questions (SC104) keeps both in one
+    // topic folder: they are two groups, the questions listed at /<exam>/questions.
+    const gkey = `${exam.key}/${key}${q.type === 'quiz' ? '/questions' : ''}`;
+    if (!groups.has(gkey)) {
       const prefix = q.title.match(/^([^:]+): /);
       const label = prefix ? prefix[1] : key;
       const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const sim = /^cka-sim-/.test(key);
       const path = sim
         ? `${exam.examPath}/${exam.categories.filter((c) => c.sim).length + 1}`
-        : `${exam.scenariosPath}/${slug}`;
+        : `${q.type === 'quiz' ? exam.questionsPath : exam.scenariosPath}/${slug}`;
       // The URL from before /scenarios, /questions and /exam existed. Old links and saved quiz answers use it.
-      const legacy = `${exam.path}/${slug}`;
-      const group = { label, path, legacy, exam, items: [], sim, quiz: q.type === 'quiz' };
-      groups.set(`${exam.key}/${key}`, group);
+      const quiz = q.type === 'quiz';
+      const legacy = quiz && !exam.choice ? path : `${exam.path}/${slug}`;
+      const group = { label, path, legacy, exam, items: [], sim, quiz,
+        listName: quiz ? 'Questions' : 'Scenarios', listPath: quiz ? exam.questionsPath : exam.scenariosPath };
+      groups.set(gkey, group);
       exam.categories.push(group);
     }
-    const group = groups.get(`${exam.key}/${key}`);
+    const group = groups.get(gkey);
     q.category = group;
     const folder = q.exam === 'cka' ? `cka/${group.sim ? 'exams' : 'scenarios'}` : q.exam;
     q.file = `/questions/${folder}/${key}/${q.id}/question.md`;
@@ -278,8 +283,10 @@ function categoryRow(c, i) {
 
 // The two ways into a certification: its scenarios by topic, or a timed exam.
 function renderExam(exam) {
-  const topics = exam.categories.filter((c) => !c.sim);
+  const topics = exam.categories.filter((c) => !c.sim && c.quiz === exam.choice);
   const items = topics.flatMap((c) => c.items);
+  const asked = exam.choice ? [] : exam.categories.filter((c) => c.quiz);
+  const askedItems = asked.flatMap((c) => c.items);
   const sims = exam.categories.filter((c) => c.sim);
   const mock = mocks[exam.key];
   const done = progress(items);
@@ -295,6 +302,9 @@ function renderExam(exam) {
             description: `${sims.length} exam simulator${sims.length === 1 ? '' : 's'} · 2 hours each` })
         : row({ tile: '▶', title: 'Exam', description: 'No exam simulator yet', meta: 'Coming soon' }),
     ...(exam.mobile.length ? [mobileRow(exam)] : []),
+    ...(asked.length ? [row({ href: exam.questionsPath, tile: '?', title: 'Questions',
+      description: `${askedItems.length} questions in ${asked.length} topics`,
+      meta: `${progress(askedItems)} / ${askedItems.length}`, done: progress(askedItems), total: askedItems.length })] : []),
   ] }]);
 }
 
@@ -330,9 +340,9 @@ function renderMobileTopics(exam) {
   renderMenu(`${exam.label} Quiz topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }]);
 }
 
-function renderScenarios(exam) {
-  renderMenu(`${exam.label} ${listName(exam)}`, exam.name,
-    [{ grid: true, rows: exam.categories.filter((c) => !c.sim).map(categoryRow) }]);
+function renderScenarios(exam, quiz = exam.choice) {
+  renderMenu(`${exam.label} ${quiz ? 'Questions' : 'Scenarios'}`, exam.name,
+    [{ grid: true, rows: exam.categories.filter((c) => !c.sim && c.quiz === quiz).map(categoryRow) }]);
 }
 
 function renderSims(exam) {
@@ -477,13 +487,14 @@ function resolve() {
   const question = questions.find((q) => q.path === path) ?? null;
   const exam = exams.find((e) => e.path === path && e.categories.length) ?? null;
   const mock = exams.find((e) => mocks[e.key] && e.categories.length && `${e.examPath}/1` === path) ?? null;
-  const scenarios = exams.find((e) => e.scenariosPath === path && e.categories.some((c) => !c.sim)) ?? null;
+  const scenarios = exams.find((e) => e.scenariosPath === path && e.categories.some((c) => !c.sim && c.quiz === e.choice)) ?? null;
+  const questionsList = exams.find((e) => !e.choice && e.questionsPath === path && e.categories.some((c) => c.quiz)) ?? null;
   const sims = exams.find((e) => e.examPath === path && e.categories.some((c) => c.sim)) ?? null;
   const mobile = exams.find((e) => e.mobilePath === path && e.mobile.length) ?? null;
   const mobileTopics = exams.find((e) => e.mobileTopicsPath === path && e.mobile.length) ?? null;
-  const canonical = question || category || exam || mock || scenarios || sims || mobile || mobileTopics ? path : '/menu';
+  const canonical = question || category || exam || mock || scenarios || questionsList || sims || mobile || mobileTopics ? path : '/menu';
   if (location.pathname !== canonical || location.hash) history.replaceState(null, '', canonical);
-  return { question, category, exam, mock, scenarios, sims, mobile, mobileTopics };
+  return { question, category, exam, mock, scenarios, questionsList, sims, mobile, mobileTopics };
 }
 
 function navigate(e) {
@@ -497,27 +508,30 @@ function navigate(e) {
 }
 
 function route() {
-  const { question, category, exam, mock, scenarios, sims, mobile, mobileTopics } = resolve();
+  const { question, category, exam, mock, scenarios, questionsList, sims, mobile, mobileTopics } = resolve();
   const c = question ? question.category : category;
 
   // Show the right page first: listeners open terminals, which need a visible size.
-  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam || scenarios || sims || mobile || mobileTopics ? 'exam' : mock ? 'mock' : 'home';
+  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam || scenarios || questionsList || sims || mobile || mobileTopics ? 'exam' : mock ? 'mock' : 'home';
   document.body.dataset.kind = question ? (question.type ?? (c.sim ? 'sim' : 'lab')) : '';
   // One level up, also when the page was opened from a bookmark.
   document.getElementById('back').href = question ? (c.sim ? c.exam.examPath : c.quiz ? topicsPath(c) : c.path)
-    : category ? c.exam.scenariosPath : mobileTopics?.mobilePath ?? (scenarios || sims || mock || mobile)?.path ?? '/menu';
+    : category ? c.listPath : mobileTopics?.mobilePath ?? (scenarios || questionsList || sims || mock || mobile)?.path ?? '/menu';
   if (!mock) closeMock();
 
   if (question && (c.sim || c.quiz)) {
-    setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Quiz' : listName(c.exam), topicsPath(c)], [c.label]);
+    setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Quiz' : c.listName, topicsPath(c)], [c.label]);
   } else if (question) {
-    setCrumbs([c.exam.label, c.exam.path], [listName(c.exam), c.exam.scenariosPath], [c.label, c.path], [question.name]);
+    setCrumbs([c.exam.label, c.exam.path], [c.listName, c.listPath], [c.label, c.path], [question.name]);
   } else if (category) {
-    setCrumbs(['Exams', '/menu'], [c.exam.label, c.exam.path], [listName(c.exam), c.exam.scenariosPath], [c.label]);
+    setCrumbs(['Exams', '/menu'], [c.exam.label, c.exam.path], [c.listName, c.listPath], [c.label]);
     renderCategory(category);
   } else if (scenarios) {
     setCrumbs(['Exams', '/menu'], [scenarios.label, scenarios.path], [listName(scenarios)]);
     renderScenarios(scenarios);
+  } else if (questionsList) {
+    setCrumbs(['Exams', '/menu'], [questionsList.label, questionsList.path], ['Questions']);
+    renderScenarios(questionsList, true);
   } else if (sims) {
     setCrumbs(['Exams', '/menu'], [sims.label, sims.path], ['Exam']);
     renderSims(sims);
@@ -538,7 +552,7 @@ function route() {
     renderHome();
   }
   const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label
-    ?? (mobile && `${mobile.label} Quiz`) ?? (mobileTopics && `${mobileTopics.label} Quiz topics`) ?? (scenarios && `${scenarios.label} ${listName(scenarios)}`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
+    ?? (mobile && `${mobile.label} Quiz`) ?? (mobileTopics && `${mobileTopics.label} Quiz topics`) ?? (scenarios && `${scenarios.label} ${listName(scenarios)}`) ?? (questionsList && `${questionsList.label} Questions`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
   document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;
@@ -613,7 +627,7 @@ export function openQuestion(q) {
 // Multiple choice. A topic is one view: Previous / Next move through its questions,
 // and the chosen answers are kept until "Start over".
 const quizKey = (c) => userKey(`quiz:${c.mobile ? c.exam.mobilePath : c.legacy}`);
-const topicsPath = (c) => (c.day ? c.exam.mobilePath : c.mobile ? c.exam.mobileTopicsPath : c.exam.scenariosPath);
+const topicsPath = (c) => (c.day ? c.exam.mobilePath : c.mobile ? c.exam.mobileTopicsPath : c.listPath);
 function quizAnswers(c) {
   try { return JSON.parse(localStorage.getItem(quizKey(c))) ?? {}; } catch { return {}; }
 }

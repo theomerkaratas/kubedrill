@@ -777,7 +777,7 @@ body[data-page="scenario"][data-timeup] .workspace { visibility: hidden; }
 .result .result-retry { margin-top: 10px; }
 
 #clusters-button { flex: none; }
-#clusters-button[hidden], body[data-page="auth"] #clusters-button { display: none; }
+body[data-page="auth"] #clusters-button { display: none; }
 .clusters { width: min(400px, calc(100vw - 28px)); }
 .clusters h2 { font-size: 13px; font-weight: 600; }
 .clusters ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 60vh; overflow-y: auto; }

@@ -1,7 +1,6 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
-import { isMobileDevice } from './device.js';
 import { weekdays, weekSchedule } from './schedule.js';
 
 // Questions are loaded at runtime from /questions/index.json:
@@ -18,7 +17,7 @@ import { weekdays, weekSchedule } from './schedule.js';
 //          /cka/exam                exam simulators
 //          /cka/exam/1/5            question 5 of simulator 1 (/cka/exam/1 opens the first)
 //          /kcsa/exam/1             a multiple-choice exam
-//          /cka/mobile              questions for phones and tablets, as a weekly schedule
+//          /cka/mobile              quiz questions, as a weekly schedule
 //          /cka/mobile/week-1/monday/3   question 3 of that day
 //          /cka/mobile/topics       the same questions by topic
 //          /cka/mobile/helm/4       one of them, opened from its topic
@@ -153,7 +152,7 @@ function groupByCategory(all) {
   return [...groups.values()];
 }
 
-// Certifications with questions for phones and tablets, in /questions/<exam>/mobile.json.
+// Certifications with quiz questions, in /questions/<exam>/mobile.json. Shown on every device.
 const mobileExams = ['cka', 'ckad'];
 
 function mobileMarkdown(item) {
@@ -163,9 +162,8 @@ function mobileMarkdown(item) {
 }
 
 // They become ordinary multiple-choice topics, kept apart from the certification's
-// scenarios, and are only loaded on a phone or tablet: elsewhere their URLs don't exist.
+// scenarios. Loaded on every device, so the quiz shows on laptops as well as phones.
 async function loadMobile() {
-  if (!isMobileDevice()) return;
   await Promise.all(exams.filter((e) => mobileExams.includes(e.key)).map(async (exam) => {
     let data;
     try {
@@ -293,7 +291,7 @@ function renderExam(exam) {
 function mobileRow(exam) {
   const all = exam.mobile.flatMap((c) => c.items);
   const done = progress(all);
-  return row({ href: exam.mobilePath, tile: '☝', title: 'Mobile',
+  return row({ href: exam.mobilePath, tile: '☝', title: 'Quiz',
     description: `${all.length} quick questions in ${exam.mobile.length} topics, no terminal needed`,
     meta: `${done} / ${all.length}`, done, total: all.length });
 }
@@ -303,7 +301,7 @@ function renderMobile(exam) {
   const week = (exam.days.find((d) => progress(d.items) < d.items.length) ?? exam.days[0]).week;
   const today = weekdays[new Date().getDay() - 1];
   const weeks = [...new Set(exam.days.map((d) => d.week))];
-  renderMenu(`${exam.label} Mobile`, 'One question from every topic, each weekday.', [
+  renderMenu(`${exam.label} Quiz`, 'One question from every topic, each weekday.', [
     ...weeks.map((n) => ({ title: `Week ${n}`, grid: true, rows: exam.days.filter((d) => d.week === n).map((d) => {
       const done = progress(d.items);
       const isToday = n === week && d.day === today;
@@ -319,7 +317,7 @@ function renderMobile(exam) {
 }
 
 function renderMobileTopics(exam) {
-  renderMenu(`${exam.label} Mobile topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }]);
+  renderMenu(`${exam.label} Quiz topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }]);
 }
 
 function renderScenarios(exam) {
@@ -498,7 +496,7 @@ function route() {
   if (!mock) closeMock();
 
   if (question && (c.sim || c.quiz)) {
-    setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Mobile' : 'Scenarios', topicsPath(c)], [c.label]);
+    setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Quiz' : 'Scenarios', topicsPath(c)], [c.label]);
   } else if (question) {
     setCrumbs([c.exam.label, c.exam.path], ['Scenarios', c.exam.scenariosPath], [c.label, c.path], [question.name]);
   } else if (category) {
@@ -511,10 +509,10 @@ function route() {
     setCrumbs(['Exams', '/menu'], [sims.label, sims.path], ['Exam']);
     renderSims(sims);
   } else if (mobile) {
-    setCrumbs(['Exams', '/menu'], [mobile.label, mobile.path], ['Mobile']);
+    setCrumbs(['Exams', '/menu'], [mobile.label, mobile.path], ['Quiz']);
     renderMobile(mobile);
   } else if (mobileTopics) {
-    setCrumbs(['Exams', '/menu'], [mobileTopics.label, mobileTopics.path], ['Mobile', mobileTopics.mobilePath], ['Topics']);
+    setCrumbs(['Exams', '/menu'], [mobileTopics.label, mobileTopics.path], ['Quiz', mobileTopics.mobilePath], ['Topics']);
     renderMobileTopics(mobileTopics);
   } else if (exam) {
     setCrumbs(['Exams', '/menu'], [exam.label]);
@@ -527,7 +525,7 @@ function route() {
     renderHome();
   }
   const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label
-    ?? (mobile && `${mobile.label} Mobile`) ?? (mobileTopics && `${mobileTopics.label} Mobile topics`) ?? (scenarios && `${scenarios.label} Scenarios`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
+    ?? (mobile && `${mobile.label} Quiz`) ?? (mobileTopics && `${mobileTopics.label} Quiz topics`) ?? (scenarios && `${scenarios.label} Scenarios`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
   document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;

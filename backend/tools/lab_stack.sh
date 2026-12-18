@@ -62,6 +62,8 @@ stack_start() {
   build questions backend/questions/Dockerfile
 
   say "Creating the project and giving its Docker the kind node image ($NODE_IMAGE)"
+  # What isn't built here (the database) is pulled; the lab's own images are never pulled.
+  dc config --images | grep -v "/kubedrill-" | xargs -n1 docker pull -q >/dev/null
   dc create --pull never >/dev/null
   if [ -n "$NODE_TAR" ] && [ -s "$NODE_TAR" ]; then
     echo "using $NODE_TAR"

@@ -52,7 +52,21 @@ services:
   # Owns the Kubernetes cluster (kind inside Docker-in-Docker) and serves the web terminal.
   env:
     image: ghcr.io/theomerkaratas/kubedrill-env:${LAB_VERSION:-0.14.0}
-    privileged: true
+    # Not privileged: a privileged container sees the host's devices, and so does everything it
+    # starts, the lab terminal included. What kind and the Docker inside need (Docker Engine 28+):
+    cap_add:
+      - SYS_ADMIN     # mount, namespaces, cgroups: dockerd, runc and kubelet in the nested nodes
+      - NET_ADMIN     # bridges, iptables (firewall.sh, dockerd)
+      - SYS_RESOURCE  # runc sets a negative oom_score_adj on the control plane's pods
+      - SYS_PTRACE    # runc joins the namespaces of the pause process (/proc/PID/ns)
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      - writable-cgroups=true   # /sys/fs/cgroup is read-only without it, and dockerd needs it rw
+      - systempaths=unconfined  # /proc/sys is read-only without it, and dockerd writes to it for every network and container
+    cgroup: private
+    devices:
+      - /dev/null:/dev/kmsg     # kubelet opens /dev/kmsg; this gives it an empty one, not the host's kernel log
     networks: [lab]
     environment:
       LAB_CONTENT: ${LAB_CONTENT:-0.13.0}

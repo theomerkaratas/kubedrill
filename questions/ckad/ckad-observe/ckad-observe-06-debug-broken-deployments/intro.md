@@ -1,0 +1,1 @@
+Start with `kubectl get pods`, then `kubectl describe pod` (events) and `kubectl logs`. The status tells which kind of problem it is: `ImagePullBackOff` is an image that cannot be pulled, `CrashLoopBackOff` is a container that starts and dies.

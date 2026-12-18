@@ -1,0 +1,1 @@
+The **Downward API** hands a container facts about its own Pod: name, namespace, IP, node, labels, and its resource limits. `fieldRef` reads Pod fields, `resourceFieldRef` container resources (with an optional `divisor` for the unit).

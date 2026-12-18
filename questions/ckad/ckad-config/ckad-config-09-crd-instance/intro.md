@@ -1,0 +1,1 @@
+A **CustomResourceDefinition** teaches the API server a new resource type. After that `kubectl get <plural>` and `kubectl apply` work with it like with built-in objects. `kubectl api-resources` lists everything the cluster knows, and `kubectl explain` documents the fields.

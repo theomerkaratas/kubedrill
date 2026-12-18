@@ -1,0 +1,1 @@
+Kubernetes removes old API versions. A manifest that uses one fails with `no matches for kind ... in version ...`. `kubectl api-versions` and `kubectl explain <kind>` show what the cluster serves now, and the field layout may have changed too.

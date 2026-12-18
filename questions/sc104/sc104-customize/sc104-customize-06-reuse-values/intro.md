@@ -1,0 +1,1 @@
+`helm upgrade` starts again from the chart's defaults plus the values you give now. Values set earlier with `--set` are lost, unless you pass them again or use `--reuse-values`, which starts from the values of the last release.

@@ -1,0 +1,1 @@
+An init container with `restartPolicy: Always` is a **native sidecar**: it starts before the main containers, keeps running next to them, and is stopped when they are done. With an ordinary second container a Job would never finish.

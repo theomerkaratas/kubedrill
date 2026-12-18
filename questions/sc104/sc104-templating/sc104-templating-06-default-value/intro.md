@@ -1,0 +1,1 @@
+The `default` function returns its first argument when the value that is piped into it is empty (unset, `""`, `0`, `false`, an empty list or map). Combined with `quote` the result is always a valid YAML string.

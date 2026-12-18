@@ -231,6 +231,120 @@
      ],
      "answer": 2,
      "why": "`--grace-period=0 --force` removes it immediately. Use it deliberately."
+    },
+    {
+     "text": "The task wants a Pod in namespace `qa`, and you get `namespaces \"qa\" not found`. What do you do first?",
+     "options": [
+      "Add `--create-namespace` to `kubectl run`",
+      "Create the namespace with `kubectl create namespace qa`, then create the Pod",
+      "Put `namespace: qa` in the Pod's labels",
+      "Restart the API server"
+     ],
+     "answer": 1,
+     "why": "Kubernetes never creates a namespace implicitly. `--create-namespace` is a Helm flag, not a kubectl one."
+    },
+    {
+     "text": "The task says the Pod must live in namespace `qa`, but you created it in `default`. What is the fastest repair?",
+     "options": [
+      "Delete it and create it again in `qa`, because a Pod's namespace can't be changed",
+      "`kubectl edit` the Pod and change `metadata.namespace`",
+      "`kubectl label pod web namespace=qa`",
+      "`kubectl move pod web qa`"
+     ],
+     "answer": 0,
+     "why": "The namespace is part of an object's identity, so you have to recreate it."
+    },
+    {
+     "text": "You need the YAML of a Pod as a template for a new one. Which approach is the most practical?",
+     "options": [
+      "`kubectl describe pod web > pod.yaml`",
+      "`kubectl explain pod > pod.yaml`",
+      "`kubectl export pod web`",
+      "`kubectl run web --image=nginx --dry-run=client -o yaml`, then edit the output"
+     ],
+     "answer": 3,
+     "why": "Dry-run output is clean YAML without cluster-added fields. `kubectl export` was removed and `describe` isn't YAML."
+    },
+    {
+     "text": "You must save a Deployment manifest to `/opt/deploy.yaml` and also create the Deployment. What is the most reliable way?",
+     "options": [
+      "Create the Deployment, then retype its YAML into the file from memory",
+      "Save the output of `kubectl describe deployment` into the file",
+      "Generate the file with `--dry-run=client -o yaml > /opt/deploy.yaml`, then `kubectl apply -f /opt/deploy.yaml`",
+      "Use `kubectl cp` to copy the Deployment out of the API server"
+     ],
+     "answer": 2,
+     "why": "Applying the file you saved means what is saved is exactly what runs."
+    },
+    {
+     "text": "The task says *write the output to `/opt/out.txt`*, and your command only prints to the terminal. What is missing?",
+     "options": [
+      "The `--save` flag of kubectl",
+      "Running the command as root",
+      "A shell redirect such as `> /opt/out.txt`",
+      "A `kubectl apply` of the file"
+     ],
+     "answer": 2,
+     "why": "kubectl has no output-file flag. Redirect the output with the shell."
+    },
+    {
+     "text": "The task asks for a *Deployment*, and you created a bare Pod that does the same thing. Why is that a problem?",
+     "options": [
+      "A Pod can't use images from a registry",
+      "The check looks for an object of the requested kind, and a bare Pod isn't recreated if it dies",
+      "Pods can't be exposed by Services",
+      "Nothing, both are the same"
+     ],
+     "answer": 1,
+     "why": "Read the object kind in the task: checks are written against it."
+    },
+    {
+     "text": "Sort all Pods by creation time, oldest first.",
+     "code": "kubectl get pods --____=.metadata.creationTimestamp",
+     "options": [
+      "sort-by",
+      "order-by",
+      "sort",
+      "sorted-by"
+     ],
+     "answer": 0,
+     "why": "`--sort-by` takes a JSONPath expression and sorts ascending, so the oldest Pod comes first."
+    },
+    {
+     "text": "Create a Pod whose container runs `sleep 3600` as its command.",
+     "code": "kubectl run web --image=busybox --command ____ sleep 3600",
+     "options": [
+      ";",
+      "-c",
+      "=",
+      "--"
+     ],
+     "answer": 3,
+     "why": "After `--command`, everything behind `--` becomes the container's command instead of its arguments."
+    },
+    {
+     "text": "Print the name of the first node with JSONPath.",
+     "code": "kubectl get nodes -o jsonpath='{.items[____].metadata.name}'",
+     "options": [
+      "1",
+      "first",
+      "$",
+      "0"
+     ],
+     "answer": 3,
+     "why": "JSONPath arrays are zero-based, so `0` is the first item."
+    },
+    {
+     "text": "Show only the events that belong to Pod `web`.",
+     "code": "kubectl get events --field-selector ____=web",
+     "options": [
+      "metadata.name",
+      "object.name",
+      "involvedObject.name",
+      "pod"
+     ],
+     "answer": 2,
+     "why": "An event points to the object it is about with `involvedObject`; `metadata.name` is the name of the event itself."
     }
    ]
   },
@@ -465,6 +579,120 @@
      ],
      "answer": 0,
      "why": "`-l` listening, `-n` numeric, `-t` TCP, `-p` with the owning process."
+    },
+    {
+     "text": "After a typo in `/etc/kubernetes/manifests/kube-controller-manager.yaml`, the component never starts and `crictl ps -a` shows nothing for it. Where is the parse error?",
+     "options": [
+      "In `kubectl logs` of the controller manager",
+      "In the kubelet's logs, with `journalctl -u kubelet`",
+      "In `kubectl get events`",
+      "In `/var/log/pods` of the controller manager"
+     ],
+     "answer": 1,
+     "why": "The kubelet reads the manifest. If it can't parse it, there is no container or Pod to read logs from."
+    },
+    {
+     "text": "A new worker fails `kubeadm join` with `dial tcp 10.0.0.5:6443: i/o timeout`. What do you check first?",
+     "options": [
+      "Whether the worker can reach the control plane's port 6443 (firewall, routing, address)",
+      "The worker's kubelet certificate",
+      "The CNI plugin",
+      "The CoreDNS ConfigMap"
+     ],
+     "answer": 0,
+     "why": "A timeout towards the API server is a network problem, long before certificates or CNI matter."
+    },
+    {
+     "text": "The API server container exits at once and `crictl logs` says `unknown flag: --enable-admission-plugin`. What happened?",
+     "options": [
+      "The API server binary is corrupt",
+      "etcd is down",
+      "The certificates expired",
+      "A flag in the manifest is misspelled. The real name is `--enable-admission-plugins`"
+     ],
+     "answer": 3,
+     "why": "Go programs exit straight away on an unknown flag. Fix the manifest and the kubelet restarts the container."
+    },
+    {
+     "text": "A node stays `NotReady` and the kubelet logs `cni plugin not initialized`. What is missing?",
+     "options": [
+      "A new kubelet certificate",
+      "More memory on the node",
+      "A working CNI plugin and its configuration on that node, usually delivered by the CNI DaemonSet Pod",
+      "A restart of kube-proxy"
+     ],
+     "answer": 2,
+     "why": "A node reports NotReady until a CNI configuration appears in `/etc/cni/net.d`."
+    },
+    {
+     "text": "After restoring a VM snapshot the clock is two days behind, and components fail with `certificate has expired or is not yet valid`. What do you do?",
+     "options": [
+      "Run `kubeadm certs renew all` right away",
+      "Delete the PKI directory",
+      "Fix the system time (NTP), then restart the affected components",
+      "Reinstall the kubelet"
+     ],
+     "answer": 2,
+     "why": "Certificate validity is time based. With a wrong clock, correct certificates look invalid."
+    },
+    {
+     "text": "`kubectl` hangs and etcd logs `no space left on device`. What is the first thing to do?",
+     "options": [
+      "Delete Pods one by one",
+      "Free disk space on the etcd volume (old logs, unused images), then check for an alarm",
+      "Restart the API server",
+      "Increase replica counts"
+     ],
+     "answer": 1,
+     "why": "etcd can't write without disk space, and everything else waits for etcd."
+    },
+    {
+     "text": "List the running containers of the control plane with the container runtime.",
+     "code": "sudo crictl ____",
+     "options": [
+      "ps",
+      "list",
+      "containers",
+      "show"
+     ],
+     "answer": 0,
+     "why": "`crictl ps` mirrors `docker ps`. Add `-a` to include stopped containers."
+    },
+    {
+     "text": "Check whether the kubelet service is running.",
+     "code": "systemctl ____ kubelet",
+     "options": [
+      "state",
+      "check",
+      "info",
+      "status"
+     ],
+     "answer": 3,
+     "why": "`systemctl status` shows the state and the last log lines of a unit."
+    },
+    {
+     "text": "Make systemd read a changed unit or drop-in file.",
+     "code": "sudo systemctl ____",
+     "options": [
+      "reload-units",
+      "refresh",
+      "restart-all",
+      "daemon-reload"
+     ],
+     "answer": 3,
+     "why": "systemd keeps unit files in memory. `daemon-reload` makes it read them again."
+    },
+    {
+     "text": "Show every readiness check of the API server, one per line.",
+     "code": "kubectl get --raw='/____?verbose'",
+     "options": [
+      "ready",
+      "status",
+      "readyz",
+      "probe"
+     ],
+     "answer": 2,
+     "why": "`/readyz?verbose` lists each check and whether it passes. `/livez` and `/healthz` also exist."
     }
    ]
   },
@@ -699,6 +927,120 @@
      ],
      "answer": 1,
      "why": "The `warn` mode returns a warning to the client and still admits the Pod."
+    },
+    {
+     "text": "Which kind of admission webhook is allowed to change the object that is being created?",
+     "options": [
+      "A validating webhook",
+      "A mutating webhook",
+      "An audit webhook",
+      "An authorization webhook"
+     ],
+     "answer": 1,
+     "why": "Mutating webhooks run first and may patch the object. Validating ones may only accept or reject it."
+    },
+    {
+     "text": "A Pod creation fails with `admission webhook \"x\" denied the request`. Where is that webhook defined?",
+     "options": [
+      "In a `ValidatingWebhookConfiguration` or `MutatingWebhookConfiguration`, which you can list with kubectl",
+      "In `/etc/kubernetes/admission.yaml`, only",
+      "In a PodSecurityPolicy",
+      "In the kube-proxy ConfigMap"
+     ],
+     "answer": 0,
+     "why": "Webhooks are API objects of those two kinds. Look for the name from the error."
+    },
+    {
+     "text": "A broken webhook blocks every Pod creation, including its own Pods. What is a safe emergency measure?",
+     "options": [
+      "Restart kube-proxy",
+      "Drain all nodes",
+      "Disable RBAC",
+      "Delete or edit the webhook configuration, for example set `failurePolicy: Ignore`"
+     ],
+     "answer": 3,
+     "why": "Removing the blocking rule lets the webhook's own Pods start again."
+    },
+    {
+     "text": "How do you keep a webhook from intercepting requests in `kube-system`?",
+     "options": [
+      "Set `failurePolicy: Fail`",
+      "Add a taint to `kube-system`",
+      "Use a `namespaceSelector` that excludes that namespace's label",
+      "Create a LimitRange there"
+     ],
+     "answer": 2,
+     "why": "A namespaceSelector limits which namespaces a webhook sees, so critical namespaces can be left out."
+    },
+    {
+     "text": "Which admission plugin assigns the default StorageClass to a PVC that names none?",
+     "options": [
+      "LimitRanger",
+      "ServiceAccount",
+      "DefaultStorageClass",
+      "NodeRestriction"
+     ],
+     "answer": 2,
+     "why": "It adds the class that is annotated as default at creation time."
+    },
+    {
+     "text": "Which admission plugin rejects new objects in a namespace that is being deleted?",
+     "options": [
+      "LimitRanger",
+      "NamespaceLifecycle",
+      "ResourceQuota",
+      "DefaultTolerationSeconds"
+     ],
+     "answer": 1,
+     "why": "`NamespaceLifecycle` also stops the deletion of system namespaces."
+    },
+    {
+     "text": "Create a quota that caps the total memory limits of namespace `dev` at 4 GiB.",
+     "code": "kubectl create quota q --hard=____=4Gi -n dev",
+     "options": [
+      "limits.memory",
+      "memory.limit",
+      "max.memory",
+      "limits-mem"
+     ],
+     "answer": 0,
+     "why": "Quota resource names are `requests.memory`, `limits.memory`, `requests.cpu` and `limits.cpu`."
+    },
+    {
+     "text": "Make a namespace reject Pods that violate the `baseline` profile.",
+     "code": "kubectl label ns dev pod-security.kubernetes.io/____=baseline",
+     "options": [
+      "require",
+      "block",
+      "deny",
+      "enforce"
+     ],
+     "answer": 3,
+     "why": "The Pod Security labels are `enforce`, `audit` and `warn`."
+    },
+    {
+     "text": "Find which admission plugins the API server enables.",
+     "code": "grep ____ /etc/kubernetes/manifests/kube-apiserver.yaml",
+     "options": [
+      "admission-list",
+      "plugins",
+      "admission-control-list",
+      "enable-admission-plugins"
+     ],
+     "answer": 3,
+     "why": "The flag `--enable-admission-plugins` adds plugins to the default set."
+    },
+    {
+     "text": "Ask the API server to run admission checks on a manifest without saving it.",
+     "code": "kubectl apply -f pod.yaml --dry-run=____",
+     "options": [
+      "cluster",
+      "admission",
+      "server",
+      "remote"
+     ],
+     "answer": 2,
+     "why": "`--dry-run=server` sends the request through validation and admission, and then discards it."
     }
    ]
   },
@@ -933,6 +1275,120 @@
      ],
      "answer": 0,
      "why": "`kubectl api-versions` prints them as `group/version`."
+    },
+    {
+     "text": "Which `apiVersion` does a Deployment use in current clusters?",
+     "options": [
+      "`v1`",
+      "`apps/v1`",
+      "`extensions/v1beta1`",
+      "`apps/v1beta2`"
+     ],
+     "answer": 1,
+     "why": "Deployments live in the `apps` group at version `v1`. The beta versions were removed."
+    },
+    {
+     "text": "Why does `kubectl get hpa` work, although the resource is `horizontalpodautoscalers`?",
+     "options": [
+      "Resources have short names, shown in the SHORTNAMES column of `kubectl api-resources`",
+      "`hpa` is an alias in your shell",
+      "kubectl guesses from the first letters",
+      "Aliases come from `~/.kube/aliases`"
+     ],
+     "answer": 0,
+     "why": "Short names are defined by the API server for each resource."
+    },
+    {
+     "text": "In which order does the API server handle a request?",
+     "options": [
+      "Authorization, authentication, admission",
+      "Admission, authentication, authorization",
+      "Authentication, admission, authorization",
+      "Authentication, authorization, admission"
+     ],
+     "answer": 3,
+     "why": "First it learns who you are, then whether you may do it, and only then do admission controllers look at the object."
+    },
+    {
+     "text": "`kubectl apply` warns that the `last-applied-configuration` annotation is missing. What does that mean?",
+     "options": [
+      "The object is corrupt",
+      "Your kubeconfig lacks permission",
+      "The object was created with `create`, not `apply`. Apply adds the annotation and carries on",
+      "The API server is too old"
+     ],
+     "answer": 2,
+     "why": "The annotation is how client-side apply remembers what you applied last time."
+    },
+    {
+     "text": "What does `kubectl apply --server-side` change?",
+     "options": [
+      "kubectl runs in the control plane",
+      "It skips admission",
+      "The API server tracks which manager owns each field and reports conflicts",
+      "It only works for CRDs"
+     ],
+     "answer": 2,
+     "why": "Server-side apply moves the merge logic into the API server and records field ownership."
+    },
+    {
+     "text": "Which output flag prints resources as `pod/web`?",
+     "options": [
+      "`-o short`",
+      "`-o name`",
+      "`-o list`",
+      "`-o id`"
+     ],
+     "answer": 1,
+     "why": "`-o name` is handy in scripts, for example when passing results to another kubectl command."
+    },
+    {
+     "text": "Show all fields below a Pod's containers, recursively.",
+     "code": "kubectl explain pod.spec.containers ____",
+     "options": [
+      "--recursive",
+      "--all",
+      "--deep",
+      "--tree"
+     ],
+     "answer": 0,
+     "why": "`--recursive` prints the whole field tree without descriptions."
+    },
+    {
+     "text": "List resource types together with the verbs they support.",
+     "code": "kubectl api-resources -o ____",
+     "options": [
+      "verbs",
+      "full",
+      "long",
+      "wide"
+     ],
+     "answer": 3,
+     "why": "The wide output adds columns such as VERBS and CATEGORIES."
+    },
+    {
+     "text": "Delete a Deployment but keep its ReplicaSets and Pods.",
+     "code": "kubectl delete deploy web --cascade=____",
+     "options": [
+      "keep",
+      "detach",
+      "soft",
+      "orphan"
+     ],
+     "answer": 3,
+     "why": "With `orphan`, the dependents lose their owner but aren't deleted."
+    },
+    {
+     "text": "Replace the replica count with a JSON patch.",
+     "code": "kubectl patch deploy web --type=____ -p '[{\"op\":\"replace\",\"path\":\"/spec/replicas\",\"value\":3}]'",
+     "options": [
+      "jsonpatch",
+      "replace",
+      "json",
+      "rfc6902"
+     ],
+     "answer": 2,
+     "why": "The patch types are `json`, `merge` and `strategic`. A list of operations means `json`."
     }
    ]
   },
@@ -1167,6 +1623,120 @@
      ],
      "answer": 1,
      "why": "`selectPolicy: Disabled` disables scaling in that direction."
+    },
+    {
+     "text": "Which component must be installed for `kubectl top` and CPU-based HPAs to work?",
+     "options": [
+      "kube-state-metrics",
+      "metrics-server",
+      "node-exporter",
+      "Prometheus Adapter"
+     ],
+     "answer": 1,
+     "why": "metrics-server serves the resource metrics API from kubelet data."
+    },
+    {
+     "text": "You set `replicas: 3` in a Deployment manifest, and every `kubectl apply` resets what the HPA had scaled. What is the usual fix?",
+     "options": [
+      "Remove `replicas` from the manifest, so the HPA owns the count",
+      "Set `replicas: 0`",
+      "Annotate the HPA with `no-reset`",
+      "Use `kubectl replace` instead"
+     ],
+     "answer": 0,
+     "why": "If the manifest says 3, apply puts it back to 3. Leaving the field out hands control to the HPA."
+    },
+    {
+     "text": "Which workload can't be scaled by a HorizontalPodAutoscaler?",
+     "options": [
+      "A Deployment",
+      "A StatefulSet",
+      "A custom resource with a scale subresource",
+      "A DaemonSet"
+     ],
+     "answer": 3,
+     "why": "DaemonSets have no replica count, since they run one Pod per node."
+    },
+    {
+     "text": "What is the HPA's CPU utilisation compared with?",
+     "options": [
+      "The CPU limit of each Pod",
+      "The CPU capacity of the node",
+      "The Pods' CPU usage divided by their CPU requests",
+      "The 5-minute load average"
+     ],
+     "answer": 2,
+     "why": "That's why Pods without a CPU request give `<unknown>`."
+    },
+    {
+     "text": "How often does the HPA controller evaluate its metrics by default?",
+     "options": [
+      "Every second",
+      "Once a minute",
+      "About every 15 seconds",
+      "Every 5 minutes"
+     ],
+     "answer": 2,
+     "why": "`--horizontal-pod-autoscaler-sync-period` defaults to 15 seconds."
+    },
+    {
+     "text": "Why does a PodDisruptionBudget matter when the Cluster Autoscaler scales nodes down?",
+     "options": [
+      "It makes the HPA scale faster",
+      "The autoscaler won't remove a node if evicting its Pods would break a budget",
+      "It stops the HPA from scaling up",
+      "It is only used for StatefulSets"
+     ],
+     "answer": 1,
+     "why": "Draining a node for scale-down follows the same eviction rules as `kubectl drain`."
+    },
+    {
+     "text": "Show the HPAs of a namespace.",
+     "code": "kubectl get ____ -n shop",
+     "options": [
+      "hpa",
+      "scaler",
+      "autoscale",
+      "pa"
+     ],
+     "answer": 0,
+     "why": "`hpa` is the short name of `horizontalpodautoscalers`."
+    },
+    {
+     "text": "Create an HPA that targets 70% CPU.",
+     "code": "kubectl autoscale deployment web --min=2 --max=8 --cpu-____=70",
+     "options": [
+      "target",
+      "load",
+      "usage",
+      "percent"
+     ],
+     "answer": 3,
+     "why": "`--cpu-percent` sets the target average CPU utilisation."
+    },
+    {
+     "text": "Complete the metric target of an HPA that scales on CPU utilisation.",
+     "code": "metrics:\n- type: Resource\n  resource:\n    name: cpu\n    target:\n      type: ____\n      averageUtilization: 70",
+     "options": [
+      "Average",
+      "Percent",
+      "Value",
+      "Utilization"
+     ],
+     "answer": 3,
+     "why": "`Utilization` goes with `averageUtilization`. `Value` and `AverageValue` are for absolute quantities."
+    },
+    {
+     "text": "Check that the metrics pipeline works for nodes.",
+     "code": "kubectl top ____",
+     "options": [
+      "cluster",
+      "metrics",
+      "nodes",
+      "usage"
+     ],
+     "answer": 2,
+     "why": "If this prints CPU and memory per node, metrics-server is working."
     }
    ]
   },
@@ -1401,6 +1971,120 @@
      ],
      "answer": 2,
      "why": "kubeadm's PKI directory is `/etc/kubernetes/pki`."
+    },
+    {
+     "text": "Which certificate lets kubectl authenticate you as the cluster admin on a kubeadm cluster?",
+     "options": [
+      "The API server's serving certificate",
+      "The client certificate in `admin.conf` (your kubeconfig)",
+      "The CA private key",
+      "The etcd peer certificate"
+     ],
+     "answer": 1,
+     "why": "The kubeconfig carries a client certificate with `O=kubeadm:cluster-admins` in the subject."
+    },
+    {
+     "text": "How long are the certificates that kubeadm creates valid by default, except the CA?",
+     "options": [
+      "One year",
+      "Ten years",
+      "Thirty days",
+      "Until revoked"
+     ],
+     "answer": 0,
+     "why": "That's why kubeadm renews them during upgrades and why `kubeadm certs check-expiration` exists."
+    },
+    {
+     "text": "How long is the kubeadm cluster CA valid by default?",
+     "options": [
+      "One year",
+      "90 days",
+      "It never expires",
+      "Ten years"
+     ],
+     "answer": 3,
+     "why": "The CA is long lived, while leaf certificates are renewed yearly."
+    },
+    {
+     "text": "Who signs a CSR of signer `kubernetes.io/kube-apiserver-client` after it is approved?",
+     "options": [
+      "The kubelet",
+      "etcd",
+      "The controller manager, with the cluster CA",
+      "kube-proxy"
+     ],
+     "answer": 2,
+     "why": "The controller manager is started with the cluster signing certificate and key."
+    },
+    {
+     "text": "A CertificateSigningRequest is `Pending`. Which command approves it?",
+     "options": [
+      "`kubectl apply csr ana`",
+      "`kubectl csr accept ana`",
+      "`kubectl certificate approve ana`",
+      "`kubectl certificate sign ana`"
+     ],
+     "answer": 2,
+     "why": "Approval is a separate step. After it, the signer fills in the certificate."
+    },
+    {
+     "text": "Which file inside every Pod holds the cluster CA that verifies the API server?",
+     "options": [
+      "`/etc/ssl/ca.pem`",
+      "`/var/run/secrets/kubernetes.io/serviceaccount/ca.crt`",
+      "`/etc/kubernetes/ca.key`",
+      "`/run/ca.crt`"
+     ],
+     "answer": 1,
+     "why": "It sits next to the token and the namespace file of the service account volume."
+    },
+    {
+     "text": "Create a private key for user Ana.",
+     "code": "openssl genrsa -out ana.key ____",
+     "options": [
+      "2048",
+      "ana",
+      "rsa",
+      "pem"
+     ],
+     "answer": 0,
+     "why": "The last argument is the key size in bits."
+    },
+    {
+     "text": "Approve the request named `ana`.",
+     "code": "kubectl ____ approve ana",
+     "options": [
+      "csr",
+      "approve",
+      "sign",
+      "certificate"
+     ],
+     "answer": 3,
+     "why": "The command group is `kubectl certificate`."
+    },
+    {
+     "text": "Write the issued certificate out of the CSR object.",
+     "code": "kubectl get csr ana -o jsonpath='{.status.____}' | base64 -d > ana.crt",
+     "options": [
+      "cert",
+      "signed",
+      "issued",
+      "certificate"
+     ],
+     "answer": 3,
+     "why": "The signed certificate is in `status.certificate`, base64 encoded."
+    },
+    {
+     "text": "Print the validity dates of a certificate file.",
+     "code": "openssl x509 -in ana.crt -noout ____",
+     "options": [
+      "-expiry",
+      "-time",
+      "-dates",
+      "-valid"
+     ],
+     "answer": 2,
+     "why": "`-dates` prints `notBefore` and `notAfter`."
     }
    ]
   },
@@ -1635,6 +2319,120 @@
      ],
      "answer": 0,
      "why": "`--from-env-file` turns each `KEY=value` line into a key."
+    },
+    {
+     "text": "How is data in a Secret's `data` field encoded?",
+     "options": [
+      "AES-256",
+      "Base64",
+      "gzip",
+      "Hexadecimal"
+     ],
+     "answer": 1,
+     "why": "Base64 is an encoding, not encryption. Anyone who can read the Secret can decode it."
+    },
+    {
+     "text": "What is the size limit of a ConfigMap?",
+     "options": [
+      "1 MiB",
+      "64 KiB",
+      "1 GiB",
+      "There is none"
+     ],
+     "answer": 0,
+     "why": "Both ConfigMaps and Secrets are limited to 1 MiB because they live in etcd."
+    },
+    {
+     "text": "Which Secret type holds a TLS certificate and key?",
+     "options": [
+      "`Opaque`",
+      "`kubernetes.io/basic-auth`",
+      "`kubernetes.io/service-account-token`",
+      "`kubernetes.io/tls`"
+     ],
+     "answer": 3,
+     "why": "The `tls` type requires the keys `tls.crt` and `tls.key`."
+    },
+    {
+     "text": "Which Secret type holds credentials for a container registry?",
+     "options": [
+      "`kubernetes.io/tls`",
+      "`Opaque`",
+      "`kubernetes.io/dockerconfigjson`",
+      "`kubernetes.io/ssh-auth`"
+     ],
+     "answer": 2,
+     "why": "A Pod references it with `imagePullSecrets`."
+    },
+    {
+     "text": "What do the `items` of a ConfigMap volume do?",
+     "options": [
+      "Set the file permissions",
+      "Limit which namespaces may mount it",
+      "Select which keys become files, and let you rename them with `path`",
+      "Encode the values"
+     ],
+     "answer": 2,
+     "why": "Without `items`, every key becomes a file named after the key."
+    },
+    {
+     "text": "A Deployment's Pods use a ConfigMap through env vars, and you changed it. How do you make them pick it up?",
+     "options": [
+      "Wait one minute",
+      "Restart the Pods, for example with `kubectl rollout restart`",
+      "Delete the ConfigMap",
+      "Run `kubectl refresh`"
+     ],
+     "answer": 1,
+     "why": "Environment variables are read when the container starts."
+    },
+    {
+     "text": "Mount a ConfigMap as a volume.",
+     "code": "volumes:\n- name: cfg\n  ____:\n    name: app-config",
+     "options": [
+      "configMap",
+      "config",
+      "configMapRef",
+      "cm"
+     ],
+     "answer": 0,
+     "why": "In `volumes` the source is called `configMap`. `configMapRef` belongs to `envFrom`."
+    },
+    {
+     "text": "Import all keys of a ConfigMap as environment variables.",
+     "code": "envFrom:\n- ____:\n    name: app-env",
+     "options": [
+      "configMap",
+      "configMapKeyRef",
+      "cmRef",
+      "configMapRef"
+     ],
+     "answer": 3,
+     "why": "`configMapKeyRef` picks a single key, while `configMapRef` under `envFrom` takes all of them."
+    },
+    {
+     "text": "Create credentials for a private registry.",
+     "code": "kubectl create secret ____ regcred --docker-server=r.io --docker-username=u --docker-password=p",
+     "options": [
+      "registry",
+      "docker",
+      "image-pull",
+      "docker-registry"
+     ],
+     "answer": 3,
+     "why": "The result has the type `kubernetes.io/dockerconfigjson`."
+    },
+    {
+     "text": "Create a Secret from a certificate and a key.",
+     "code": "kubectl create secret ____ site --cert=tls.crt --key=tls.key",
+     "options": [
+      "certificate",
+      "ssl",
+      "tls",
+      "x509"
+     ],
+     "answer": 2,
+     "why": "`kubectl create secret tls` builds a `kubernetes.io/tls` Secret."
     }
    ]
   },
@@ -1869,6 +2667,120 @@
      ],
      "answer": 0,
      "why": "`--api-group` filters the list to one group."
+    },
+    {
+     "text": "What is the difference between a CRD and a custom resource?",
+     "options": [
+      "They are the same thing",
+      "The CRD defines the new type. A custom resource is an object of that type",
+      "The CRD is an object of the custom resource's type",
+      "A custom resource defines the schema, the CRD stores the data"
+     ],
+     "answer": 1,
+     "why": "`CustomResourceDefinition` is the type definition, like a table schema. Custom resources are the rows."
+    },
+    {
+     "text": "A CRD version has `served: false`. What does that mean?",
+     "options": [
+      "The API server no longer serves that version over REST, but it can still exist in the CRD",
+      "Objects of that version are deleted",
+      "The version is hidden from `kubectl explain` only",
+      "The version is the storage version"
+     ],
+     "answer": 0,
+     "why": "Unserved versions let you retire an old API version step by step."
+    },
+    {
+     "text": "Which `apiVersion` do CRD manifests themselves use?",
+     "options": [
+      "`apps/v1`",
+      "`extensions/v1beta1`",
+      "`custom.k8s.io/v1`",
+      "`apiextensions.k8s.io/v1`"
+     ],
+     "answer": 3,
+     "why": "CRDs belong to the `apiextensions.k8s.io` group."
+    },
+    {
+     "text": "A custom resource contains a field that isn't in the CRD's structural schema. What happens by default?",
+     "options": [
+      "The request is rejected with a 500 error",
+      "The field is stored but hidden",
+      "The unknown field is pruned and dropped when the object is saved",
+      "The CRD is updated to include it"
+     ],
+     "answer": 2,
+     "why": "Pruning of unknown fields is on for `apiextensions.k8s.io/v1` CRDs."
+    },
+    {
+     "text": "You delete a namespace that contains objects of a namespaced custom resource. What happens to them?",
+     "options": [
+      "They move to `default`",
+      "They stay until the CRD is deleted",
+      "They are deleted with the namespace",
+      "They become cluster-scoped"
+     ],
+     "answer": 2,
+     "why": "Namespaced objects of any kind, custom or built-in, go away with their namespace."
+    },
+    {
+     "text": "What does enabling the `status` subresource on a CRD change?",
+     "options": [
+      "The object becomes cluster-scoped",
+      "Status is updated through its own endpoint, and normal updates ignore changes to `status`",
+      "Status is stored in a separate etcd",
+      "`kubectl get` hides the status"
+     ],
+     "answer": 1,
+     "why": "This separates what users declare in `spec` from what controllers report in `status`."
+    },
+    {
+     "text": "Read the short names of a CRD.",
+     "code": "kubectl get crd backups.ops.example.com -o jsonpath='{.spec.names.____}'",
+     "options": [
+      "shortNames",
+      "aliases",
+      "short",
+      "abbreviations"
+     ],
+     "answer": 0,
+     "why": "`spec.names.shortNames` lists aliases such as `bk` that kubectl accepts."
+    },
+    {
+     "text": "List objects of the custom kind `backups` in all namespaces.",
+     "code": "kubectl get backups ____",
+     "options": [
+      "--all",
+      "-all",
+      "--every",
+      "-A"
+     ],
+     "answer": 3,
+     "why": "`-A` is the short form of `--all-namespaces`."
+    },
+    {
+     "text": "Complete the header of a CRD manifest.",
+     "code": "apiVersion: ____\nkind: CustomResourceDefinition",
+     "options": [
+      "apps/v1",
+      "extensions/v1",
+      "crd.k8s.io/v1",
+      "apiextensions.k8s.io/v1"
+     ],
+     "answer": 3,
+     "why": "The CRD type itself is served by the apiextensions API group."
+    },
+    {
+     "text": "Delete every `backups` object in namespace `ops`.",
+     "code": "kubectl delete backups ____ -n ops",
+     "options": [
+      "-A",
+      "'*'",
+      "--all",
+      "all"
+     ],
+     "answer": 2,
+     "why": "`--all` selects every object of the kind in that namespace."
     }
    ]
   },
@@ -2103,6 +3015,120 @@
      ],
      "answer": 0,
      "why": "etcd's data directory is set with `--data-dir`, by default `/var/lib/etcd`."
+    },
+    {
+     "text": "Which port does etcd listen on for client requests by default?",
+     "options": [
+      "2380",
+      "2379",
+      "6443",
+      "10250"
+     ],
+     "answer": 1,
+     "why": "The API server talks to etcd on 2379."
+    },
+    {
+     "text": "Which port do etcd members use to talk to each other by default?",
+     "options": [
+      "2380",
+      "2379",
+      "6443",
+      "10257"
+     ],
+     "answer": 0,
+     "why": "2380 is the peer port used for replication and leader election."
+    },
+    {
+     "text": "Why must `etcdctl` on a kubeadm cluster be given `--cacert`, `--cert` and `--key`?",
+     "options": [
+      "It speeds up snapshots",
+      "They select the leader",
+      "They encrypt the data directory",
+      "etcd requires client certificate authentication"
+     ],
+     "answer": 3,
+     "why": "The API server is normally the only client with a certificate that etcd trusts, so you must borrow one for etcdctl."
+    },
+    {
+     "text": "Which component talks to etcd directly?",
+     "options": [
+      "kubelet",
+      "kube-scheduler",
+      "kube-apiserver",
+      "kube-controller-manager"
+     ],
+     "answer": 2,
+     "why": "Everything else goes through the API server."
+    },
+    {
+     "text": "What does an etcd snapshot contain?",
+     "options": [
+      "The data of every PersistentVolume",
+      "The filesystems of all containers",
+      "All objects stored in etcd, but not the contents of Pod volumes or persistent disks",
+      "The operating system settings of each node"
+     ],
+     "answer": 2,
+     "why": "It is a backup of cluster state, not of application data."
+    },
+    {
+     "text": "A 3-member etcd cluster loses one member. What happens?",
+     "options": [
+      "It becomes read-only",
+      "It keeps working, because two of three members still form a quorum",
+      "It stops until the member returns",
+      "It elects a new cluster ID"
+     ],
+     "answer": 1,
+     "why": "Quorum is a majority: 2 of 3."
+    },
+    {
+     "text": "Show the status of the etcd endpoint as a table.",
+     "code": "etcdctl endpoint ____ --write-out=table",
+     "options": [
+      "status",
+      "info",
+      "stats",
+      "show"
+     ],
+     "answer": 0,
+     "why": "It prints version, database size, leader and raft term."
+    },
+    {
+     "text": "List the members of the cluster.",
+     "code": "etcdctl ____ list",
+     "options": [
+      "node",
+      "peer",
+      "cluster",
+      "member"
+     ],
+     "answer": 3,
+     "why": "`etcdctl member list` shows IDs, names and peer URLs."
+    },
+    {
+     "text": "List only the keys under the Pod prefix.",
+     "code": "etcdctl get /registry/pods --____ --keys-only",
+     "options": [
+      "recursive",
+      "all",
+      "tree",
+      "prefix"
+     ],
+     "answer": 3,
+     "why": "`--prefix` matches every key that starts with the given string."
+    },
+    {
+     "text": "Point etcdctl to the CA certificate.",
+     "code": "etcdctl --endpoints=https://127.0.0.1:2379 --____=/etc/kubernetes/pki/etcd/ca.crt member list",
+     "options": [
+      "ca",
+      "trusted-ca",
+      "cacert",
+      "root-cert"
+     ],
+     "answer": 2,
+     "why": "The three TLS flags are `--cacert`, `--cert` and `--key`."
     }
    ]
   },
@@ -2337,6 +3363,120 @@
      ],
      "answer": 0,
      "why": "Traffic is split in proportion to each backend's `weight`."
+    },
+    {
+     "text": "A fresh cluster rejects a `Gateway` manifest with `no matches for kind`. What is missing?",
+     "options": [
+      "The `kube-proxy` ipvs mode",
+      "The Gateway API CRDs, which aren't part of core Kubernetes",
+      "A LoadBalancer controller",
+      "An Ingress controller"
+     ],
+     "answer": 1,
+     "why": "Gateway API is installed as CRDs, and an implementation then reconciles them."
+    },
+    {
+     "text": "Which route kind is meant for matching gRPC services and methods?",
+     "options": [
+      "GRPCRoute",
+      "HTTPRoute only",
+      "TLSRoute",
+      "UDPRoute"
+     ],
+     "answer": 0,
+     "why": "`GRPCRoute` matches on service and method names."
+    },
+    {
+     "text": "Which listener setting chooses between terminating TLS and passing it through?",
+     "options": [
+      "`protocol`",
+      "`hostname`",
+      "`port`",
+      "`tls.mode`, with the values `Terminate` and `Passthrough`"
+     ],
+     "answer": 3,
+     "why": "With `Passthrough` the Gateway forwards encrypted traffic and doesn't need the certificate."
+    },
+    {
+     "text": "How do you find out why a route is not accepted by its Gateway?",
+     "options": [
+      "Read the kubelet logs",
+      "Check the Service events",
+      "Describe the route and read the conditions under `status.parents`",
+      "Look at the node's iptables"
+     ],
+     "answer": 2,
+     "why": "Each parent reports `Accepted` and `ResolvedRefs` with a reason."
+    },
+    {
+     "text": "What does `sectionName` in a route's `parentRefs` select?",
+     "options": [
+      "A path of the route",
+      "A port of the Service",
+      "One named listener of the Gateway",
+      "A namespace"
+     ],
+     "answer": 2,
+     "why": "It lets a route attach to only one listener, for example `https`."
+    },
+    {
+     "text": "Two HTTPRoutes have identical matches for the same host. Which one wins?",
+     "options": [
+      "The newest one",
+      "The one with the oldest creation time",
+      "Both get half of the traffic",
+      "It is random"
+     ],
+     "answer": 1,
+     "why": "The spec breaks ties by creation time, then by namespace and name."
+    },
+    {
+     "text": "Complete the plain HTTP listener of a Gateway.",
+     "code": "listeners:\n- name: web\n  port: 80\n  protocol: ____",
+     "options": [
+      "HTTP",
+      "PLAIN",
+      "WEB",
+      "TCP80"
+     ],
+     "answer": 0,
+     "why": "`HTTP`, `HTTPS`, `TLS`, `TCP` and `UDP` are the listener protocols."
+    },
+    {
+     "text": "Send 90 parts of the traffic to `web-v1`.",
+     "code": "backendRefs:\n- name: web-v1\n  port: 80\n  ____: 90",
+     "options": [
+      "share",
+      "ratio",
+      "percent",
+      "weight"
+     ],
+     "answer": 3,
+     "why": "Weights are relative: 90 and 10 give a 90/10 split."
+    },
+    {
+     "text": "List the Gateways in all namespaces.",
+     "code": "kubectl get ____ -A",
+     "options": [
+      "gatewayroutes",
+      "listeners",
+      "ingressgateways",
+      "gateways"
+     ],
+     "answer": 3,
+     "why": "Besides `gateways`, look at `httproutes` and `gatewayclasses`."
+    },
+    {
+     "text": "Match requests that carry the header `x-env: staging`.",
+     "code": "matches:\n- headers:\n  - name: x-env\n    ____: staging",
+     "options": [
+      "equals",
+      "match",
+      "value",
+      "is"
+     ],
+     "answer": 2,
+     "why": "A header match has a `name` and a `value`."
     }
    ]
   },
@@ -2571,6 +3711,121 @@
      ],
      "answer": 1,
      "why": "`helm get manifest` prints what the release put into the cluster."
+    },
+    {
+     "text": "What is a Helm release?",
+     "options": [
+      "A packaged chart file",
+      "A running instance of a chart with a name and a revision history",
+      "A chart repository",
+      "One template file"
+     ],
+     "answer": 1,
+     "why": "You can install the same chart many times, each one is a separate release."
+    },
+    {
+     "text": "Where does Helm 3 store the data of a release by default?",
+     "options": [
+      "In Secrets in the release's namespace",
+      "In Tiller in `kube-system`",
+      "In `~/.helm`",
+      "In a ConfigMap in `default`"
+     ],
+     "answer": 0,
+     "why": "Helm 3 has no Tiller. Each revision is a Secret named `sh.helm.release.v1.<name>.v<n>`."
+    },
+    {
+     "text": "You pass `-f prod.yaml` and also `--set image.tag=2.0`. Which value wins for `image.tag`?",
+     "options": [
+      "The file, always",
+      "The first one given",
+      "Helm reports a conflict",
+      "`--set`, because it has a higher priority than values files"
+     ],
+     "answer": 3,
+     "why": "Priority, lowest to highest: chart defaults, `-f` files in order, then `--set`."
+    },
+    {
+     "text": "What does `helm lint` do?",
+     "options": [
+      "Installs the chart in a test namespace",
+      "Packages the chart",
+      "Checks a chart for errors and style problems",
+      "Signs the chart"
+     ],
+     "answer": 2,
+     "why": "Run it before `helm package` or a release."
+    },
+    {
+     "text": "What does a rollback create?",
+     "options": [
+      "A deleted release",
+      "A copy in another namespace",
+      "A new revision with the content of the older one",
+      "Nothing, it edits the old revision"
+     ],
+     "answer": 2,
+     "why": "History is never rewritten. A rollback is recorded as a new revision."
+    },
+    {
+     "text": "Show every value of an installed release, including the chart defaults.",
+     "code": "helm get values web ____",
+     "options": [
+      "--defaults",
+      "--all",
+      "--full",
+      "-a"
+     ],
+     "answer": 1,
+     "why": "Without `--all`, only the values you supplied are shown."
+    },
+    {
+     "text": "Simulate an install without creating anything.",
+     "code": "helm install web bitnami/nginx --____-run",
+     "options": [
+      "dry",
+      "test",
+      "preview",
+      "check"
+     ],
+     "answer": 0,
+     "why": "`--dry-run` renders the chart and checks it against the API server."
+    },
+    {
+     "text": "Download a chart and unpack it into a folder.",
+     "code": "helm ____ bitnami/nginx --untar",
+     "options": [
+      "download",
+      "clone",
+      "checkout",
+      "pull"
+     ],
+     "answer": 3,
+     "why": "`helm pull` fetches the chart archive, and `--untar` extracts it."
+    },
+    {
+     "text": "Show the metadata of a chart, such as its version and description.",
+     "code": "helm show ____ bitnami/nginx",
+     "options": [
+      "info",
+      "meta",
+      "yaml",
+      "chart"
+     ],
+     "answer": 3,
+     "why": "`helm show chart` prints `Chart.yaml`. Also try `values` and `readme`."
+    },
+    {
+     "text": "Wait until all Pods of the release are ready.",
+     "code": "helm upgrade --install web bitnami/nginx --____",
+     "options": [
+      "ready",
+      "block",
+      "wait",
+      "sync"
+     ],
+     "answer": 2,
+     "why": "`--wait` makes Helm return only when the release's resources are ready, up to the timeout."
     }
    ]
   },
@@ -2805,6 +4060,120 @@
      ],
      "answer": 3,
      "why": "`describe` shows rules, resolved backends and recent events."
+    },
+    {
+     "text": "Which `pathType` matches only the exact URL path?",
+     "options": [
+      "Prefix",
+      "Exact",
+      "Regex",
+      "Wildcard"
+     ],
+     "answer": 1,
+     "why": "The standard values are `Exact`, `Prefix` and `ImplementationSpecific`."
+    },
+    {
+     "text": "What does an Ingress object do when no Ingress controller is installed?",
+     "options": [
+      "Nothing, because it is only configuration that a controller acts on",
+      "It routes traffic through kube-proxy",
+      "It creates a LoadBalancer",
+      "It is rejected by the API server"
+     ],
+     "answer": 0,
+     "why": "Kubernetes ships the Ingress API, but not an implementation."
+    },
+    {
+     "text": "Which `apiVersion` do Ingress objects use?",
+     "options": [
+      "`extensions/v1beta1`",
+      "`apps/v1`",
+      "`v1`",
+      "`networking.k8s.io/v1`"
+     ],
+     "answer": 3,
+     "why": "Older versions such as `extensions/v1beta1` were removed."
+    },
+    {
+     "text": "With ingress-nginx, which annotation rewrites the request path?",
+     "options": [
+      "`ingress.kubernetes.io/path`",
+      "`kubernetes.io/rewrite`",
+      "`nginx.ingress.kubernetes.io/rewrite-target`",
+      "`nginx.org/strip`"
+     ],
+     "answer": 2,
+     "why": "Annotations are specific to each controller."
+    },
+    {
+     "text": "How is the Ingress controller itself usually exposed to clients outside the cluster?",
+     "options": [
+      "By a headless Service",
+      "By an ExternalName Service",
+      "By a Service of type LoadBalancer, or NodePort on bare metal",
+      "It needs no Service"
+     ],
+     "answer": 2,
+     "why": "The Ingress only routes traffic that already reached the controller."
+    },
+    {
+     "text": "A request matches no host or path of any Ingress and there is no default backend. What happens?",
+     "options": [
+      "The first Ingress gets the request",
+      "The controller answers with its own default, usually a 404",
+      "The API server answers",
+      "The request is redirected to HTTPS"
+     ],
+     "answer": 1,
+     "why": "Controllers have a built-in fallback for unmatched requests."
+    },
+    {
+     "text": "Make a rule apply to the path `/shop` and to every path below it.",
+     "code": "pathType: ____",
+     "options": [
+      "Prefix",
+      "Contains",
+      "Begins",
+      "Subtree"
+     ],
+     "answer": 0,
+     "why": "`Prefix` matches on path elements split by `/`."
+    },
+    {
+     "text": "Create an Ingress with a TLS Secret from the command line.",
+     "code": "kubectl create ingress web --rule=\"shop.example.com/*=web:80,____=shop-tls\"",
+     "options": [
+      "cert",
+      "secret",
+      "https",
+      "tls"
+     ],
+     "answer": 3,
+     "why": "`tls=<secret>` adds a TLS section for the rule's host."
+    },
+    {
+     "text": "Name the backend port of an Ingress rule.",
+     "code": "service:\n  name: web\n  port:\n    ____: 80",
+     "options": [
+      "value",
+      "port",
+      "id",
+      "number"
+     ],
+     "answer": 3,
+     "why": "A port is given by `number` or by `name`."
+    },
+    {
+     "text": "Reach an Ingress with a host rule using its IP address.",
+     "code": "curl -H \"____: shop.example.com\" http://10.0.0.7/",
+     "options": [
+      "Domain",
+      "Server",
+      "Host",
+      "Origin"
+     ],
+     "answer": 2,
+     "why": "The controller picks the rule from the `Host` header."
     }
    ]
   },
@@ -3039,6 +4408,120 @@
      ],
      "answer": 0,
      "why": "`--apiserver-advertise-address` is the IP the API server advertises."
+    },
+    {
+     "text": "Where does kubeadm keep the cluster configuration that it uses for upgrades?",
+     "options": [
+      "In `/etc/kubeadm.conf`",
+      "In the `kubeadm-config` ConfigMap in `kube-system`",
+      "Only in etcd's data directory",
+      "In a Secret in `default`"
+     ],
+     "answer": 1,
+     "why": "`kubeadm upgrade` reads the stored ClusterConfiguration from there."
+    },
+    {
+     "text": "After `kubeadm upgrade apply` on the first control plane node, what is still to do on it?",
+     "options": [
+      "Upgrade the kubelet and kubectl packages and restart the kubelet",
+      "Nothing",
+      "Upgrade kube-proxy by hand",
+      "Rebuild etcd"
+     ],
+     "answer": 0,
+     "why": "kubeadm upgrades the control plane components, but the kubelet is a system package."
+    },
+    {
+     "text": "What does `kubeadm upgrade node` do on a second control plane node?",
+     "options": [
+      "Initialises a new cluster",
+      "Joins it again",
+      "Resets it",
+      "Upgrades its local static Pod manifests and kubelet configuration"
+     ],
+     "answer": 3,
+     "why": "`upgrade apply` is only for the first control plane node."
+    },
+    {
+     "text": "How can you see what `kubeadm init` would do without changing the machine?",
+     "options": [
+      "`kubeadm init --preview`",
+      "`kubeadm init --plan`",
+      "`kubeadm init --dry-run`",
+      "`kubeadm init --check`"
+     ],
+     "answer": 2,
+     "why": "It prints the steps and the generated files without applying them."
+    },
+    {
+     "text": "You ran `kubeadm certs renew all`. What do you have to do afterwards?",
+     "options": [
+      "Nothing, they reload on their own",
+      "Reboot every worker node",
+      "Restart the control plane static Pods so they load the new certificates",
+      "Delete the etcd data"
+     ],
+     "answer": 2,
+     "why": "Static Pods read their certificates at start. A moved manifest or a restarted kubelet recreates them."
+    },
+    {
+     "text": "What does kubeadm NOT do for you?",
+     "options": [
+      "Create the certificates of the control plane",
+      "Provision machines or install the kubelet and container runtime",
+      "Write the static Pod manifests",
+      "Create bootstrap tokens"
+     ],
+     "answer": 1,
+     "why": "kubeadm bootstraps a cluster on machines that you prepared."
+    },
+    {
+     "text": "Print the default configuration for `kubeadm init`.",
+     "code": "kubeadm config print ____-defaults",
+     "options": [
+      "init",
+      "join",
+      "cluster",
+      "default"
+     ],
+     "answer": 0,
+     "why": "`kubeadm config print init-defaults` is a good starting point for a config file."
+    },
+    {
+     "text": "Renew every certificate that kubeadm manages.",
+     "code": "kubeadm certs ____ all",
+     "options": [
+      "rotate",
+      "refresh",
+      "update",
+      "renew"
+     ],
+     "answer": 3,
+     "why": "`kubeadm certs renew all` creates new certificates, signed by the existing CA."
+    },
+    {
+     "text": "Remove a bootstrap token.",
+     "code": "kubeadm token ____ abcdef.0123456789abcdef",
+     "options": [
+      "remove",
+      "revoke",
+      "drop",
+      "delete"
+     ],
+     "answer": 3,
+     "why": "Tokens expire after 24 hours by default, but you can delete one earlier."
+    },
+    {
+     "text": "Create only the certificates of a control plane.",
+     "code": "sudo kubeadm init phase ____ all",
+     "options": [
+      "pki",
+      "tls",
+      "certs",
+      "keys"
+     ],
+     "answer": 2,
+     "why": "`init phase certs all` generates the CA and all certificates without running the other steps."
     }
    ]
   },
@@ -3273,6 +4756,120 @@
      ],
      "answer": 0,
      "why": "`delete-context` removes the context entry."
+    },
+    {
+     "text": "Which three main sections make up a kubeconfig file?",
+     "options": [
+      "servers, tokens and namespaces",
+      "clusters, users and contexts",
+      "nodes, pods and services",
+      "roles, bindings and accounts"
+     ],
+     "answer": 1,
+     "why": "A context ties one cluster and one user together."
+    },
+    {
+     "text": "What does a kubeconfig context combine?",
+     "options": [
+      "A cluster, a user and, optionally, a default namespace",
+      "A node and a Pod",
+      "A Role and a ServiceAccount",
+      "A token and a certificate"
+     ],
+     "answer": 0,
+     "why": "Switching context changes all three at once."
+    },
+    {
+     "text": "Where does kubectl look for its configuration if `KUBECONFIG` is not set?",
+     "options": [
+      "`/etc/kubernetes/config`",
+      "`/var/lib/kubectl/config`",
+      "`~/.kubectl/kubeconfig`",
+      "`~/.kube/config`"
+     ],
+     "answer": 3,
+     "why": "kubeadm clusters also write `/etc/kubernetes/admin.conf` on the control plane."
+    },
+    {
+     "text": "`kubectl config view` shows `DATA+OMITTED` for certificates. How do you see them?",
+     "options": [
+      "`kubectl config view --secrets`",
+      "`kubectl config view -o yaml`",
+      "`kubectl config view --raw`",
+      "`kubectl config decode`"
+     ],
+     "answer": 2,
+     "why": "Sensitive data is hidden unless you ask for the raw file."
+    },
+    {
+     "text": "What does `insecure-skip-tls-verify: true` do in a cluster entry?",
+     "options": [
+      "It encrypts traffic with a weaker cipher",
+      "It disables authentication",
+      "kubectl no longer verifies the server's certificate, so a man in the middle could go unnoticed",
+      "It skips authorization"
+     ],
+     "answer": 2,
+     "why": "It's handy for a lab, and a risk anywhere else."
+    },
+    {
+     "text": "Which command shows the API server address and checks that it answers?",
+     "options": [
+      "`kubectl api-server`",
+      "`kubectl cluster-info`",
+      "`kubectl get apiserver`",
+      "`kubectl config ping`"
+     ],
+     "answer": 1,
+     "why": "It prints the control plane and CoreDNS endpoints of the current context."
+    },
+    {
+     "text": "Add a cluster entry to the kubeconfig.",
+     "code": "kubectl config ____ lab --server=https://10.0.0.5:6443 --certificate-authority=ca.crt",
+     "options": [
+      "set-cluster",
+      "add-cluster",
+      "new-cluster",
+      "create-cluster"
+     ],
+     "answer": 0,
+     "why": "`set-cluster` creates the entry or changes an existing one."
+    },
+    {
+     "text": "Create a context that joins a cluster and a user.",
+     "code": "kubectl config ____ dev-ctx --cluster=lab --user=ana",
+     "options": [
+      "add-context",
+      "create-context",
+      "make-context",
+      "set-context"
+     ],
+     "answer": 3,
+     "why": "Add `--namespace=dev` to set a default namespace."
+    },
+    {
+     "text": "Print the API server address of the current cluster only.",
+     "code": "kubectl config view --minify -o jsonpath='{.clusters[0].cluster.____}'",
+     "options": [
+      "url",
+      "address",
+      "endpoint",
+      "server"
+     ],
+     "answer": 3,
+     "why": "The cluster entry stores the address in `server`."
+    },
+    {
+     "text": "Show only the part of the kubeconfig that belongs to the current context.",
+     "code": "kubectl config view --____",
+     "options": [
+      "current",
+      "active",
+      "minify",
+      "short"
+     ],
+     "answer": 2,
+     "why": "`--minify` drops every cluster, user and context that isn't used by the current context."
     }
    ]
   },
@@ -3507,6 +5104,120 @@
      ],
      "answer": 0,
      "why": "`kubectl delete -k` builds the directory and deletes the resulting objects."
+    },
+    {
+     "text": "What is the *base* in a base and overlays layout?",
+     "options": [
+      "The cluster that the overlays are applied to",
+      "The shared manifests that overlays build on and change",
+      "A copy of the production namespace",
+      "A Helm chart that kustomize renders"
+     ],
+     "answer": 1,
+     "why": "Each overlay lists the base as a resource and adds patches for one environment."
+    },
+    {
+     "text": "Which file name does kustomize look for in a directory?",
+     "options": [
+      "`kustomization.yaml`",
+      "`kustomize.yaml`",
+      "`overlay.yaml`",
+      "`Kustomizefile`"
+     ],
+     "answer": 0,
+     "why": "`kustomization.yml` and `Kustomization` are accepted too."
+    },
+    {
+     "text": "How do a strategic merge patch and a JSON 6902 patch differ?",
+     "options": [
+      "A strategic merge patch only works for Pods",
+      "JSON 6902 can't remove fields",
+      "They are the same, with different file names",
+      "A strategic merge patch merges by structure, while JSON 6902 uses explicit operations with paths"
+     ],
+     "answer": 3,
+     "why": "Use JSON 6902 when you must remove a list item or change a precise path."
+    },
+    {
+     "text": "Do you need a separate kustomize binary to run `kubectl apply -k`?",
+     "options": [
+      "Yes, always",
+      "Only on the control plane",
+      "No, kustomize is built into kubectl, although the built-in version may be older",
+      "Only for overlays"
+     ],
+     "answer": 2,
+     "why": "The standalone `kustomize` binary is optional and can be newer."
+    },
+    {
+     "text": "What is `behavior: merge` for in a `configMapGenerator`?",
+     "options": [
+      "Merging two overlays",
+      "Merging Pods into a Deployment",
+      "Merging the generated keys into a ConfigMap that comes from the base",
+      "Merging old and new Pods during a rollout"
+     ],
+     "answer": 2,
+     "why": "Without it, a generator with the same name is an error."
+    },
+    {
+     "text": "How do you stop kustomize from adding a hash to the name of a generated ConfigMap?",
+     "options": [
+      "Name the ConfigMap in lower case",
+      "Set `generatorOptions: disableNameSuffixHash: true`",
+      "Use `kubectl apply --no-hash`",
+      "Add the annotation `hash: off`"
+     ],
+     "answer": 1,
+     "why": "The hash is what triggers a rollout when contents change, so disable it with care."
+    },
+    {
+     "text": "Reference a base from an overlay two directories up.",
+     "code": "resources:\n- ____/base",
+     "options": [
+      "../..",
+      "./..",
+      "~",
+      "../../../"
+     ],
+     "answer": 0,
+     "why": "Paths are relative to the kustomization file: two levels up from `overlays/prod`."
+    },
+    {
+     "text": "Add a label to every resource.",
+     "code": "labels:\n- ____:\n    env: prod",
+     "options": [
+      "values",
+      "set",
+      "items",
+      "pairs"
+     ],
+     "answer": 3,
+     "why": "`labels` takes `pairs`, and `includeSelectors` controls whether selectors change too."
+    },
+    {
+     "text": "Change an image tag from the command line.",
+     "code": "kustomize edit set ____ nginx=nginx:1.27",
+     "options": [
+      "tag",
+      "container",
+      "version",
+      "image"
+     ],
+     "answer": 3,
+     "why": "The result is an `images` entry in `kustomization.yaml`."
+    },
+    {
+     "text": "Complete the file header.",
+     "code": "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: ____",
+     "options": [
+      "Overlay",
+      "Kustomize",
+      "Kustomization",
+      "Config"
+     ],
+     "answer": 2,
+     "why": "The `kind` is optional, but when it is written it must be `Kustomization`."
     }
    ]
   },
@@ -3741,6 +5452,120 @@
      ],
      "answer": 2,
      "why": "The kernel logs OOM kills, and `dmesg` shows the kernel log."
+    },
+    {
+     "text": "Which command streams the logs of Pod `web` as they appear?",
+     "options": [
+      "`kubectl logs --stream web`",
+      "`kubectl logs -f web`",
+      "`kubectl watch logs web`",
+      "`kubectl tail web`"
+     ],
+     "answer": 1,
+     "why": "`-f` follows the log, like `tail -f`."
+    },
+    {
+     "text": "Which API serves the data behind `kubectl top`?",
+     "options": [
+      "`metrics.k8s.io`",
+      "`events.k8s.io`",
+      "`apps/v1`",
+      "`node.k8s.io`"
+     ],
+     "answer": 0,
+     "why": "It is provided by metrics-server."
+    },
+    {
+     "text": "A Pod has three containers and you want all their logs at once. What do you add?",
+     "options": [
+      "`-c all`",
+      "`--multi`",
+      "`--every`",
+      "`--all-containers`"
+     ],
+     "answer": 3,
+     "why": "Add `--prefix` to see which line came from which container."
+    },
+    {
+     "text": "A Pod is `Running` but not `Ready`. Where do you find out why?",
+     "options": [
+      "In `kubectl get nodes`",
+      "In the logs of kube-proxy",
+      "In `kubectl describe pod`: the conditions and the readiness probe events",
+      "In `kubectl top pod`"
+     ],
+     "answer": 2,
+     "why": "Readiness probe failures show up as `Unhealthy` events."
+    },
+    {
+     "text": "How are logs of all nodes usually collected in one place?",
+     "options": [
+      "The API server stores them",
+      "etcd keeps the last 1000 lines",
+      "A node-level agent, often a DaemonSet, ships them to a central backend",
+      "kubectl uploads them on request"
+     ],
+     "answer": 2,
+     "why": "Kubernetes only keeps container logs on the node and has no built-in cluster-wide log store."
+    },
+    {
+     "text": "Which memory number does `kubectl top` show for a container?",
+     "options": [
+      "The virtual memory size",
+      "The working set",
+      "Only the page cache",
+      "The memory limit"
+     ],
+     "answer": 1,
+     "why": "The working set is what the kernel can't easily reclaim, and what eviction decisions look at."
+    },
+    {
+     "text": "Stream the log of Pod `web`.",
+     "code": "kubectl logs web ____",
+     "options": [
+      "-f",
+      "--stream",
+      "-w",
+      "--live"
+     ],
+     "answer": 0,
+     "why": "`-f` is short for `--follow`."
+    },
+    {
+     "text": "Show which Pod a line came from, when reading logs by label.",
+     "code": "kubectl logs -l app=web ____",
+     "options": [
+      "--names",
+      "--pod",
+      "--show-name",
+      "--prefix"
+     ],
+     "answer": 3,
+     "why": "`--prefix` adds `[pod/name/container]` in front of each line."
+    },
+    {
+     "text": "Sort the Pods by memory use.",
+     "code": "kubectl top pod --sort-by=____",
+     "options": [
+      "mem-usage",
+      "ram",
+      "usage",
+      "memory"
+     ],
+     "answer": 3,
+     "why": "`--sort-by` supports `cpu` and `memory`."
+    },
+    {
+     "text": "Query the metrics API for nodes directly.",
+     "code": "kubectl get --raw /apis/metrics.k8s.io/____/nodes",
+     "options": [
+      "v1",
+      "v2",
+      "v1beta1",
+      "latest"
+     ],
+     "answer": 2,
+     "why": "metrics-server serves the `v1beta1` version."
     }
    ]
   },
@@ -3975,6 +5800,120 @@
      ],
      "answer": 1,
      "why": "Selecting Pods for Egress with an empty rule list allows nothing out."
+    },
+    {
+     "text": "Can a NetworkPolicy block traffic between two containers of the same Pod?",
+     "options": [
+      "Yes, with a podSelector",
+      "No, because containers of a Pod share one network namespace",
+      "Yes, with an ipBlock",
+      "Yes, but only for UDP"
+     ],
+     "answer": 1,
+     "why": "Policies work at Pod level, not inside a Pod."
+    },
+    {
+     "text": "Traffic from a Pod's own node, such as kubelet probes, is...",
+     "options": [
+      "Usually allowed regardless of policies, though it depends on the CNI plugin",
+      "Always blocked by default-deny",
+      "Controlled by the NodeSelector field",
+      "Only allowed over UDP"
+     ],
+     "answer": 0,
+     "why": "Many CNIs allow node-local traffic so that probes keep working."
+    },
+    {
+     "text": "Which label does every namespace carry, so that you can select it by its name?",
+     "options": [
+      "`name`",
+      "`kubernetes.io/namespace`",
+      "`ns`",
+      "`kubernetes.io/metadata.name`"
+     ],
+     "answer": 3,
+     "why": "It is set automatically and holds the namespace's name."
+    },
+    {
+     "text": "Can a NetworkPolicy select a Service as a source or destination?",
+     "options": [
+      "Yes, with `serviceSelector`",
+      "Yes, with the Service's ClusterIP only",
+      "No. You select the Pods behind it",
+      "Yes, but only NodePort Services"
+     ],
+     "answer": 2,
+     "why": "Policies see the Pod IPs after the Service has been resolved."
+    },
+    {
+     "text": "A policy rule lists `ports: - port: 80` and no protocol. Which protocol applies?",
+     "options": [
+      "UDP",
+      "Both TCP and UDP",
+      "TCP",
+      "SCTP"
+     ],
+     "answer": 2,
+     "why": "The default protocol is TCP."
+    },
+    {
+     "text": "Which three kinds of peers can a `from` or `to` entry use?",
+     "options": [
+      "`serviceSelector`, `nodeSelector` and `ipBlock`",
+      "`podSelector`, `namespaceSelector` and `ipBlock`",
+      "`podSelector`, `labelSelector` and `dnsName`",
+      "`userSelector`, `podSelector` and `portRange`"
+     ],
+     "answer": 1,
+     "why": "Those are the three peer types of the NetworkPolicy API."
+    },
+    {
+     "text": "Restrict incoming traffic only.",
+     "code": "policyTypes:\n- ____",
+     "options": [
+      "Ingress",
+      "Inbound",
+      "In",
+      "Incoming"
+     ],
+     "answer": 0,
+     "why": "`Ingress` and `Egress` are the two policy types."
+    },
+    {
+     "text": "Allow only TCP port 5432.",
+     "code": "ports:\n- protocol: TCP\n  ____: 5432",
+     "options": [
+      "number",
+      "targetPort",
+      "dport",
+      "port"
+     ],
+     "answer": 3,
+     "why": "A rule port is the port of the destination Pod."
+    },
+    {
+     "text": "Allow all Pods of the namespace `monitoring`.",
+     "code": "namespaceSelector:\n  matchLabels:\n    ____: monitoring",
+     "options": [
+      "name",
+      "namespace",
+      "ns",
+      "kubernetes.io/metadata.name"
+     ],
+     "answer": 3,
+     "why": "This label is set on every namespace automatically."
+    },
+    {
+     "text": "List the policies of namespace `shop` with the short name.",
+     "code": "kubectl get ____ -n shop",
+     "options": [
+      "policies",
+      "nets",
+      "netpol",
+      "firewall"
+     ],
+     "answer": 2,
+     "why": "`netpol` is the short name of `networkpolicies`."
     }
    ]
   },
@@ -4209,6 +6148,120 @@
      ],
      "answer": 3,
      "why": "kubeadm labels the kube-proxy Pods `k8s-app=kube-proxy`."
+    },
+    {
+     "text": "Which port range do NodePort Services use by default?",
+     "options": [
+      "1024-5000",
+      "30000-32767",
+      "8000-9000",
+      "10250-10259"
+     ],
+     "answer": 1,
+     "why": "It can be changed with the API server flag `--service-node-port-range`."
+    },
+    {
+     "text": "Which component programs the iptables or IPVS rules that make Services work?",
+     "options": [
+      "kube-proxy",
+      "kubelet",
+      "CoreDNS",
+      "The scheduler"
+     ],
+     "answer": 0,
+     "why": "kube-proxy runs on every node and watches Services and EndpointSlices."
+    },
+    {
+     "text": "What is the main advantage of kube-proxy's `ipvs` mode over `iptables`?",
+     "options": [
+      "It works without a CNI plugin",
+      "It encrypts traffic between Pods",
+      "It skips Service ClusterIPs",
+      "Kernel load balancing that scales better with many Services"
+     ],
+     "answer": 3,
+     "why": "IPVS uses hash tables instead of long chains of rules."
+    },
+    {
+     "text": "Which sysctl must be `1` so that bridged traffic is seen by iptables?",
+     "options": [
+      "`net.ipv4.tcp_syncookies`",
+      "`kernel.panic`",
+      "`net.bridge.bridge-nf-call-iptables`",
+      "`vm.swappiness`"
+     ],
+     "answer": 2,
+     "why": "kubeadm's preflight checks for it, together with IP forwarding."
+    },
+    {
+     "text": "Which kernel modules does the Kubernetes setup guide ask you to load for containerd?",
+     "options": [
+      "`kvm` and `vhost`",
+      "`ext4` and `xfs`",
+      "`overlay` and `br_netfilter`",
+      "`nfs` and `iscsi`"
+     ],
+     "answer": 2,
+     "why": "`overlay` is for the container filesystem and `br_netfilter` for bridged networking."
+    },
+    {
+     "text": "Where can you see which mode kube-proxy runs in?",
+     "options": [
+      "In `kubectl get nodes -o wide`",
+      "In its logs or in the `mode` field of the kube-proxy ConfigMap",
+      "In `/etc/hosts`",
+      "In the CoreDNS Corefile"
+     ],
+     "answer": 1,
+     "why": "An empty `mode` means the default, `iptables` on Linux."
+    },
+    {
+     "text": "Show the IPVS virtual servers on a node.",
+     "code": "sudo ipvsadm -____n",
+     "options": [
+      "L",
+      "D",
+      "A",
+      "C"
+     ],
+     "answer": 0,
+     "why": "`ipvsadm -Ln` lists the table without resolving names."
+    },
+    {
+     "text": "Find out what listens on the controller manager's secure port.",
+     "code": "sudo ss -tlpn | grep :____",
+     "options": [
+      "10259",
+      "10250",
+      "2380",
+      "10257"
+     ],
+     "answer": 3,
+     "why": "10257 is kube-controller-manager, 10259 is kube-scheduler and 10250 is the kubelet."
+    },
+    {
+     "text": "Print the Pod CIDR of each node.",
+     "code": "kubectl get nodes -o jsonpath='{.items[*].spec.____}'",
+     "options": [
+      "cidr",
+      "podRange",
+      "networkCIDR",
+      "podCIDR"
+     ],
+     "answer": 3,
+     "why": "`spec.podCIDR` is set when the controller manager allocates node CIDRs."
+    },
+    {
+     "text": "Load the module that is needed for bridged traffic.",
+     "code": "sudo modprobe ____",
+     "options": [
+      "bridge",
+      "netfilter",
+      "br_netfilter",
+      "br_nat"
+     ],
+     "answer": 2,
+     "why": "It makes bridged packets visible to iptables."
     }
    ]
   },
@@ -4443,6 +6496,120 @@
      ],
      "answer": 0,
      "why": "`kubectl describe node` prints the taints near the top."
+    },
+    {
+     "text": "How does a static Pod show up in the API server?",
+     "options": [
+      "It doesn't show up at all",
+      "As a read-only mirror Pod whose name ends with the node name",
+      "As a normal Deployment",
+      "As a DaemonSet"
+     ],
+     "answer": 1,
+     "why": "The API object is only a mirror. You can't change the Pod through it."
+    },
+    {
+     "text": "Which component runs static Pods?",
+     "options": [
+      "The kubelet of that node",
+      "The scheduler",
+      "The controller manager",
+      "kube-proxy"
+     ],
+     "answer": 0,
+     "why": "The kubelet watches its manifest directory and needs no API server."
+    },
+    {
+     "text": "What does `kubectl drain` do first?",
+     "options": [
+      "It deletes the node",
+      "It reboots the node",
+      "It stops the kubelet",
+      "It cordons the node, then evicts the Pods"
+     ],
+     "answer": 3,
+     "why": "Cordoning stops new Pods from landing while the old ones are evicted."
+    },
+    {
+     "text": "Why does `kubectl drain` refuse by default when Pods use `emptyDir`?",
+     "options": [
+      "`emptyDir` Pods can't be moved",
+      "The node is not Ready",
+      "Their local data would be lost, so you must pass `--delete-emptydir-data`",
+      "The Pods have a toleration"
+     ],
+     "answer": 2,
+     "why": "It protects you from deleting data by accident."
+    },
+    {
+     "text": "How does the control plane know that a node is alive?",
+     "options": [
+      "The scheduler pings every node",
+      "etcd checks the node's IP",
+      "The kubelet renews a Lease object in `kube-node-lease`",
+      "The node sends an email"
+     ],
+     "answer": 2,
+     "why": "Lease updates are cheaper than posting the full node status each time."
+    },
+    {
+     "text": "Which taint is added automatically to a node that is not Ready?",
+     "options": [
+      "`node.kubernetes.io/maintenance`",
+      "`node.kubernetes.io/not-ready`",
+      "`node-role.kubernetes.io/down`",
+      "`kubernetes.io/offline`"
+     ],
+     "answer": 1,
+     "why": "Pods tolerate it for 300 seconds by default before they are evicted."
+    },
+    {
+     "text": "Drain a node and agree that the data in its `emptyDir` volumes is deleted.",
+     "code": "kubectl drain worker-1 --ignore-daemonsets --delete-emptydir-____",
+     "options": [
+      "data",
+      "dir",
+      "volumes",
+      "storage"
+     ],
+     "answer": 0,
+     "why": "The flag name is `--delete-emptydir-data`."
+    },
+    {
+     "text": "Remove the label `disktype` from a node.",
+     "code": "kubectl label node worker-1 disktype____",
+     "options": [
+      "=",
+      "--",
+      "!",
+      "-"
+     ],
+     "answer": 3,
+     "why": "A trailing dash after the key removes the label."
+    },
+    {
+     "text": "Show the node heartbeat objects.",
+     "code": "kubectl get ____ -n kube-node-lease",
+     "options": [
+      "heartbeats",
+      "nodes",
+      "status",
+      "leases"
+     ],
+     "answer": 3,
+     "why": "There is one Lease per node."
+    },
+    {
+     "text": "Keep ordinary Pods off the control plane node.",
+     "code": "kubectl taint nodes cp1 node-role.kubernetes.io/control-plane:____",
+     "options": [
+      "Block",
+      "Deny",
+      "NoSchedule",
+      "NoPods"
+     ],
+     "answer": 2,
+     "why": "kubeadm adds this taint to control plane nodes."
     }
    ]
   },
@@ -4677,6 +6844,120 @@
      ],
      "answer": 2,
      "why": "A Pod's `Ready` condition becomes true once its readiness checks pass."
+    },
+    {
+     "text": "Which `restartPolicy` values can a Pod have?",
+     "options": [
+      "`Always`, `Sometimes` and `Never`",
+      "`Always`, `OnFailure` and `Never`",
+      "`Restart`, `Ignore` and `Stop`",
+      "`Once`, `Twice` and `Always`"
+     ],
+     "answer": 1,
+     "why": "The default is `Always`."
+    },
+    {
+     "text": "A Pod has `restartPolicy: Never` and its container exits with code 1. What is the Pod's phase?",
+     "options": [
+      "`Failed`",
+      "`Succeeded`",
+      "`Running`",
+      "`Pending`"
+     ],
+     "answer": 0,
+     "why": "Exit code 0 would give `Succeeded`."
+    },
+    {
+     "text": "What is the default `imagePullPolicy` for an image tagged `latest`?",
+     "options": [
+      "`IfNotPresent`",
+      "`Never`",
+      "`OnChange`",
+      "`Always`"
+     ],
+     "answer": 3,
+     "why": "For a fixed tag it defaults to `IfNotPresent`."
+    },
+    {
+     "text": "How does a failing liveness probe differ from a failing readiness probe?",
+     "options": [
+      "Liveness deletes the Pod, readiness restarts it",
+      "Both restart the container",
+      "Liveness restarts the container, readiness removes the Pod from Service endpoints",
+      "Readiness restarts the container, liveness removes it from endpoints"
+     ],
+     "answer": 2,
+     "why": "Use readiness for \"not ready for traffic\" and liveness for \"stuck, needs a restart\"."
+    },
+    {
+     "text": "Which container field overrides the image's ENTRYPOINT?",
+     "options": [
+      "`args`",
+      "`entrypoint`",
+      "`command`",
+      "`exec`"
+     ],
+     "answer": 2,
+     "why": "`args` overrides the image's CMD."
+    },
+    {
+     "text": "How many seconds does a Pod get to shut down by default after it is deleted?",
+     "options": [
+      "5",
+      "30",
+      "60",
+      "300"
+     ],
+     "answer": 1,
+     "why": "That's `terminationGracePeriodSeconds`, after which the container gets SIGKILL."
+    },
+    {
+     "text": "Run a one-off Pod that is never restarted.",
+     "code": "kubectl run tmp --image=busybox --restart=____ -- sleep 5",
+     "options": [
+      "Never",
+      "Once",
+      "Single",
+      "Manual"
+     ],
+     "answer": 0,
+     "why": "`--restart=Never` creates a bare Pod with `restartPolicy: Never`."
+    },
+    {
+     "text": "Complete the HTTP probe.",
+     "code": "livenessProbe:\n  httpGet:\n    path: /healthz\n    ____: 8080",
+     "options": [
+      "number",
+      "target",
+      "endpoint",
+      "port"
+     ],
+     "answer": 3,
+     "why": "An `httpGet` probe needs a `path` and a `port`."
+    },
+    {
+     "text": "Run a command just before the container stops.",
+     "code": "lifecycle:\n  ____:\n    exec:\n      command: [\"sleep\", \"5\"]",
+     "options": [
+      "onStop",
+      "beforeStop",
+      "terminate",
+      "preStop"
+     ],
+     "answer": 3,
+     "why": "`preStop` runs before SIGTERM and counts against the grace period."
+    },
+    {
+     "text": "Print the phase of a Pod.",
+     "code": "kubectl get pod web -o jsonpath='{.status.____}'",
+     "options": [
+      "state",
+      "status",
+      "phase",
+      "condition"
+     ],
+     "answer": 2,
+     "why": "The phases are Pending, Running, Succeeded, Failed and Unknown."
     }
    ]
   },
@@ -4911,6 +7192,120 @@
      ],
      "answer": 2,
      "why": "`kubectl auth whoami` shows your username and groups."
+    },
+    {
+     "text": "Which pair of objects grants permissions inside one namespace?",
+     "options": [
+      "A ClusterRole and a ClusterRoleBinding",
+      "A Role and a RoleBinding",
+      "A ServiceAccount and a Secret",
+      "A PolicyRule and a Subject"
+     ],
+     "answer": 1,
+     "why": "A RoleBinding may also reference a ClusterRole, but then the grant is limited to that namespace."
+    },
+    {
+     "text": "Which verb lets a client stream changes to a resource?",
+     "options": [
+      "`watch`",
+      "`stream`",
+      "`follow`",
+      "`listen`"
+     ],
+     "answer": 0,
+     "why": "`list` and `watch` are separate verbs."
+    },
+    {
+     "text": "Which built-in ClusterRole allows reading and writing most objects in a namespace, but not managing Roles?",
+     "options": [
+      "`view`",
+      "`admin`",
+      "`cluster-admin`",
+      "`edit`"
+     ],
+     "answer": 3,
+     "why": "`admin` adds the right to manage Roles and RoleBindings, and `view` is read-only."
+    },
+    {
+     "text": "What does `kubectl auth can-i --list` show?",
+     "options": [
+      "All users of the cluster",
+      "All Roles that exist",
+      "What the current user may do in the namespace",
+      "The token of the current user"
+     ],
+     "answer": 2,
+     "why": "It's a quick way to check your own permissions."
+    },
+    {
+     "text": "How are human users represented in Kubernetes?",
+     "options": [
+      "As `User` resources",
+      "As ServiceAccounts",
+      "There are no User objects. The identity comes from certificates, tokens or an external provider",
+      "As Secrets"
+     ],
+     "answer": 2,
+     "why": "ServiceAccounts exist as objects, users don't."
+    },
+    {
+     "text": "Can a ClusterRoleBinding reference a Role?",
+     "options": [
+      "Yes, if the Role is in `default`",
+      "No, it can only reference a ClusterRole",
+      "Yes, with `kind: Role`",
+      "Yes, but only for ServiceAccounts"
+     ],
+     "answer": 1,
+     "why": "A Role is namespaced, so a cluster-wide binding can't point to it."
+    },
+    {
+     "text": "Bind `cluster-admin` to a user for the whole cluster.",
+     "code": "kubectl create clusterrolebinding admin-ana --clusterrole=cluster-admin --____=ana",
+     "options": [
+      "user",
+      "subject",
+      "account",
+      "identity"
+     ],
+     "answer": 0,
+     "why": "Use `--group` and `--serviceaccount` for the other subject kinds."
+    },
+    {
+     "text": "Check an action as another identity.",
+     "code": "kubectl auth can-i create deployments --____ ana -n dev",
+     "options": [
+      "user",
+      "impersonate",
+      "for",
+      "as"
+     ],
+     "answer": 3,
+     "why": "`--as` impersonates a user, which needs the `impersonate` permission."
+    },
+    {
+     "text": "Complete the reference of a binding.",
+     "code": "roleRef:\n  kind: ____\n  name: view\n  apiGroup: rbac.authorization.k8s.io",
+     "options": [
+      "Role",
+      "Group",
+      "Binding",
+      "ClusterRole"
+     ],
+     "answer": 3,
+     "why": "`view` is a ClusterRole, which a RoleBinding can still use."
+    },
+    {
+     "text": "Print everything that Ana may do in `dev`.",
+     "code": "kubectl auth can-i ____ --as=ana -n dev",
+     "options": [
+      "--all",
+      "--verbs",
+      "--list",
+      "--show"
+     ],
+     "answer": 2,
+     "why": "It prints the resources and the verbs that are allowed."
     }
    ]
   },
@@ -5145,6 +7540,120 @@
      ],
      "answer": 1,
      "why": "Quota keys for compute are `requests.cpu`, `limits.cpu`, `requests.memory` and `limits.memory`."
+    },
+    {
+     "text": "What happens to a container that uses more memory than its limit?",
+     "options": [
+      "It is throttled until it frees memory",
+      "It is killed by the kernel (OOMKilled) and restarted according to the restart policy",
+      "The Pod is moved to another node",
+      "Nothing, limits are only advice"
+     ],
+     "answer": 1,
+     "why": "Memory can't be throttled, so the kernel kills the process. CPU, in contrast, is throttled."
+    },
+    {
+     "text": "Which values does the scheduler use to decide whether a Pod fits on a node?",
+     "options": [
+      "The requests of its containers",
+      "The limits of its containers",
+      "The current usage of the node",
+      "The sum of requests and limits"
+     ],
+     "answer": 0,
+     "why": "Placement is based on requests. Limits are only enforced at runtime."
+    },
+    {
+     "text": "What is the difference between `1Gi` and `1G`?",
+     "options": [
+      "They are the same",
+      "`1G` is bigger",
+      "`1Gi` is one gigabit",
+      "`1Gi` is 2^30 bytes, `1G` is 10^9 bytes"
+     ],
+     "answer": 3,
+     "why": "Use `Mi` and `Gi` for memory unless you really mean decimal units."
+    },
+    {
+     "text": "Which QoS class is evicted last when a node is under memory pressure?",
+     "options": [
+      "Burstable",
+      "BestEffort",
+      "Guaranteed",
+      "Critical"
+     ],
+     "answer": 2,
+     "why": "BestEffort goes first, then Burstable Pods that exceed their requests, and Guaranteed last."
+    },
+    {
+     "text": "A container has a CPU request but no CPU limit. How much CPU can it use?",
+     "options": [
+      "Exactly its request",
+      "Zero until the limit is set",
+      "As much as is free on the node, and at least its request when the node is busy",
+      "One core"
+     ],
+     "answer": 2,
+     "why": "A request is a guarantee under contention, and without a limit there is no ceiling."
+    },
+    {
+     "text": "A namespace quota covers `requests.cpu`, and a Pod without CPU requests is created. What happens?",
+     "options": [
+      "It's created with zero CPU",
+      "It's rejected, unless a LimitRange supplies a default request",
+      "It's created and the quota ignores it",
+      "It goes Pending"
+     ],
+     "answer": 1,
+     "why": "Quota enforcement needs a value to count."
+    },
+    {
+     "text": "Set limits and requests on a Deployment in one command.",
+     "code": "kubectl set resources deployment web --limits=cpu=500m,memory=256Mi --____=cpu=250m",
+     "options": [
+      "requests",
+      "request",
+      "min",
+      "reserve"
+     ],
+     "answer": 0,
+     "why": "`kubectl set resources` accepts `--requests` and `--limits`."
+    },
+    {
+     "text": "Find the part of `describe node` that adds up what Pods ask for.",
+     "code": "kubectl describe node worker-1 | grep -A6 \"____ resources\"",
+     "options": [
+      "Capacity",
+      "Reserved",
+      "Used",
+      "Allocated"
+     ],
+     "answer": 3,
+     "why": "\"Allocated resources\" lists requests and limits, as a sum and as a percentage of the node."
+    },
+    {
+     "text": "Print the QoS class of a Pod.",
+     "code": "kubectl get pod web -o jsonpath='{.status.____}'",
+     "options": [
+      "qos",
+      "class",
+      "priorityClass",
+      "qosClass"
+     ],
+     "answer": 3,
+     "why": "The class is computed by Kubernetes and stored in the Pod's status."
+    },
+    {
+     "text": "Give every container in a namespace a default memory limit.",
+     "code": "limits:\n- type: Container\n  ____:\n    memory: 256Mi",
+     "options": [
+      "defaultLimit",
+      "limit",
+      "default",
+      "max"
+     ],
+     "answer": 2,
+     "why": "In a LimitRange, `default` is the limit, `defaultRequest` the request, and `max` the ceiling."
     }
    ]
   },
@@ -5379,6 +7888,120 @@
      ],
      "answer": 0,
      "why": "A Pod references a PriorityClass with `priorityClassName`."
+    },
+    {
+     "text": "Which scheduler step removes the nodes that cannot run the Pod?",
+     "options": [
+      "Scoring",
+      "Filtering",
+      "Binding",
+      "Preemption"
+     ],
+     "answer": 1,
+     "why": "Filtering removes unsuitable nodes, scoring ranks the rest, and binding records the choice."
+    },
+    {
+     "text": "What does `maxSkew` control in a topology spread constraint?",
+     "options": [
+      "The largest allowed difference in Pod count between two topology domains",
+      "The maximum number of Pods per node",
+      "The number of zones",
+      "The delay before a Pod is rescheduled"
+     ],
+     "answer": 0,
+     "why": "With `maxSkew: 1`, the domains may differ by at most one Pod."
+    },
+    {
+     "text": "What does `whenUnsatisfiable: DoNotSchedule` do?",
+     "options": [
+      "The Pod is scheduled anyway",
+      "The Pod is deleted",
+      "The constraint is ignored",
+      "The Pod stays Pending instead of breaking the constraint"
+     ],
+     "answer": 3,
+     "why": "`ScheduleAnyway` turns the constraint into a preference."
+    },
+    {
+     "text": "How do you pin a Pod to a zone using a built-in node label?",
+     "options": [
+      "`nodeName` with the zone name",
+      "A taint with the zone name",
+      "`nodeSelector` with `topology.kubernetes.io/zone`",
+      "`schedulerName: zone`"
+     ],
+     "answer": 2,
+     "why": "Cloud providers set topology labels on every node."
+    },
+    {
+     "text": "How long does a Pod stay on a node with a `NoExecute` taint if it tolerates it with `tolerationSeconds: 60`?",
+     "options": [
+      "Forever",
+      "Until the node is drained",
+      "60 seconds, then it is evicted",
+      "It is evicted at once"
+     ],
+     "answer": 2,
+     "why": "`tolerationSeconds` only makes sense with `NoExecute`."
+    },
+    {
+     "text": "What does a `PreferNoSchedule` taint do?",
+     "options": [
+      "Evicts all Pods",
+      "The scheduler tries to avoid the node, but may still use it",
+      "Blocks new Pods completely",
+      "Marks the node for deletion"
+     ],
+     "answer": 1,
+     "why": "It's the soft version of `NoSchedule`."
+    },
+    {
+     "text": "List the Pods that run on `worker-1`.",
+     "code": "kubectl get pods -o wide --field-selector ____=worker-1",
+     "options": [
+      "spec.nodeName",
+      "node",
+      "status.node",
+      "nodeName"
+     ],
+     "answer": 0,
+     "why": "`spec.nodeName` is the supported field selector for Pods."
+    },
+    {
+     "text": "Complete the toleration.",
+     "code": "tolerations:\n- key: dedicated\n  operator: Equal\n  value: db\n  ____: NoSchedule",
+     "options": [
+      "action",
+      "type",
+      "level",
+      "effect"
+     ],
+     "answer": 3,
+     "why": "A toleration matches a taint by key, value and effect."
+    },
+    {
+     "text": "Spread Pods over nodes.",
+     "code": "topologySpreadConstraints:\n- maxSkew: 1\n  ____: kubernetes.io/hostname",
+     "options": [
+      "key",
+      "domain",
+      "label",
+      "topologyKey"
+     ],
+     "answer": 3,
+     "why": "The `topologyKey` names the node label that defines the domains."
+    },
+    {
+     "text": "List the priority classes.",
+     "code": "kubectl get ____",
+     "options": [
+      "priority",
+      "prio",
+      "priorityclass",
+      "pclass"
+     ],
+     "answer": 2,
+     "why": "`kubectl get pc` is the short form."
     }
    ]
   },
@@ -5613,6 +8236,120 @@
      ],
      "answer": 1,
      "why": "`automountServiceAccountToken` can be set on the ServiceAccount or on the Pod."
+    },
+    {
+     "text": "What does `privileged: true` give a container?",
+     "options": [
+      "Only the NET_ADMIN capability",
+      "Nearly all capabilities and access to the host's devices",
+      "A read-only root filesystem",
+      "Access to the Kubernetes API"
+     ],
+     "answer": 1,
+     "why": "It is close to running a process as root on the node."
+    },
+    {
+     "text": "Which of these fields exists only at Pod level in `securityContext`?",
+     "options": [
+      "`fsGroup`",
+      "`capabilities`",
+      "`privileged`",
+      "`readOnlyRootFilesystem`"
+     ],
+     "answer": 0,
+     "why": "The others are container-level settings."
+    },
+    {
+     "text": "What are Linux capabilities?",
+     "options": [
+      "Resource limits of a cgroup",
+      "Network policies of a container",
+      "Names of kernel modules",
+      "Pieces of root's power that can be granted or dropped one by one"
+     ],
+     "answer": 3,
+     "why": "Examples are `NET_BIND_SERVICE` and `CHOWN`."
+    },
+    {
+     "text": "Which two Linux security modules can Kubernetes apply to containers?",
+     "options": [
+      "iptables and ipvs",
+      "cgroups and namespaces",
+      "AppArmor and SELinux",
+      "LVM and ext4"
+     ],
+     "answer": 2,
+     "why": "Both restrict what a process may do, based on a profile."
+    },
+    {
+     "text": "What does `runAsUser: 0` mean?",
+     "options": [
+      "It runs as the first user of the node",
+      "It runs without a user",
+      "The container's process runs as root",
+      "It disables the user namespace"
+     ],
+     "answer": 2,
+     "why": "UID 0 is root. With `runAsNonRoot: true` it would be refused."
+    },
+    {
+     "text": "Which setting does the `restricted` Pod Security Standard require?",
+     "options": [
+      "`privileged: true`",
+      "`allowPrivilegeEscalation: false`",
+      "`hostNetwork: true`",
+      "`runAsUser: 0`"
+     ],
+     "answer": 1,
+     "why": "`restricted` also requires dropping all capabilities and a seccomp profile."
+    },
+    {
+     "text": "Read the user ID that is set on the first container.",
+     "code": "kubectl get pod web -o jsonpath='{.spec.containers[0].____.runAsUser}'",
+     "options": [
+      "securityContext",
+      "security",
+      "context",
+      "user"
+     ],
+     "answer": 0,
+     "why": "`securityContext` holds runAsUser, capabilities and more."
+    },
+    {
+     "text": "Check what happens if a namespace is changed to `restricted`, without changing it.",
+     "code": "kubectl label --dry-run=server --overwrite ns dev pod-security.kubernetes.io/enforce=____",
+     "options": [
+      "strict",
+      "hardened",
+      "secure",
+      "restricted"
+     ],
+     "answer": 3,
+     "why": "The server-side dry run prints warnings about Pods that would violate the profile."
+    },
+    {
+     "text": "Make sure a container isn't privileged.",
+     "code": "securityContext:\n  ____: false",
+     "options": [
+      "root",
+      "admin",
+      "hostAccess",
+      "privileged"
+     ],
+     "answer": 3,
+     "why": "`privileged: false` is also the default."
+    },
+    {
+     "text": "Make a volume group-writable for group 2000.",
+     "code": "securityContext:\n  ____: 2000",
+     "options": [
+      "volumeGroup",
+      "group",
+      "fsGroup",
+      "gid"
+     ],
+     "answer": 2,
+     "why": "`fsGroup` changes the group ownership of supported volumes."
     }
    ]
   },
@@ -5847,6 +8584,120 @@
      ],
      "answer": 2,
      "why": "The kubelet writes the Pod's resolver configuration to `/etc/resolv.conf`."
+    },
+    {
+     "text": "What is the default Service type?",
+     "options": [
+      "`NodePort`",
+      "`ClusterIP`",
+      "`LoadBalancer`",
+      "`ExternalName`"
+     ],
+     "answer": 1,
+     "why": "A ClusterIP is only reachable inside the cluster."
+    },
+    {
+     "text": "What is the DNS name of a Pod with the IP `10.1.2.3` in namespace `shop`?",
+     "options": [
+      "`10-1-2-3.shop.pod.cluster.local`",
+      "`pod-10.1.2.3.shop.svc`",
+      "`shop.10.1.2.3.cluster`",
+      "`10.1.2.3.pod.shop`"
+     ],
+     "answer": 0,
+     "why": "Pod records replace the dots of the IP with dashes."
+    },
+    {
+     "text": "What does a Service without a selector need to work?",
+     "options": [
+      "A Deployment with the same name",
+      "An Ingress",
+      "Nothing",
+      "EndpointSlices that you create yourself"
+     ],
+     "answer": 3,
+     "why": "It is used to point a Service at addresses that are not Pods."
+    },
+    {
+     "text": "Which Service type opens a port on every node?",
+     "options": [
+      "`ClusterIP`",
+      "`ExternalName`",
+      "`NodePort`",
+      "Headless"
+     ],
+     "answer": 2,
+     "why": "A `LoadBalancer` Service builds on a NodePort."
+    },
+    {
+     "text": "Which DNS server runs in a kubeadm cluster?",
+     "options": [
+      "dnsmasq",
+      "BIND",
+      "CoreDNS",
+      "kube-dns from Kubernetes 1.4"
+     ],
+     "answer": 2,
+     "why": "CoreDNS replaced kube-dns as the default."
+    },
+    {
+     "text": "What is the default cluster domain?",
+     "options": [
+      "`kubernetes.local`",
+      "`cluster.local`",
+      "`svc.local`",
+      "`k8s.internal`"
+     ],
+     "answer": 1,
+     "why": "It's set by the kubelet and CoreDNS configuration."
+    },
+    {
+     "text": "Print the ClusterIP of Service `web`.",
+     "code": "kubectl get svc web -o jsonpath='{.spec.____}'",
+     "options": [
+      "clusterIP",
+      "ip",
+      "address",
+      "vip"
+     ],
+     "answer": 0,
+     "why": "`spec.clusterIP` is allocated from the Service CIDR."
+    },
+    {
+     "text": "Create a ClusterIP Service from the command line.",
+     "code": "kubectl create service ____ web --tcp=80:8080",
+     "options": [
+      "internal",
+      "default",
+      "cluster",
+      "clusterip"
+     ],
+     "answer": 3,
+     "why": "`--tcp=port:targetPort` maps the Service port to the Pod's port."
+    },
+    {
+     "text": "Complete the DNS name of Service `web` in `default`.",
+     "code": "nslookup web.default.____.cluster.local",
+     "options": [
+      "service",
+      "services",
+      "srv",
+      "svc"
+     ],
+     "answer": 3,
+     "why": "Service names are `<name>.<namespace>.svc.<domain>`."
+    },
+    {
+     "text": "Find the EndpointSlices of Service `web`.",
+     "code": "kubectl get ____ -l kubernetes.io/service-name=web",
+     "options": [
+      "endpoints",
+      "services",
+      "endpointslices",
+      "ingresses"
+     ],
+     "answer": 2,
+     "why": "Each EndpointSlice carries the label `kubernetes.io/service-name`."
     }
    ]
   },
@@ -6081,6 +8932,120 @@
      ],
      "answer": 2,
      "why": "`-o wide` adds the IP and NODE columns."
+    },
+    {
+     "text": "A Pod is stuck in `ContainerCreating`. Where do you look first?",
+     "options": [
+      "The logs of the container",
+      "The events at the end of `kubectl describe pod`",
+      "`kubectl top pod`",
+      "The Service's endpoints"
+     ],
+     "answer": 1,
+     "why": "The container doesn't exist yet, so there are no logs. Events show problems with images, volumes or the CNI."
+    },
+    {
+     "text": "A Pod is `Pending` with `0/3 nodes are available: 3 Insufficient memory`. What does it mean?",
+     "options": [
+      "The Pod's memory request doesn't fit in the free capacity of any node",
+      "The nodes have used all their memory right now",
+      "The Pod's limit is too low",
+      "The nodes are tainted"
+     ],
+     "answer": 0,
+     "why": "The scheduler compares requests with what is still unrequested on each node."
+    },
+    {
+     "text": "What is the difference between `ErrImagePull` and `ImagePullBackOff`?",
+     "options": [
+      "`ErrImagePull` is only for private registries",
+      "They are the same thing",
+      "`ImagePullBackOff` means the image was pulled",
+      "`ImagePullBackOff` is the waiting period after repeated `ErrImagePull` failures"
+     ],
+     "answer": 3,
+     "why": "Both mean the image can't be pulled. Backoff just means kubelet is waiting before the next try."
+    },
+    {
+     "text": "A new release broke the app. Which command lists the revisions you can go back to?",
+     "options": [
+      "`kubectl get revisions`",
+      "`kubectl describe rollout web`",
+      "`kubectl rollout history deployment/web`",
+      "`kubectl logs deployment/web --history`"
+     ],
+     "answer": 2,
+     "why": "Then use `kubectl rollout undo` to go back."
+    },
+    {
+     "text": "`kubectl describe pod` shows `Last State: Terminated, Reason: OOMKilled`. What is the right response?",
+     "options": [
+      "Raise the CPU limit",
+      "Restart the node",
+      "Find out why it uses so much memory, or raise its memory limit",
+      "Increase the number of replicas only"
+     ],
+     "answer": 2,
+     "why": "More replicas don't help when each Pod hits the limit on its own."
+    },
+    {
+     "text": "A Job fails with `BackoffLimitExceeded`. What does that mean?",
+     "options": [
+      "The node ran out of disk",
+      "Its Pods failed more often than `backoffLimit` allowed, so the Job gave up",
+      "The Job was scheduled too late",
+      "The image is too big"
+     ],
+     "answer": 1,
+     "why": "Check the logs of the failed Pods before raising the limit."
+    },
+    {
+     "text": "Show only Warning events.",
+     "code": "kubectl get events --field-selector type=____",
+     "options": [
+      "Warning",
+      "Error",
+      "Failed",
+      "Critical"
+     ],
+     "answer": 0,
+     "why": "Events have the types `Normal` and `Warning`."
+    },
+    {
+     "text": "Show what revision 2 of a Deployment contained.",
+     "code": "kubectl rollout history deployment/web --____=2",
+     "options": [
+      "version",
+      "number",
+      "rev",
+      "revision"
+     ],
+     "answer": 3,
+     "why": "`--revision` prints the Pod template of that revision."
+    },
+    {
+     "text": "Print the exit code of the last terminated container.",
+     "code": "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].lastState.terminated.____}'",
+     "options": [
+      "code",
+      "status",
+      "returnCode",
+      "exitCode"
+     ],
+     "answer": 3,
+     "why": "Together with `reason` it tells you whether the process failed or was killed."
+    },
+    {
+     "text": "Attach a debug container that shares the process namespace of container `app`.",
+     "code": "kubectl debug web -it --image=busybox --____=app",
+     "options": [
+      "container",
+      "attach",
+      "target",
+      "share"
+     ],
+     "answer": 2,
+     "why": "`--target` makes the debug container see the processes of that container."
     }
    ]
   },
@@ -6315,6 +9280,120 @@
      ],
      "answer": 1,
      "why": "`kubectl get pv` has a CLAIM column."
+    },
+    {
+     "text": "Which volume type exposes a directory of the node to a Pod?",
+     "options": [
+      "`emptyDir`",
+      "`hostPath`",
+      "`configMap`",
+      "`projected`"
+     ],
+     "answer": 1,
+     "why": "It ties a Pod to a node and should be avoided except for system Pods."
+    },
+    {
+     "text": "How long does the data of an `emptyDir` volume live?",
+     "options": [
+      "As long as the Pod exists on that node",
+      "As long as the container runs",
+      "Until the node reboots only",
+      "Forever"
+     ],
+     "answer": 0,
+     "why": "A container restart keeps it, but deleting the Pod removes it."
+    },
+    {
+     "text": "What does the access mode `ReadWriteOncePod` allow?",
+     "options": [
+      "Mounting by one node, with many Pods",
+      "Mounting read-write on every node",
+      "Mounting read-only by one Pod",
+      "Mounting the volume read-write by exactly one Pod"
+     ],
+     "answer": 3,
+     "why": "`ReadWriteOnce` is per node, while `ReadWriteOncePod` is per Pod."
+    },
+    {
+     "text": "What does a `projected` volume do?",
+     "options": [
+      "Mirrors a volume to another node",
+      "Shares a volume with other Pods",
+      "Combines several sources, such as Secrets, ConfigMaps and tokens, in one directory",
+      "Encrypts a volume"
+     ],
+     "answer": 2,
+     "why": "It's useful when one mount point needs files from several places."
+    },
+    {
+     "text": "Who creates the PersistentVolume in dynamic provisioning?",
+     "options": [
+      "The kubelet",
+      "The scheduler",
+      "The provisioner of the StorageClass, when a claim asks for it",
+      "The user, ahead of time"
+     ],
+     "answer": 2,
+     "why": "The claim names a class, and the class's provisioner makes the volume."
+    },
+    {
+     "text": "What does `persistentVolumeReclaimPolicy: Delete` do?",
+     "options": [
+      "Keeps the data for later",
+      "Deletes the PV and the storage behind it when the claim is deleted",
+      "Deletes only the claim",
+      "Blocks deletion of the claim"
+     ],
+     "answer": 1,
+     "why": "`Retain` keeps the volume, `Delete` removes it."
+    },
+    {
+     "text": "Mount only a subdirectory of a volume.",
+     "code": "volumeMounts:\n- name: data\n  mountPath: /data\n  ____: app1",
+     "options": [
+      "subPath",
+      "path",
+      "folder",
+      "dir"
+     ],
+     "answer": 0,
+     "why": "`subPath` mounts one directory or file of the volume."
+    },
+    {
+     "text": "Ask for a single-node read-write volume.",
+     "code": "accessModes:\n- ____",
+     "options": [
+      "ReadOnce",
+      "SingleWrite",
+      "ExclusiveNode",
+      "ReadWriteOnce"
+     ],
+     "answer": 3,
+     "why": "The other modes are `ReadOnlyMany`, `ReadWriteMany` and `ReadWriteOncePod`."
+    },
+    {
+     "text": "Make a PV survive after its claim is deleted.",
+     "code": "kubectl patch pv pv1 -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"____\"}}'",
+     "options": [
+      "Keep",
+      "Preserve",
+      "Archive",
+      "Retain"
+     ],
+     "answer": 3,
+     "why": "The valid policies are `Retain` and `Delete`."
+    },
+    {
+     "text": "Ask for no StorageClass at all, so a claim only binds to existing PVs without a class.",
+     "code": "storageClassName: ____",
+     "options": [
+      "none",
+      "null",
+      "\"\"",
+      "default"
+     ],
+     "answer": 2,
+     "why": "An empty string disables dynamic provisioning. Leaving the field out would use the default class."
     }
    ]
   },
@@ -6549,6 +9628,120 @@
      ],
      "answer": 1,
      "why": "DaemonSets support `RollingUpdate` and `OnDelete`."
+    },
+    {
+     "text": "What do Deployments add to ReplicaSets?",
+     "options": [
+      "A bigger replica limit",
+      "Rolling updates and rollbacks, done by managing several ReplicaSets",
+      "Persistent storage",
+      "Node affinity"
+     ],
+     "answer": 1,
+     "why": "The Deployment creates a new ReplicaSet for every Pod template change."
+    },
+    {
+     "text": "What does `maxSurge` mean in a rolling update?",
+     "options": [
+      "How many Pods above the desired count may exist during the update",
+      "How many Pods may be unavailable",
+      "How many revisions are kept",
+      "The delay between two Pods"
+     ],
+     "answer": 0,
+     "why": "It can be a number or a percentage."
+    },
+    {
+     "text": "In which order does a StatefulSet start its Pods by default?",
+     "options": [
+      "All at once",
+      "Randomly",
+      "From the highest ordinal down",
+      "One after another, from 0 upwards, each ready before the next"
+     ],
+     "answer": 3,
+     "why": "`podManagementPolicy: Parallel` changes it."
+    },
+    {
+     "text": "What does `startingDeadlineSeconds` do in a CronJob?",
+     "options": [
+      "Sets how long a run may take",
+      "Delays the first run",
+      "Sets how late a missed run may still be started",
+      "Limits the number of runs"
+     ],
+     "answer": 2,
+     "why": "If the controller was down at the scheduled time, the run is skipped once the deadline has passed."
+    },
+    {
+     "text": "By default, how many finished successful Jobs does a CronJob keep?",
+     "options": [
+      "1",
+      "10",
+      "3",
+      "All"
+     ],
+     "answer": 2,
+     "why": "`failedJobsHistoryLimit` defaults to 1."
+    },
+    {
+     "text": "Which Deployment field limits how many old ReplicaSets are kept for rollbacks?",
+     "options": [
+      "`historyLimit`",
+      "`revisionHistoryLimit`",
+      "`maxRevisions`",
+      "`replicasKept`"
+     ],
+     "answer": 1,
+     "why": "The default is 10."
+    },
+    {
+     "text": "Create a Deployment with three replicas.",
+     "code": "kubectl create deployment web --image=nginx --____=3",
+     "options": [
+      "replicas",
+      "scale",
+      "count",
+      "instances"
+     ],
+     "answer": 0,
+     "why": "`--replicas` is supported by `kubectl create deployment`."
+    },
+    {
+     "text": "Show the revisions of a Deployment.",
+     "code": "kubectl rollout ____ deployment/web",
+     "options": [
+      "log",
+      "list",
+      "revisions",
+      "history"
+     ],
+     "answer": 3,
+     "why": "`kubectl rollout history` lists revisions and the change cause."
+    },
+    {
+     "text": "Allow one extra Pod during an update.",
+     "code": "strategy:\n  type: RollingUpdate\n  rollingUpdate:\n    ____: 1",
+     "options": [
+      "surge",
+      "extra",
+      "burst",
+      "maxSurge"
+     ],
+     "answer": 3,
+     "why": "`maxUnavailable` is the matching setting for Pods that may be down."
+    },
+    {
+     "text": "Wait for a rollout, but give up after a minute.",
+     "code": "kubectl rollout status deployment/web --____=60s",
+     "options": [
+      "wait",
+      "max",
+      "timeout",
+      "limit"
+     ],
+     "answer": 2,
+     "why": "The command exits with an error when the rollout isn't finished in time."
     }
    ]
   }

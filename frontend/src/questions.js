@@ -11,6 +11,7 @@ import { weekdays, weekSchedule } from './schedule.js';
 // An id is "<category>-<number>-<slug>" and must be unique across all exams.
 // Routes:  /menu                    exams
 //          /cka                     choose: scenarios or exam
+//          /pca/questions           an exam made of multiple-choice questions has /questions where the others have /scenarios
 //          /cka/scenarios           topics of an exam
 //          /cka/scenarios/helm      scenario cards of a topic
 //          /cka/scenarios/helm/4    one scenario
@@ -37,7 +38,7 @@ const exams = [
   { key: 'tf004', label: 'TF004', name: 'HashiCorp Certified: Terraform Associate (004)' },
   { key: 'lfcs', label: 'LFCS', name: 'Linux Foundation Certified System Administrator' },
   { key: 'lfca', label: 'LFCA', name: 'Linux Foundation Certified IT Associate' },
-].map((exam) => ({ ...exam, path: `/${exam.key}`, scenariosPath: `/${exam.key}/scenarios`, examPath: `/${exam.key}/exam`, mobilePath: `/${exam.key}/mobile`, mobileTopicsPath: `/${exam.key}/mobile/topics`, categories: [], mobile: [], days: [] }));
+].map((exam) => ({ ...exam, path: `/${exam.key}`, scenariosPath: `/${exam.key}/scenarios`, choice: false, examPath: `/${exam.key}/exam`, mobilePath: `/${exam.key}/mobile`, mobileTopicsPath: `/${exam.key}/mobile/topics`, categories: [], mobile: [], days: [] }));
 
 let questions = [];
 let categories = [];
@@ -122,8 +123,17 @@ export function markSolved(id) {
   try { localStorage.setItem(solvedKey, JSON.stringify([...solved().add(id)])); } catch {}
 }
 
+// An exam whose questions are all multiple choice (KCNA, KCSA, PCA, CNPA) has questions, not
+// scenarios, so its list lives at /<exam>/questions. /<exam>/scenarios still works.
+const listName = (exam) => (exam.choice ? 'Questions' : 'Scenarios');
+
 function groupByCategory(all) {
   const groups = new Map();
+  for (const exam of exams) {
+    const own = all.filter((q) => q.exam === exam.key);
+    exam.choice = own.length > 0 && own.every((q) => q.type === 'quiz');
+    exam.scenariosPath = `/${exam.key}/${exam.choice ? 'questions' : 'scenarios'}`;
+  }
   for (const q of all) {
     const exam = exams.find((e) => e.key === q.exam);
     const [, key, number] = q.id.match(/^(.+?)-(\d+)-/);
@@ -135,7 +145,7 @@ function groupByCategory(all) {
       const path = sim
         ? `${exam.examPath}/${exam.categories.filter((c) => c.sim).length + 1}`
         : `${exam.scenariosPath}/${slug}`;
-      // The URL from before /scenarios and /exam existed. Old links and saved quiz answers use it.
+      // The URL from before /scenarios, /questions and /exam existed. Old links and saved quiz answers use it.
       const legacy = `${exam.path}/${slug}`;
       const group = { label, path, legacy, exam, items: [], sim, quiz: q.type === 'quiz' };
       groups.set(`${exam.key}/${key}`, group);
@@ -152,8 +162,8 @@ function groupByCategory(all) {
   return [...groups.values()];
 }
 
-// Certifications with quiz questions, in /questions/<exam>/mobile.json. Shown on every device.
-const mobileExams = ['cka', 'ckad'];
+// Certifications with quiz questions, in /questions/<exam>/quiz.json. Shown on every device.
+const mobileExams = ['cka', 'ckad', 'sc104', 'pca', 'kcsa', 'kcna'];
 
 function mobileMarkdown(item) {
   const code = item.code ? `\n\n\`\`\`bash\n${item.code}\n\`\`\`` : '';
@@ -167,7 +177,7 @@ async function loadMobile() {
   await Promise.all(exams.filter((e) => mobileExams.includes(e.key)).map(async (exam) => {
     let data;
     try {
-      const res = await fetch(`/questions/${exam.key}/mobile.json`, { cache: 'no-store' });
+      const res = await fetch(`/questions/${exam.key}/quiz.json`, { cache: 'no-store' });
       if (!res.ok) return;
       data = await res.json();
     } catch { return; }
@@ -274,7 +284,7 @@ function renderExam(exam) {
   const mock = mocks[exam.key];
   const done = progress(items);
   renderMenu(exam.label, exam.name, [{ grid: true, rows: [
-    row({ href: exam.scenariosPath, tile: '≡', title: 'Scenarios',
+    row({ href: exam.scenariosPath, tile: '≡', title: listName(exam),
       description: `${items.length} ${noun(items)} in ${topics.length} topics`,
       meta: `${done} / ${items.length}`, done, total: items.length }),
     mock
@@ -321,7 +331,7 @@ function renderMobileTopics(exam) {
 }
 
 function renderScenarios(exam) {
-  renderMenu(`${exam.label} Scenarios`, exam.name,
+  renderMenu(`${exam.label} ${listName(exam)}`, exam.name,
     [{ grid: true, rows: exam.categories.filter((c) => !c.sim).map(categoryRow) }]);
 }
 
@@ -443,6 +453,9 @@ function resolve() {
   if (categories.some((c) => c.exam.key === 'cka' && within(`/cka${path}`, c.legacy))) {
     path = `/cka${path}`;
   }
+  // Multiple-choice exams used to list their questions under /scenarios.
+  const old = exams.find((e) => e.choice && within(path, `/${e.key}/scenarios`));
+  if (old) path = `${old.scenariosPath}${path.slice(`/${old.key}/scenarios`.length)}`;
   // Links from before /scenarios and /exam: /cka/helm/4
   const moved = categories.find((c) => within(path, c.legacy));
   if (moved) path = moved.path + path.slice(moved.legacy.length);
@@ -496,14 +509,14 @@ function route() {
   if (!mock) closeMock();
 
   if (question && (c.sim || c.quiz)) {
-    setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Quiz' : 'Scenarios', topicsPath(c)], [c.label]);
+    setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Quiz' : listName(c.exam), topicsPath(c)], [c.label]);
   } else if (question) {
-    setCrumbs([c.exam.label, c.exam.path], ['Scenarios', c.exam.scenariosPath], [c.label, c.path], [question.name]);
+    setCrumbs([c.exam.label, c.exam.path], [listName(c.exam), c.exam.scenariosPath], [c.label, c.path], [question.name]);
   } else if (category) {
-    setCrumbs(['Exams', '/menu'], [c.exam.label, c.exam.path], ['Scenarios', c.exam.scenariosPath], [c.label]);
+    setCrumbs(['Exams', '/menu'], [c.exam.label, c.exam.path], [listName(c.exam), c.exam.scenariosPath], [c.label]);
     renderCategory(category);
   } else if (scenarios) {
-    setCrumbs(['Exams', '/menu'], [scenarios.label, scenarios.path], ['Scenarios']);
+    setCrumbs(['Exams', '/menu'], [scenarios.label, scenarios.path], [listName(scenarios)]);
     renderScenarios(scenarios);
   } else if (sims) {
     setCrumbs(['Exams', '/menu'], [sims.label, sims.path], ['Exam']);
@@ -525,7 +538,7 @@ function route() {
     renderHome();
   }
   const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label
-    ?? (mobile && `${mobile.label} Quiz`) ?? (mobileTopics && `${mobileTopics.label} Quiz topics`) ?? (scenarios && `${scenarios.label} Scenarios`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
+    ?? (mobile && `${mobile.label} Quiz`) ?? (mobileTopics && `${mobileTopics.label} Quiz topics`) ?? (scenarios && `${scenarios.label} ${listName(scenarios)}`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
   document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;

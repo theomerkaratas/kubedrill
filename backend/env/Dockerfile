@@ -1,6 +1,6 @@
 # Build from the repository root:  docker build -f backend/env/Dockerfile .
 # The helm binary, in a stage of its own so that Dependabot can update the image.
-FROM alpine/helm:3.19.0@sha256:aef9b56f64e866207d9591d0abd8f6d767b36aadd12edf68f8a719716d9d29c9 AS helm
+FROM alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba AS helm
 
 FROM docker:29-dind@sha256:13e787938caa6db4659ffe840640dddf1c406e2cff139d315df75c3407345ca5
 RUN apk add --no-cache bash python3 py3-aiohttp kind

@@ -152,8 +152,8 @@ function groupByCategory(all) {
   return [...groups.values()];
 }
 
-// Certifications with quiz questions, in /questions/<exam>/mobile.json. Shown on every device.
-const mobileExams = ['cka', 'ckad'];
+// Certifications with quiz questions, in /questions/<exam>/quiz.json. Shown on every device.
+const mobileExams = ['cka', 'ckad', 'sc104', 'pca', 'kcsa', 'kcna'];
 
 function mobileMarkdown(item) {
   const code = item.code ? `\n\n\`\`\`bash\n${item.code}\n\`\`\`` : '';
@@ -167,7 +167,7 @@ async function loadMobile() {
   await Promise.all(exams.filter((e) => mobileExams.includes(e.key)).map(async (exam) => {
     let data;
     try {
-      const res = await fetch(`/questions/${exam.key}/mobile.json`, { cache: 'no-store' });
+      const res = await fetch(`/questions/${exam.key}/quiz.json`, { cache: 'no-store' });
       if (!res.ok) return;
       data = await res.json();
     } catch { return; }

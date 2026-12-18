@@ -33,8 +33,8 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
 | Directory | What it is |
 |---|---|
 | `frontend/` | The web app, served by nginx |
-| `backend/env/` | Owns the cluster (kind in Docker-in-Docker), prepares questions, serves the terminal |
-| `backend/checker/` | Runs a question's `check.sh`. The same image runs `clusters.py`, which reports the CPU and RAM of the lab cluster for the **Sessions** list (the only service with the host's Docker socket) |
+| `backend/env/` | Owns the cluster (kind in Docker-in-Docker), prepares questions, serves the terminal, reports the cluster's CPU and RAM for the **Sessions** list |
+| `backend/checker/` | Runs a question's `check.sh`. |
 | `backend/auth/` | Sign up, sign in and sessions, stored in PostgreSQL |
 | `questions/` | All scenarios, as `<exam>/<category>/<id>/` (CKA: `cka/scenarios/...` and `cka/exams/...`). Scripts shared between them are in `_shared/`. `manifest.json` says which lab the pack fits |
 | `backend/questions/` | The image the questions are published in, and the script that copies them into the volume the other services read |

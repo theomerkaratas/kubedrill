@@ -111,11 +111,14 @@ export const describeAttempt = (s) => `${countOf(s)} / ${s.total} correct · ${m
 // the lab cluster that runs them is using. Finished sessions are not listed.
 const memory = (bytes) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`);
 
-async function usage() {
+// What the lab cluster uses, as "x.x CPU · N MB", or null when it can't be read.
+export async function usage() {
   try {
-    const res = await fetch('/api/clusters', { cache: 'no-store' });
-    const mine = (await res.json()).clusters?.find((c) => c.current);
-    return mine ? `${mine.cpu.toFixed(1)} CPU · ${memory(mine.memory)}` : null;
+    const res = await fetch('/api/env/usage', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const { cpu, memory: bytes } = await res.json();
+    if (!Number.isFinite(cpu) || !Number.isFinite(bytes)) return null;
+    return `${cpu.toFixed(1)} CPU · ${memory(bytes)}`;
   } catch { return null; }
 }
 

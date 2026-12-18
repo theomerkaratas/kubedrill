@@ -5,7 +5,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/index.html ./
 COPY frontend/src ./src
-RUN npm run build
+COPY VERSION ./VERSION
+RUN VITE_APP_VERSION="$(cat VERSION)" npm run build
 
 FROM nginx:1.27-alpine
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf

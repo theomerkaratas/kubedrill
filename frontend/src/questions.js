@@ -2,7 +2,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
 import { weekdays, weekSchedule } from './schedule.js';
-import { noteAnswer, noteSolved, setSessionsKey, sessionsPanel, visitTopic } from './sessions.js';
+import { noteAnswer, noteSolved, sessions, setSessionsKey, sessionsPanel, visitTopic } from './sessions.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -222,14 +222,27 @@ function el(tag, className, text) {
   return node;
 }
 
-function row({ href, tile, title, description, meta, done, total, solvedMark }) {
+// One icon for each kind of list, so that Scenarios, Questions, Exam and Quiz look the same on every page.
+const ICONS = {
+  scenarios: '<path d="M4 5h16v14H4z"/><path d="M7.5 10l3 2-3 2M12.5 15h4.5"/>',
+  questions: '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.2M12 17h.01"/>',
+  exam: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/>',
+  quiz: '<path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>',
+};
+function iconTile(kind) {
+  const tile = el('span', 'row-tile icon');
+  tile.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[kind]}</svg>`;
+  return tile;
+}
+
+function row({ href, tile, icon, title, description, meta, done, total, solvedMark }) {
   const node = el(href ? 'a' : 'div', href ? 'row' : 'row soon');
   if (href) node.href = href;
   if (solvedMark) node.classList.add('solved');
   const text = el('span', 'row-text');
   text.append(el('span', 'row-title', title));
   if (description) text.append(el('span', 'row-desc', description));
-  node.append(el('span', 'row-tile', tile), text);
+  node.append(icon ? iconTile(icon) : el('span', 'row-tile', tile), text);
   if (meta) {
     const side = el('span', 'row-side');
     side.append(el('span', 'row-meta', meta));
@@ -297,19 +310,25 @@ function renderExam(exam) {
   const sims = exam.categories.filter((c) => c.sim);
   const mock = mocks[exam.key];
   const done = progress(items);
+  // Like the other rows, the exam has a count and a bar: tasks solved in the simulators, or attempts of the timed exam.
+  const simItems = sims.flatMap((c) => c.items);
+  const attempts = sessions({ examKey: exam.key, area: 'Exam' }).length;
+  const examCount = mock
+    ? { meta: `${attempts} attempt${attempts === 1 ? '' : 's'}`, done: Math.min(attempts, 1), total: 1 }
+    : { meta: `${progress(simItems)} / ${simItems.length}`, done: progress(simItems), total: simItems.length };
   renderMenu(exam.label, exam.name, [{ grid: true, rows: [
-    row({ href: exam.scenariosPath, tile: '≡', title: listName(exam),
+    row({ href: exam.scenariosPath, icon: exam.choice ? 'questions' : 'scenarios', title: listName(exam),
       description: `${items.length} ${noun(items)} in ${topics.length} topics`,
       meta: `${done} / ${items.length}`, done, total: items.length }),
     mock
-      ? row({ href: `${exam.examPath}/1`, tile: '▶', title: 'Exam',
-          description: `${mock.questions} multiple-choice questions · ${mock.minutes} minutes · ${mock.passing}% to pass` })
+      ? row({ href: `${exam.examPath}/1`, icon: 'exam', title: 'Exam',
+          description: `${mock.questions} multiple-choice questions · ${mock.minutes} minutes · ${mock.passing}% to pass`, ...examCount })
       : sims.length
-        ? row({ href: exam.examPath, tile: '▶', title: 'Exam',
-            description: `${sims.length} exam simulator${sims.length === 1 ? '' : 's'} · 2 hours each` })
-        : row({ tile: '▶', title: 'Exam', description: 'No exam simulator yet', meta: 'Coming soon' }),
+        ? row({ href: exam.examPath, icon: 'exam', title: 'Exam',
+            description: `${sims.length} exam simulator${sims.length === 1 ? '' : 's'} · 2 hours each`, ...examCount })
+        : row({ icon: 'exam', title: 'Exam', description: 'No exam simulator yet', meta: 'Coming soon' }),
     ...(exam.mobile.length ? [mobileRow(exam)] : []),
-    ...(asked.length ? [row({ href: exam.questionsPath, tile: '?', title: 'Questions',
+    ...(asked.length ? [row({ href: exam.questionsPath, icon: 'questions', title: 'Questions',
       description: `${askedItems.length} questions in ${asked.length} topics`,
       meta: `${progress(askedItems)} / ${askedItems.length}`, done: progress(askedItems), total: askedItems.length })] : []),
   ] }], { examKey: exam.key });
@@ -318,7 +337,7 @@ function renderExam(exam) {
 function mobileRow(exam) {
   const all = exam.mobile.flatMap((c) => c.items);
   const done = progress(all);
-  return row({ href: exam.mobilePath, tile: '☝', title: 'Quiz',
+  return row({ href: exam.mobilePath, icon: 'quiz', title: 'Quiz',
     description: `${all.length} quick questions in ${exam.mobile.length} topics, no terminal needed`,
     meta: `${done} / ${all.length}`, done, total: all.length });
 }
@@ -338,7 +357,7 @@ function renderMobile(exam) {
       if (isToday) node.classList.add('today');
       return node;
     }) })),
-    { title: 'Or pick a subject', grid: true, rows: [row({ href: exam.mobileTopicsPath, tile: '≡', title: 'By topic',
+    { title: 'Or pick a subject', grid: true, rows: [row({ href: exam.mobileTopicsPath, icon: 'quiz', title: 'By topic',
       description: `All ${exam.mobile.length} topics` })] },
   ], { examKey: exam.key, area: 'Quiz' });
 }

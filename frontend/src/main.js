@@ -111,6 +111,8 @@ function initCopy() {
 }
 
 initTheme();
+// Set when the image is built, from the VERSION file.
+if (import.meta.env.VITE_APP_VERSION) document.getElementById('brand-version').textContent = `v${import.meta.env.VITE_APP_VERSION}`;
 requireUser().then((user) => {
   if (!user) return;
   setUser(user);

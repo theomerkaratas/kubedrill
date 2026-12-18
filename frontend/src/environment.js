@@ -46,6 +46,8 @@ let state = 'offline';
 let jobId = null;
 // The open scenario's setup has finished, so its terminal and its check are available.
 let scenarioReady = false;
+// When the environment of the open scenario became ready: the clock of its completion time.
+let readyAt = 0;
 // The setup request in flight. Coming back to its scenario waits for it again.
 let inflight = null;
 let busy = false;
@@ -209,6 +211,7 @@ async function prepare() {
   if (answer?.body.ok) {
     markPrepared(id);
     scenarioReady = true;
+    readyAt = Date.now();
     state = 'ready'; // until the next poll says otherwise
     unlockTerminals();
     updateButtons();
@@ -278,8 +281,8 @@ function showResult(kind, title, lines = [], output = '') {
   }
 }
 
-// While the panel is open, the backend pushes every step as it happens. Polling keeps
-// the badge up to date, and fills the panel if the stream isn't available.
+// The backend pushes every step as it happens, also while the panel is closed, so the badge
+// follows at once. Polling stays as a fallback if the stream isn't available.
 let stream = null;
 let live = false;
 let shownStatus = null;
@@ -297,7 +300,9 @@ function openStream() {
   stream = new EventSource('/api/env/events');
   stream.onmessage = (e) => {
     live = true;
-    showStatus(JSON.parse(e.data));
+    const status = JSON.parse(e.data);
+    showStatus(status);
+    applyStatus(status);
   };
   stream.onerror = () => { live = false; }; // EventSource reconnects by itself
   // "Running for" counts up between events too.
@@ -364,6 +369,13 @@ async function poll() {
     if (res.status === 401) return location.reload();
     if (res.ok) next = await res.json();
   } catch { /* stays offline */ }
+  applyStatus(next);
+  if (!live) showStatus(next);
+  setTimeout(poll, 2500);
+}
+
+// The state of the environment, from a poll or from the live stream, whichever is first.
+function applyStatus(next) {
   if (next.state === 'ready' && state !== 'ready') reconnectTerminals();
   state = next.state;
   jobId = next.job?.id ?? null;
@@ -372,10 +384,8 @@ async function poll() {
   const badge = $('env-status');
   badge.className = `status ${state}`;
   badge.textContent = state === 'starting' && next.detail ? next.detail : labels[state] ?? state;
-  if (!live) showStatus(next);
   updateButtons();
   prepareIfWanted();
-  setTimeout(poll, 2500);
 }
 
 async function action(url, pending, render) {
@@ -399,7 +409,8 @@ async function action(url, pending, render) {
 export function initEnvironment() {
   initLease();
   onQuestionChange((q, sameExam) => {
-    hold(Boolean(q) && q.type !== 'quiz');
+    // A scenario holds the cluster only from "Next"; an exam, which has no intro, from the start.
+    hold(Boolean(q) && q.type !== 'quiz' && q.category.sim);
     if (q) inScenario = q.type !== 'quiz' && !q.category.sim;
     if (!sameExam) scenarioReady = false;
     visit++;
@@ -410,6 +421,7 @@ export function initEnvironment() {
   });
   onScenarioStart((q) => {
     // An exam prepares all of its questions itself, once the candidate starts it.
+    hold(true);
     if (q.category.sim) return;
     scenarioReady = false;
     lockTerminals();
@@ -422,7 +434,8 @@ export function initEnvironment() {
     const { id } = currentQuestion();
     action(`/api/check/${id}`, 'Checking your answer...', (r) => {
       if (r.passed) {
-        markSolved(id);
+        markSolved(id, { minutes: Math.max(1, Math.round((Date.now() - readyAt) / 60000)),
+          score: `${r.checks?.filter((c) => c.ok).length ?? 0} / ${r.checks?.length ?? 0} checks passed` });
         emit('solved', id);
       }
       showResult(r.passed ? 'ok' : 'bad', r.passed ? 'Correct!' : 'Not correct yet', r.checks, r.error);
@@ -460,10 +473,8 @@ export function initEnvironment() {
   };
   // A hidden list has no height, so it can only be scrolled to its newest step once it opens.
   $('env-details').addEventListener('toggle', (e) => {
-    const list = $('env-details-log');
-    if (e.newState !== 'open') return closeStream();
-    list.scrollTop = list.scrollHeight;
-    openStream();
+    if (e.newState === 'open') $('env-details-log').scrollTop = $('env-details-log').scrollHeight;
   });
+  openStream();
   poll();
 }

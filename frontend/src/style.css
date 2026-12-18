@@ -807,3 +807,9 @@ body[data-page="auth"] #sessions-button { display: none; }
 .history h2 { font-size: 13px; font-weight: 600; }
 .history ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 65vh; overflow-y: auto; }
 .history p { margin-top: 8px; color: var(--muted); }
+
+.result-dialog { width: min(360px, calc(100vw - 28px)); padding: 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
+.result-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.result-dialog h2 { font-size: 14px; font-weight: 600; }
+.result-dialog p { margin-top: 8px; font: 13px var(--mono); color: var(--muted); }
+.result-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }

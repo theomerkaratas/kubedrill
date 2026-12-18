@@ -1,0 +1,1 @@
+Every Service gets a DNS name `<service>.<namespace>.svc.cluster.local`, answered by CoreDNS. Inside the same Namespace the short name `<service>` works. Lookups happen from a Pod, because the cluster DNS is not reachable from outside.

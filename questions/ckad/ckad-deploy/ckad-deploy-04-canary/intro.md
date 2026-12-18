@@ -1,0 +1,1 @@
+A **canary** release sends a small part of the traffic to the new version. With plain Kubernetes the share follows the number of Pods: a Service spreads requests over all Pods that match its selector.

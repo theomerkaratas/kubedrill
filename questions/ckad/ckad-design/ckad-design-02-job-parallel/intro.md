@@ -1,0 +1,1 @@
+A **Job** runs Pods until a number of them have finished successfully. `completions` is how many, `parallelism` how many run at the same time, `backoffLimit` how many retries before the Job is marked failed.

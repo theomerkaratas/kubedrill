@@ -1,0 +1,1 @@
+Hooks can also run when a release is **uninstalled**: `pre-delete` before its resources are removed and `post-delete` after. Helm reads the hooks of the release as it was *installed*, not from the chart on disk, so a new hook needs an upgrade first.

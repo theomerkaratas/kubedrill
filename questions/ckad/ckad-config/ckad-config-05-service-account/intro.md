@@ -1,0 +1,1 @@
+Pods run as a **ServiceAccount** and by default get a token for the API server mounted at `/var/run/secrets/kubernetes.io/serviceaccount`. A Pod that never talks to the API should not get it: `automountServiceAccountToken: false`.

@@ -1,0 +1,1 @@
+A **securityContext** limits what a container may do. Common settings: a fixed non-root user, a read-only root file system, no privilege escalation and no Linux capabilities. Some are set per Pod, some only per container.

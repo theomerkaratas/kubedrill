@@ -1,5 +1,6 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { addExam } from './sessions.js';
 
 // Multiple-choice exams, laid out like the Linux Foundation's exam screen: one question at a
 // time with Previous / Next and "Flag for review", a review screen with "Finish Exam", and no
@@ -212,6 +213,11 @@ function renderResult() {
   const percent = Math.floor((100 * correct) / state.ids.length);
   const passed = percent >= ctx.config.passing;
   const minutes = Math.max(1, Math.round((state.finishedAt - (state.endsAt - ctx.config.minutes * 60000)) / 60000));
+  if (!state.recorded) {
+    state.recorded = true;
+    save();
+    addExam({ examKey: ctx.exam.key, exam: ctx.exam.label, topic: 'Exam', solved: correct, total: state.ids.length, minutes, passed });
+  }
   const card = el('div', 'mock-card mock-result');
   card.append(el('h1', passed ? 'ok' : 'bad', `${percent}% · ${passed ? 'Passed' : 'Not passed'}`),
     el('p', 'mock-sub', `${correct} of ${state.ids.length} correct in ${minutes} min. ${ctx.config.passing}% is needed to pass.`));

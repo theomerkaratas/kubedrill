@@ -2,6 +2,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
 import { weekdays, weekSchedule } from './schedule.js';
+import { noteAnswer, noteSolved, setSessionsKey, sessionsPanel, visitTopic } from './sessions.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -66,6 +67,7 @@ export function restartScenario() {
 let solvedKey = 'solved';
 export function setUser(user) {
   solvedKey = `solved:${user.id}`;
+  setSessionsKey(`${solvedKey}:sessions`);
 }
 export const userKey = (name) => `${solvedKey}:${name}`;
 
@@ -121,11 +123,14 @@ function solved() {
 
 export function markSolved(id) {
   try { localStorage.setItem(solvedKey, JSON.stringify([...solved().add(id)])); } catch {}
+  noteSolved(id);
 }
 
 // An exam whose questions are all multiple choice (KCNA, KCSA, PCA, CNPA) has questions, not
 // scenarios, so its list lives at /<exam>/questions. /<exam>/scenarios still works.
 const listName = (exam) => (exam.choice ? 'Questions' : 'Scenarios');
+// What a topic is called in the list of sessions.
+const topicArea = (c) => (c.mobile ? 'Quiz' : c.quiz ? 'Questions' : 'Scenarios');
 
 function groupByCategory(all) {
   const groups = new Map();
@@ -239,17 +244,18 @@ function row({ href, tile, title, description, meta, done, total, solvedMark }) 
   return node;
 }
 
-function renderMenu(title, subtitle, sections) {
+function renderMenu(title, subtitle, sections, filter) {
   const page = el('div', 'menu-page');
   const head = el('div', 'menu-head');
   head.append(el('h1', '', title), el('p', '', subtitle));
   page.append(head);
   for (const section of sections.filter((s) => s.rows.length)) {
-    const list = el('div', section.grid ? 'rows grid' : 'rows');
+    const list = el('div', section.grid ? `rows grid${section.grid === 2 ? ' two' : ''}` : 'rows');
     list.append(...section.rows);
     if (section.title) page.append(el('h3', 'menu-section', section.title));
     page.append(list);
   }
+  if (filter) page.append(sessionsPanel(filter));
   menu.replaceChildren(page);
   menu.scrollTop = 0;
 }
@@ -263,6 +269,7 @@ const noun = (items) => (items.every((q) => q.type === 'quiz') ? 'questions' : '
 
 function renderHome() {
   renderMenu('Choose a track', 'Hands-on labs, exam simulators and practice questions.', [{
+    grid: 2,
     rows: exams.map((exam) => {
       const items = exam.categories.flatMap((c) => c.items);
       if (!items.length) return row({ tile: exam.label, title: exam.name || exam.label, meta: 'Coming soon' });
@@ -270,7 +277,7 @@ function renderHome() {
       return row({ href: exam.path, tile: exam.label, title: exam.name || exam.label,
         meta: `${done} / ${items.length} ${noun(items)}`, done, total: items.length });
     }),
-  }]);
+  }], {});
 }
 
 function categoryRow(c, i) {
@@ -305,7 +312,7 @@ function renderExam(exam) {
     ...(asked.length ? [row({ href: exam.questionsPath, tile: '?', title: 'Questions',
       description: `${askedItems.length} questions in ${asked.length} topics`,
       meta: `${progress(askedItems)} / ${askedItems.length}`, done: progress(askedItems), total: askedItems.length })] : []),
-  ] }]);
+  ] }], { examKey: exam.key });
 }
 
 function mobileRow(exam) {
@@ -333,21 +340,23 @@ function renderMobile(exam) {
     }) })),
     { title: 'Or pick a subject', grid: true, rows: [row({ href: exam.mobileTopicsPath, tile: '≡', title: 'By topic',
       description: `All ${exam.mobile.length} topics` })] },
-  ]);
+  ], { examKey: exam.key, area: 'Quiz' });
 }
 
 function renderMobileTopics(exam) {
-  renderMenu(`${exam.label} Quiz topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }]);
+  renderMenu(`${exam.label} Quiz topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }],
+    { examKey: exam.key, area: 'Quiz' });
 }
 
 function renderScenarios(exam, quiz = exam.choice) {
   renderMenu(`${exam.label} ${quiz ? 'Questions' : 'Scenarios'}`, exam.name,
-    [{ grid: true, rows: exam.categories.filter((c) => !c.sim && c.quiz === quiz).map(categoryRow) }]);
+    [{ grid: true, rows: exam.categories.filter((c) => !c.sim && c.quiz === quiz).map(categoryRow) }],
+    { examKey: exam.key, area: quiz ? 'Questions' : 'Scenarios' });
 }
 
 function renderSims(exam) {
   renderMenu(`${exam.label} Exams`, exam.name,
-    [{ grid: true, rows: exam.categories.filter((c) => c.sim).map(categoryRow) }]);
+    [{ grid: true, rows: exam.categories.filter((c) => c.sim).map(categoryRow) }], { examKey: exam.key, area: 'Exam' });
 }
 
 function renderCategory(c) {
@@ -355,7 +364,7 @@ function renderCategory(c) {
   renderMenu(c.label, `${c.items.length} ${noun(c.items)} · ${progress(c.items)} solved`, [{
     rows: c.items.map((q, i) => row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
       title: q.name, description: q.description, solvedMark: done.has(q.id) })),
-  }]);
+  }], { examKey: c.exam.key, area: topicArea(c), topic: c.label });
 }
 
 function setCrumbs(...parts) {
@@ -517,7 +526,13 @@ function route() {
   // One level up, also when the page was opened from a bookmark.
   document.getElementById('back').href = question ? (c.sim ? c.exam.examPath : c.quiz ? topicsPath(c) : c.path)
     : category ? c.listPath : mobileTopics?.mobilePath ?? (scenarios || questionsList || sims || mock || mobile)?.path ?? '/menu';
+  // On an exam screen (an exam simulator task or a timed exam) the way out is called Exit.
+  document.getElementById('back').textContent = (question && c.sim) || mock ? '← Exit' : '← Back';
   if (!mock) closeMock();
+  if (question && !c.sim) {
+    visitTopic({ id: c.path, examKey: c.exam.key, exam: c.exam.label, area: topicArea(c), topic: c.label,
+      ids: c.items.map((item) => item.id), total: c.items.length });
+  }
 
   if (question && (c.sim || c.quiz)) {
     setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Quiz' : c.listName, topicsPath(c)], [c.label]);
@@ -711,6 +726,7 @@ async function loadQuiz(q) {
     const b = quizButton('', 'quiz-option', () => {
       saveQuizAnswers(c, { ...quizAnswers(c), [q.id]: { text: o.text, correct: o.correct } });
       if (o.correct) markSolved(q.id);
+      noteAnswer(q.id);
       drawSteps();
       reveal(o);
     });
@@ -760,7 +776,7 @@ function showQuizResults(q) {
       goToQuestion(c.items[0]);
     }),
     back);
-  card.append(nav);
+  card.append(nav, sessionsPanel({ examKey: c.exam.key, area: topicArea(c), topic: c.label }));
   const box = document.getElementById('quiz');
   box.replaceChildren(card);
   box.scrollTop = 0;

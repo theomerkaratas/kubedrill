@@ -2,7 +2,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
 import { weekdays, weekSchedule } from './schedule.js';
-import { noteAnswer, noteSolved, sessions, setSessionsKey, sessionsPanel, visitTopic } from './sessions.js';
+import { noteAnswer, noteSolved, sessions, setSessionsKey, visitTopic } from './sessions.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -257,7 +257,7 @@ function row({ href, tile, icon, title, description, meta, done, total, solvedMa
   return node;
 }
 
-function renderMenu(title, subtitle, sections, filter) {
+function renderMenu(title, subtitle, sections) {
   const page = el('div', 'menu-page');
   const head = el('div', 'menu-head');
   head.append(el('h1', '', title), el('p', '', subtitle));
@@ -268,7 +268,6 @@ function renderMenu(title, subtitle, sections, filter) {
     if (section.title) page.append(el('h3', 'menu-section', section.title));
     page.append(list);
   }
-  if (filter) page.append(sessionsPanel(filter));
   menu.replaceChildren(page);
   menu.scrollTop = 0;
 }
@@ -290,7 +289,7 @@ function renderHome() {
       return row({ href: exam.path, tile: exam.label, title: exam.name || exam.label,
         meta: `${done} / ${items.length} ${noun(items)}`, done, total: items.length });
     }),
-  }], {});
+  }]);
 }
 
 function categoryRow(c, i) {
@@ -331,7 +330,7 @@ function renderExam(exam) {
     ...(asked.length ? [row({ href: exam.questionsPath, icon: 'questions', title: 'Questions',
       description: `${askedItems.length} questions in ${asked.length} topics`,
       meta: `${progress(askedItems)} / ${askedItems.length}`, done: progress(askedItems), total: askedItems.length })] : []),
-  ] }], { examKey: exam.key });
+  ] }]);
 }
 
 function mobileRow(exam) {
@@ -359,23 +358,21 @@ function renderMobile(exam) {
     }) })),
     { title: 'Or pick a subject', grid: true, rows: [row({ href: exam.mobileTopicsPath, icon: 'quiz', title: 'By topic',
       description: `All ${exam.mobile.length} topics` })] },
-  ], { examKey: exam.key, area: 'Quiz' });
+  ]);
 }
 
 function renderMobileTopics(exam) {
-  renderMenu(`${exam.label} Quiz topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }],
-    { examKey: exam.key, area: 'Quiz' });
+  renderMenu(`${exam.label} Quiz topics`, exam.name, [{ grid: true, rows: exam.mobile.map(categoryRow) }]);
 }
 
 function renderScenarios(exam, quiz = exam.choice) {
   renderMenu(`${exam.label} ${quiz ? 'Questions' : 'Scenarios'}`, exam.name,
-    [{ grid: true, rows: exam.categories.filter((c) => !c.sim && c.quiz === quiz).map(categoryRow) }],
-    { examKey: exam.key, area: quiz ? 'Questions' : 'Scenarios' });
+    [{ grid: true, rows: exam.categories.filter((c) => !c.sim && c.quiz === quiz).map(categoryRow) }]);
 }
 
 function renderSims(exam) {
   renderMenu(`${exam.label} Exams`, exam.name,
-    [{ grid: true, rows: exam.categories.filter((c) => c.sim).map(categoryRow) }], { examKey: exam.key, area: 'Exam' });
+    [{ grid: true, rows: exam.categories.filter((c) => c.sim).map(categoryRow) }]);
 }
 
 function renderCategory(c) {
@@ -383,7 +380,7 @@ function renderCategory(c) {
   renderMenu(c.label, `${c.items.length} ${noun(c.items)} · ${progress(c.items)} solved`, [{
     rows: c.items.map((q, i) => row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
       title: q.name, description: q.description, solvedMark: done.has(q.id) })),
-  }], { examKey: c.exam.key, area: topicArea(c), topic: c.label });
+  }]);
 }
 
 function setCrumbs(...parts) {
@@ -795,7 +792,7 @@ function showQuizResults(q) {
       goToQuestion(c.items[0]);
     }),
     back);
-  card.append(nav, sessionsPanel({ examKey: c.exam.key, area: topicArea(c), topic: c.label }));
+  card.append(nav);
   const box = document.getElementById('quiz');
   box.replaceChildren(card);
   box.scrollTop = 0;

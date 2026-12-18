@@ -97,51 +97,28 @@ function result(s) {
   return `${solved}${s.area === 'Scenarios' || s.answered.length === countOf(s) ? '' : ` of ${s.answered.length} answered`} · ${minutesOf(s)} min`;
 }
 
-function line(s, withTopic) {
+function line(s) {
   const li = el('li', 'session');
   const text = el('span', 'session-text');
-  text.append(el('span', 'session-title', withTopic ? `${s.exam} · ${s.area} · ${s.topic}` : result(s)),
-    el('span', 'session-meta', withTopic ? result(s) : when(s.ended)));
-  li.append(text);
-  if (withTopic) li.append(el('span', 'session-when', when(s.ended)));
+  text.append(el('span', 'session-title', `${s.exam} · ${s.area} · ${s.topic}`), el('span', 'session-meta', result(s)));
+  li.append(text, el('span', 'session-when', when(s.ended)));
   return li;
 }
 
-const history = () => document.getElementById('history');
-
-function openHistory() {
+// The Sessions button in the top bar opens the list of all sessions, newest first.
+function render() {
   const all = sessions();
   const list = document.getElementById('history-list');
-  list.replaceChildren(...all.map((s) => line(s, true)));
+  list.replaceChildren(...all.map((s, n) => {
+    const li = line(s);
+    if (n === 0) li.querySelector('.session-title').append(el('span', 'session-latest', 'Last session'));
+    return li;
+  }));
   document.getElementById('history-empty').hidden = all.length > 0;
-  history().showPopover();
 }
 
-// The last sessions of a page, with a button for all of them. A filter picks which ones.
-export function sessionsPanel(filter) {
-  const mine = sessions(filter);
-  const box = el('section', 'sessions');
-  const head = el('div', 'sessions-head');
-  head.append(el('h3', 'menu-section', 'Sessions'));
-  if (sessions().length) {
-    const all = el('button', 'sessions-all', 'All sessions');
-    all.type = 'button';
-    all.onclick = openHistory;
-    head.append(all);
-  }
-  box.append(head);
-  if (!mine.length) {
-    box.append(el('p', 'sessions-empty', 'No sessions here yet. Solve a question to start one.'));
-    return box;
-  }
-  const [last, ...earlier] = mine;
-  const lastBox = el('div', 'session-last');
-  lastBox.append(el('span', 'session-kicker', 'Last session'), el('strong', '', result(last)), el('span', 'session-meta', when(last.ended)));
-  box.append(lastBox);
-  if (earlier.length) {
-    const list = el('ul', 'sessions-list');
-    list.append(...earlier.slice(0, 4).map((s) => line(s, false)));
-    box.append(el('span', 'session-kicker', 'Before that'), list);
-  }
-  return box;
+export function initSessions() {
+  document.getElementById('history').addEventListener('toggle', (e) => {
+    if (e.newState === 'open') render();
+  });
 }

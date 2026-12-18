@@ -6,7 +6,9 @@ import { weekdays, weekSchedule } from '../src/schedule.js';
 
 const questions = new URL('../../questions/', import.meta.url);
 const exams = ['cka', 'ckad', 'sc104', 'pca', 'kcsa', 'kcna'];
-const perTopic = 30;
+// SC104, PCA and KCSA have 40 questions a topic, so their schedule is 8 weeks.
+const counts = { sc104: 40, pca: 40, kcsa: 40 };
+const perTopicOf = (exam) => counts[exam] ?? 30;
 const read = (exam) => JSON.parse(readFileSync(new URL(`${exam}/quiz.json`, questions), 'utf8')).topics;
 // Topic folders are `<exam>-<slug>` (CKA keeps its scenarios in a `scenarios` folder).
 const folders = (exam) => (exam === 'cka'
@@ -24,6 +26,7 @@ test('phones and tablets are mobile, desktops are not', () => {
 });
 
 for (const exam of exams) {
+  const perTopic = perTopicOf(exam);
   test(`${exam}: every topic has quiz questions`, () => {
     assert.deepEqual(read(exam).map((t) => t.slug).sort(), folders(exam));
   });
@@ -47,6 +50,7 @@ for (const exam of exams) {
 }
 
 for (const exam of exams) {
+  const perTopic = perTopicOf(exam);
   test(`the ${exam} schedule is ${perTopic / 5} weeks of Monday to Friday, one question per topic a day`, () => {
     const topics = read(exam).map((t) => ({ items: t.questions.map((_, n) => `${t.slug}/${n}`) }));
     const days = weekSchedule(topics);

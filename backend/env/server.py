@@ -15,6 +15,7 @@ from aiohttp import WSMsgType, web
 import content
 from lifecycle import DELETED, Lifecycle, describe, explain_timeout, read_index, setup_progress
 from parallel import parallel_safe
+from usage import summarize
 from paths import question_file
 
 CLUSTER = "cka"
@@ -312,6 +313,15 @@ async def get_status(_):
     return web.json_response(life.status())
 
 
+async def get_usage(_):
+    """What the lab's containers use. Read-only: asks the nested Docker, never the host's."""
+    code, out = await run("docker", "stats", "--no-stream", "--no-trunc", "--format", "{{json .}}", timeout=30)
+    used = summarize(out) if code == 0 else None
+    if used is None:
+        return web.json_response({"error": "No usage to report"}, status=503)
+    return web.json_response(used, headers={"Cache-Control": "no-store"})
+
+
 async def lease(request):
     life.acquire(request.match_info["id"])
     return web.json_response(life.status())
@@ -539,6 +549,7 @@ app.on_startup.append(on_startup)
 app.add_routes([
     web.get("/api/env/status", get_status),
     web.get("/api/env/events", events),
+    web.get("/api/env/usage", get_usage),
     web.post("/api/env/prepare/{id}", prepare),
     web.post("/api/env/prepare-parallel", prepare_parallel),
     web.post("/api/env/reset", reset),

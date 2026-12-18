@@ -1,4 +1,4 @@
-# Fix a binding to the wrong account
+# Forbidden listing Events
 
 ServiceAccount `notifier` in Namespace `rx-bot` gets `Forbidden` when listing Events, although Role `event-reader` was created for it. Find the mistake and fix it.
 

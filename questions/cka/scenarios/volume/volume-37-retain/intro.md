@@ -1,1 +1,1 @@
-The reclaim policy decides what happens to the volume after the claim is deleted.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

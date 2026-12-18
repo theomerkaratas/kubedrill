@@ -1,1 +1,1 @@
-A Secret mounted as a volume appears as files. The volume's `defaultMode` sets their permissions (octal in YAML, `0400` = read for the owner only). Secret volumes are always `readOnly`.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

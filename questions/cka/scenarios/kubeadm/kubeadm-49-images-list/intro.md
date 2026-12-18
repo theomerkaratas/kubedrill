@@ -1,1 +1,1 @@
-In an air-gapped install this list is what you mirror first.
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

@@ -1,1 +1,1 @@
-RBAC has no deny rules. Taking access away means editing what grants it.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

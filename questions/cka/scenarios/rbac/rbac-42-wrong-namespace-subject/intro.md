@@ -1,1 +1,1 @@
-A ServiceAccount subject consists of a name **and** a Namespace.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

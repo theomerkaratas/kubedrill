@@ -1,1 +1,1 @@
-Node health is a list of conditions, and Ready is the one that matters first.
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

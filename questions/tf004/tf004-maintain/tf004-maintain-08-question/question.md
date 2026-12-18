@@ -1,9 +1,9 @@
 What is `terraform console` used for?
 
-- [ ] To open a web console of the cloud provider
-- [ ] To run a saved plan interactively
-- [ ] To edit the state file
-- [x] To try expressions and functions against the current configuration and state
+- [ ] To open a web console of the cloud provider from the terminal
+- [ ] To run a saved plan interactively, one resource at a time
+- [ ] To edit the state file by hand with a built-in safe editor
+- [x] To try out expressions against the configuration and state
 
 ---
 

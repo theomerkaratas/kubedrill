@@ -2,9 +2,8 @@
 
 You need the network ranges of this cluster for a firewall request.
 
-1. Find them in the ConfigMap `kubeadm-config` in Namespace `kube-system`
-2. Write the Pod range into `/course/ka15/pods.txt` and the Service range into `/course/ka15/services.txt`, only the CIDR in each
-3. Sanity check: do the IPs in `kubectl get pods -A -o wide` and `kubectl get svc -A` fit into those ranges?
+1. Write the Pod range into `/course/ka15/pods.txt` and the Service range into `/course/ka15/services.txt`, only the CIDR in each
+2. Sanity check: do the IPs in `kubectl get pods -A -o wide` and `kubectl get svc -A` fit into those ranges?
 
 <details>
 <summary>Hint 1</summary>

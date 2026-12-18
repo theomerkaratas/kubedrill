@@ -18,10 +18,10 @@
     {
      "text": "In which order are values merged, from lowest to highest priority?",
      "options": [
-      "`--set`, `-f` files, chart defaults",
-      "`-f` files, chart defaults, `--set`",
-      "Chart defaults, `--set`, `-f` files",
-      "Chart defaults, parent chart values, `-f` files in the order given, then `--set`"
+      "`--set`, then `-f` files in the order given, then chart defaults",
+      "`-f` files in the order given, then chart defaults, then `--set`",
+      "Chart defaults, then `--set`, then `-f` files in the order given",
+      "Chart defaults, `-f` files in the order given, then `--set`"
      ],
      "answer": 3,
      "why": "Later sources override earlier ones, so `--set` always wins."
@@ -40,9 +40,9 @@
     {
      "text": "What does `--set-file key=path` do?",
      "options": [
-      "Loads a values file with that name",
+      "Loads a values file with that name into the release",
       "Sets the value to the contents of the file",
-      "Writes the value into the file",
+      "Writes the value of the key into the file at that path",
       "Copies the file into the chart"
      ],
      "answer": 1,
@@ -84,9 +84,9 @@
     {
      "text": "What does `helm upgrade --reuse-values` do?",
      "options": [
-      "Uses the chart's defaults again",
-      "Copies values from another release",
-      "Starts from the values of the last release and merges your new ones on top",
+      "Uses the chart's defaults again and drops the earlier values",
+      "Copies the values of another release into this release",
+      "Starts from the last release's values and merges yours on top",
       "Keeps the chart version"
      ],
      "answer": 2,
@@ -95,9 +95,9 @@
     {
      "text": "What does `--reset-values` do on upgrade?",
      "options": [
-      "Deletes the release's values",
+      "Deletes the release's stored values and the release itself",
       "Resets the revision number",
-      "Resets values to the chart's defaults, before applying the ones you pass",
+      "Resets values to the chart's defaults, then applies yours",
       "Restores the previous revision"
      ],
      "answer": 2,
@@ -106,9 +106,9 @@
     {
      "text": "What are `global` values?",
      "options": [
-      "Values that apply to all releases in the cluster",
-      "Values under the `global` key that the parent chart and all subcharts can read",
-      "Values that can't be overridden",
+      "Values that apply to every release in the whole cluster",
+      "Values under `global` that the parent and all subcharts can read",
+      "Values that can't be overridden by users, parent charts or subcharts",
       "Values stored in a Secret"
      ],
      "answer": 1,
@@ -118,9 +118,9 @@
      "text": "How do you override a subchart's value from the parent chart's `values.yaml`?",
      "options": [
       "Put it under a key with the subchart's name",
-      "Put it under `subcharts:`",
+      "Put it under a `subcharts:` key in the parent's `values.yaml`",
       "Put it in the subchart's `values.yaml`",
-      "Use `--subchart-set`"
+      "Pass it with the `--subchart-set` flag when you install"
      ],
      "answer": 0,
      "why": "For a subchart `postgresql`, use `postgresql.auth.username` and so on."
@@ -128,9 +128,9 @@
     {
      "text": "How do you set an annotation whose key contains dots, such as `a.b/c`, with `--set`?",
      "options": [
-      "Wrap the key in double quotes",
+      "Wrap the whole key in double quotes, such as `\"a.b/c\"`",
       "Use `--set-dot`",
-      "You can't",
+      "You can't, such keys only work in a values file",
       "Escape each dot with a backslash: `a\\.b/c`"
      ],
      "answer": 3,
@@ -161,10 +161,10 @@
     {
      "text": "You run `helm install web ./chart --set a=1 --set a=2`. What is `a`?",
      "options": [
-      "`1`",
+      "`1`, because the first one wins",
       "`2`, because the last one wins",
-      "A list with both",
-      "An error"
+      "A list with both values, `[1, 2]`",
+      "An error, because the key is set twice"
      ],
      "answer": 1,
      "why": "Repeated values override each other from left to right."
@@ -184,9 +184,9 @@
      "text": "What does `helm install --dry-run --debug` print?",
      "options": [
       "The computed values and the rendered manifests, without installing",
-      "Only the chart's metadata",
-      "The logs of the Pods",
-      "The release history"
+      "Only the chart's metadata from `Chart.yaml`, with nothing rendered at all",
+      "The logs of the Pods that the release would create",
+      "The release history and the notes of every revision"
      ],
      "answer": 0,
      "why": "It's the quickest way to see what your values have caused."
@@ -194,9 +194,9 @@
     {
      "text": "What is `--set-json` for?",
      "options": [
-      "Printing values as JSON",
-      "Loading a JSON values file",
-      "Converting the chart to JSON",
+      "Printing the values of a release as JSON text",
+      "Loading a values file that is written in JSON",
+      "Converting the whole chart to JSON before it is installed or packaged",
       "Setting a value to a JSON structure, such as a map or a list"
      ],
      "answer": 3,
@@ -205,10 +205,10 @@
     {
      "text": "What does `--post-renderer` do?",
      "options": [
-      "Renders the chart again after install",
-      "Prints the notes after install",
+      "Renders the chart a second time after the install is done",
+      "Prints the notes of the chart one more time after the install is done",
       "Runs a program on the rendered manifests before they are installed",
-      "Renders hooks only"
+      "Renders only the hook resources of the chart"
      ],
      "answer": 2,
      "why": "It's how teams apply a final patch, for example with kustomize, without forking a chart."
@@ -216,10 +216,10 @@
     {
      "text": "The schema of a chart wants an integer for `replicas`, and a user passes `--set replicas=three`. What happens?",
      "options": [
-      "Helm converts it to 3",
+      "Helm converts the text to the number 3 and goes on",
       "The install fails with a schema validation error",
-      "It's installed and the Pod fails",
-      "The default is used"
+      "It's installed, and then the Pod fails to start",
+      "The default value is used and a warning is printed"
      ],
      "answer": 1,
      "why": "Schema validation protects users from wrong values early."
@@ -359,7 +359,7 @@
      "text": "What does `helm get values <release> --all` print?",
      "options": [
       "The user-supplied values merged with the chart defaults",
-      "Only the values passed with `--set`",
+      "Only the values that were passed with `--set` flags",
       "The values of every release in the namespace",
       "The values of the chart as it is in the repository"
      ],
@@ -369,9 +369,9 @@
     {
      "text": "You pass `-f a.yaml -f b.yaml`, and both set `replicas`. Which one wins?",
      "options": [
-      "`a.yaml`, because the first file is read first",
-      "Neither, Helm stops with a conflict error",
-      "The one with the larger number",
+      "`a.yaml`, because the first file has the highest priority",
+      "Neither, Helm stops with a values conflict error",
+      "The one with the larger number of keys",
       "`b.yaml`, because later files override earlier ones"
      ],
      "answer": 3,
@@ -403,9 +403,9 @@
      "text": "What does the file `values.schema.json` do when a user runs `helm install`?",
      "options": [
       "Helm validates the final values against it and stops on a mismatch",
-      "It provides the default values of the chart",
-      "It lists the values that are shown in `helm show values`",
-      "It is rendered as a template"
+      "It provides the default values of the chart as a JSON file instead of YAML",
+      "It lists the values that are shown by `helm show values`",
+      "It is rendered as a template and installed with the chart"
      ],
      "answer": 0,
      "why": "The same check also runs for `helm lint`, `helm template` and `helm upgrade`."
@@ -413,10 +413,10 @@
     {
      "text": "What does `helm upgrade --install web ./chart` do?",
      "options": [
-      "Upgrades the release and then installs it a second time",
-      "Installs the chart under a new name every time",
-      "Fails if the release already exists",
-      "Installs the release if it doesn't exist, and upgrades it if it does"
+      "Upgrades the release and then installs it a second time next to it",
+      "Installs the chart under a new release name every time",
+      "Fails with an error if the release already exists",
+      "Installs the release if it doesn't exist, upgrades it if it does"
      ],
      "answer": 3,
      "why": "It is the usual command for pipelines that run again and again."
@@ -424,10 +424,10 @@
     {
      "text": "What does `helm upgrade --reset-then-reuse-values` do?",
      "options": [
-      "Deletes all values of the release",
+      "Deletes all values of the release and reinstalls the chart",
       "Reuses only the values of the last release and ignores new chart defaults",
-      "Resets to the chart's new defaults, then reapplies the values of the last release and the ones on the command line",
-      "Resets the values but ignores the command line"
+      "Resets to the chart's new defaults, then reapplies the last values and yours",
+      "Resets the values but ignores the ones on the command line"
      ],
      "answer": 2,
      "why": "It avoids the problem of `--reuse-values`, which ignores new defaults of the chart."
@@ -435,10 +435,10 @@
     {
      "text": "What happens when `--set replicas=3` and `-f values.yaml` with `replicas: 5` are both given?",
      "options": [
-      "`replicas` is 5, because files win over flags",
+      "`replicas` is 5, because values files win over flags",
       "`replicas` is 3, because `--set` has the highest priority",
-      "`replicas` is 8, the two are added",
-      "Helm stops and asks which one to use"
+      "`replicas` is 8, because the two values are added",
+      "Helm stops and asks which one of them to use"
      ],
      "answer": 1,
      "why": "`--set` overrides every values file."
@@ -464,9 +464,9 @@
      "text": "Where does a chart with `apiVersion: v2` declare its dependencies?",
      "options": [
       "In `Chart.yaml`, under `dependencies`",
-      "In `requirements.yaml`",
-      "In `values.yaml`",
-      "In `dependencies.json`"
+      "In a separate file named `requirements.yaml`",
+      "In `values.yaml`, under a `dependencies` key",
+      "In a file named `dependencies.json` at the root"
      ],
      "answer": 0,
      "why": "`requirements.yaml` was used by charts with `apiVersion: v1`."
@@ -485,10 +485,10 @@
     {
      "text": "What is the difference between `helm dependency update` and `helm dependency build`?",
      "options": [
-      "`build` is for charts, `update` is for repositories",
-      "`update` only lists dependencies",
-      "`update` resolves versions from `Chart.yaml` and rewrites the lock, `build` uses the exact versions in `Chart.lock`",
-      "They are the same"
+      "`build` is meant for charts, `update` is meant for repositories only",
+      "`update` only lists the dependencies, `build` downloads and installs them",
+      "`update` resolves versions and rewrites the lock, `build` uses `Chart.lock`",
+      "They are the same command, `build` is just an older name for `update`"
      ],
      "answer": 2,
      "why": "`build` gives reproducible results, for example in CI."
@@ -496,10 +496,10 @@
     {
      "text": "What does `Chart.lock` contain?",
      "options": [
-      "The chart's values",
+      "The chart's default values, frozen for the next release",
       "The exact resolved versions of the dependencies and a digest",
-      "The release history",
-      "The signing key"
+      "The release history of the chart in the cluster",
+      "The key that is used to sign the chart package"
      ],
      "answer": 1,
      "why": "Commit it, so that everybody builds with the same versions."
@@ -507,10 +507,10 @@
     {
      "text": "What does the `condition` field of a dependency do?",
      "options": [
-      "Sets the chart version range",
+      "Sets the version range that the chart accepts for the dependency",
       "Enables or disables the subchart by a value, such as `redis.enabled`",
-      "Decides the install order",
-      "Adds a hook"
+      "Decides in which order the subcharts are installed",
+      "Adds a hook that runs when the subchart is installed"
      ],
      "answer": 1,
      "why": "The value path is a comma-separated list of boolean paths in values."
@@ -518,10 +518,10 @@
     {
      "text": "What do `tags` do in a dependency?",
      "options": [
-      "Group subcharts so that they can be enabled or disabled together",
-      "Add labels to the subchart's Pods",
-      "Set Docker image tags",
-      "Pin the version"
+      "Group subcharts so that they can be switched on or off together",
+      "Add labels to the Pods of the subchart that carry the tag",
+      "Set the image tags of the containers in the subchart",
+      "Pin the version of the dependency to an exact tag"
      ],
      "answer": 0,
      "why": "They are enabled with `tags.<name>: true` in values."
@@ -529,9 +529,9 @@
     {
      "text": "What is `alias` used for?",
      "options": [
-      "Shortening the repository URL",
-      "Renaming the parent chart",
-      "Hiding a dependency",
+      "Shortening the repository URL of a dependency in `Chart.yaml`",
+      "Renaming the parent chart when it's used as a dependency",
+      "Hiding a dependency from `helm dependency list` output",
       "Installing the same chart more than once under different names"
      ],
      "answer": 3,
@@ -540,10 +540,10 @@
     {
      "text": "What does `import-values` do?",
      "options": [
-      "Imports a values file from a URL",
-      "Loads values from a Secret",
+      "Imports a values file from a URL into the chart's values",
+      "Loads the values of the chart from a Kubernetes Secret",
       "Copies values from a subchart into the parent's values",
-      "Copies parent values to all subcharts"
+      "Copies the values of the parent into all of its subcharts"
      ],
      "answer": 2,
      "why": "It's an older way for parents to read what a child exposes."
@@ -562,10 +562,10 @@
     {
      "text": "Can a dependency come from an OCI registry?",
      "options": [
-      "No, only from HTTP repositories",
+      "No, dependencies can only come from HTTP chart repositories, never from OCI",
       "Yes, with a repository such as `oci://registry.example.com/charts`",
-      "Only with Helm 2",
-      "Only for library charts"
+      "Yes, but only if you use Helm 2 to build the chart",
+      "Yes, but only for library charts and not for other types"
      ],
      "answer": 1,
      "why": "OCI support in dependencies arrived with Helm 3.8."
@@ -595,10 +595,10 @@
     {
      "text": "You copy a packaged chart `.tgz` into `charts/` by hand. Does Helm use it?",
      "options": [
-      "No, it must be listed first",
-      "Only after `helm repo add`",
-      "Only with `--dependency-update`",
-      "Yes, Helm loads whatever is in `charts/`, even if `Chart.yaml` doesn't list it"
+      "No, the chart must be listed in `Chart.yaml` before Helm uses it",
+      "Only after you added its repository with `helm repo add`",
+      "Only if you install with the `--dependency-update` flag",
+      "Yes, Helm loads whatever is in `charts/`, even if it isn't listed"
      ],
      "answer": 3,
      "why": "Listing dependencies is a convenience for downloading them."
@@ -606,10 +606,10 @@
     {
      "text": "Can a subchart read the parent's values directly?",
      "options": [
-      "Yes, all of them",
-      "Yes, under `.Parent`",
+      "Yes, it can read all the values of the parent chart",
+      "Yes, through the special `.Parent` object in templates",
       "No. It sees its own values and `.Values.global`",
-      "Only the parent's `image`"
+      "Only the parent's `image` value and nothing else"
      ],
      "answer": 2,
      "why": "The parent passes values under the subchart's key or in `global`."
@@ -639,10 +639,10 @@
     {
      "text": "Why do you run a dependency update before `helm package`?",
      "options": [
-      "The package must contain the subcharts, and they are taken from `charts/`",
-      "Packaging would otherwise fail on lint",
-      "It signs the chart",
-      "It creates the index"
+      "The package must contain the subcharts, taken from `charts/`",
+      "Packaging would otherwise fail when the chart is linted",
+      "It signs the subcharts before they are packaged",
+      "It creates the repository index of the packaged chart"
      ],
      "answer": 0,
      "why": "`helm package --dependency-update` does both steps."
@@ -661,10 +661,10 @@
     {
      "text": "Why should you commit `Chart.lock`?",
      "options": [
-      "Helm refuses to install without it",
-      "It contains the release's secrets",
+      "Helm refuses to install a chart that has no `Chart.lock` file next to it",
+      "It contains the secrets of the release, so it must be stored",
       "So that builds are reproducible and use the same dependency versions",
-      "It speeds up rendering"
+      "It speeds up rendering because no versions have to be resolved"
      ],
      "answer": 2,
      "why": "Without it, `update` may pick newer versions each time."
@@ -672,10 +672,10 @@
     {
      "text": "A dependency uses `repository: \"@bitnami\"`. What is required?",
      "options": [
-      "Nothing, `@` is a shortcut for all repositories",
-      "The repository must be added locally with `helm repo add bitnami ...`",
-      "A file named `@bitnami`",
-      "A Chart.lock"
+      "Nothing, `@` is a shortcut that stands for all repositories",
+      "The repository must be added with `helm repo add bitnami ...`",
+      "A file named `@bitnami` in the root of the chart",
+      "A `Chart.lock` that already lists the repository"
      ],
      "answer": 1,
      "why": "The alias is looked up in your local repository list."
@@ -836,10 +836,10 @@
     {
      "text": "What is the difference between `condition` and `tags` on a dependency?",
      "options": [
-      "`tags` are checked first, and `condition` is never used then",
-      "`condition` reads one value path, `tags` switch groups of dependencies on and off",
+      "`tags` are checked first, and `condition` is then never used",
+      "`condition` reads one value path, `tags` switch groups on and off",
       "`condition` takes a list of values, `tags` takes a single value",
-      "They are the same, but `tags` only works in `Chart.lock`"
+      "They are the same, but `tags` only works inside `Chart.lock`"
      ],
      "answer": 1,
      "why": "Tags let one flag control several dependencies at once."
@@ -858,10 +858,10 @@
     {
      "text": "What does `helm dependency list` show?",
      "options": [
-      "Only the dependencies that are installed in the cluster",
-      "The charts that depend on the current chart",
-      "The versions that exist in the repository",
-      "The dependencies, their versions and whether they are present in `charts/`"
+      "Only the dependencies that are installed in the cluster right now",
+      "The charts that depend on the current chart in the repository",
+      "The versions of the dependencies that exist in the repository",
+      "The dependencies, their versions and whether `charts/` has them"
      ],
      "answer": 3,
      "why": "A missing one is shown as `missing`, and an old one as `wrong version`."
@@ -869,10 +869,10 @@
     {
      "text": "A parent and a subchart both define a value called `global.region`. What does the subchart see?",
      "options": [
-      "Its own value, because subcharts never read the parent",
-      "A merged list of both values",
-      "The value of the parent, because `global` is shared with all subcharts",
-      "An error, because the key is defined twice"
+      "Its own value, because subcharts never read the parent's values",
+      "A merged list that holds the values of both charts",
+      "The value of the parent, because `global` is shared with subcharts",
+      "An error, because the same key is defined twice"
      ],
      "answer": 2,
      "why": "`global` is the only top-level key that reaches every subchart."
@@ -880,10 +880,10 @@
     {
      "text": "What is the purpose of `export` in an `import-values` entry?",
      "options": [
-      "It publishes the value to the Helm repository",
-      "It names the key in the child's `exports` that is copied into the parent",
-      "It exports the values to a file on disk",
-      "It marks the value as private to the child"
+      "It publishes the value to the Helm repository for use by other charts",
+      "It names the key in the child's `exports` that goes into the parent",
+      "It exports the values of the subchart to a file on disk",
+      "It marks the value as private to the child chart"
      ],
      "answer": 1,
      "why": "A child can list the values that parents may import under `exports`."
@@ -902,10 +902,10 @@
     {
      "text": "What is wrong with `repository: https://charts.example.com` if you never ran `helm repo add` for it?",
      "options": [
-      "The dependency can never be downloaded",
-      "The URL must be an `@alias`",
-      "It only works for OCI registries",
-      "Nothing: `helm dependency update` can fetch from a URL you haven't added"
+      "The dependency can't be downloaded, because the URL is unknown",
+      "The URL must be replaced by an `@alias` first",
+      "It only works for OCI registries and not for HTTP ones",
+      "Nothing: `helm dependency update` can use a URL you haven't added"
      ],
      "answer": 3,
      "why": "Only the `@alias` form needs the repository to be added first."
@@ -941,10 +941,10 @@
     {
      "text": "When does a `post-install` hook run?",
      "options": [
-      "Before the chart is rendered",
-      "Before the namespace is created",
-      "After all resources of the release have been loaded into Kubernetes",
-      "After `helm test`"
+      "Before the chart is rendered, once the values are merged",
+      "Before the namespace of the release is created",
+      "After all resources of the release are loaded into the cluster",
+      "After `helm test` has finished and every test has passed"
      ],
      "answer": 2,
      "why": "Helm waits for the hook if it is a Job or a Pod."
@@ -952,10 +952,10 @@
     {
      "text": "What does `helm.sh/hook-weight` do?",
      "options": [
-      "Sets the CPU weight of the hook Pod",
+      "Sets the CPU weight of the Pod that the hook creates",
       "Orders hooks of the same type: lower weights run first",
-      "Marks the importance of a failure",
-      "Sets how many times a hook is retried"
+      "Marks how important it is when the hook fails",
+      "Sets how many times a failed hook is retried"
      ],
      "answer": 1,
      "why": "Weights are written as strings, such as `\"5\"`, and the default is `0`."
@@ -975,9 +975,9 @@
      "text": "What does the delete policy `hook-succeeded` do?",
      "options": [
       "Deletes the hook resource after it completes successfully",
-      "Deletes it only if it fails",
-      "Keeps it forever",
-      "Deletes the release"
+      "Deletes the hook resource only if the hook fails",
+      "Keeps the hook resource forever, so you can read its logs",
+      "Deletes the whole release after the hook succeeded"
      ],
      "answer": 0,
      "why": "`hook-failed` deletes it after a failure."
@@ -985,10 +985,10 @@
     {
      "text": "Are hook resources deleted when you run `helm uninstall`?",
      "options": [
-      "Yes, always",
-      "Only Jobs",
-      "Only after `helm test`",
-      "No, Helm doesn't manage them as part of the release unless a delete policy applies"
+      "Yes, always, together with the other resources of the release",
+      "Only Jobs, because Pods stay until you delete them",
+      "Only after `helm test` has run successfully on the release",
+      "No, Helm doesn't manage them unless a delete policy applies"
      ],
      "answer": 3,
      "why": "That's why the delete policy matters."
@@ -996,10 +996,10 @@
     {
      "text": "Does Helm wait for a hook Job to finish?",
      "options": [
-      "No, it continues at once",
-      "Only with `--wait`",
+      "No, it continues with the install without waiting",
+      "Only if the `--wait` flag was given on the command line",
       "Yes, it waits until the Job completes or fails",
-      "Only for Pods"
+      "Only for Pods, not for Jobs or other kinds"
      ],
      "answer": 2,
      "why": "A failing hook fails the whole operation."
@@ -1018,10 +1018,10 @@
     {
      "text": "When does `pre-delete` run?",
      "options": [
-      "After the uninstall is finished",
+      "After the uninstall is finished and all resources are gone",
       "Before any resources are deleted during an uninstall",
-      "Before an install",
-      "Before a rollback"
+      "Before an install of the release starts",
+      "Before a rollback to an earlier revision starts"
      ],
      "answer": 1,
      "why": "`post-delete` runs after the resources are gone."
@@ -1040,10 +1040,10 @@
     {
      "text": "Can one template belong to several hooks?",
      "options": [
-      "No, one hook per file",
-      "Yes, but only two",
-      "Only with weights",
-      "Yes, give a comma-separated list such as `pre-install,pre-upgrade`"
+      "No, one hook per file, and each file has a single type",
+      "Yes, but a template can belong to two hooks at most",
+      "Only if each of the hooks has its own weight set",
+      "Yes, with a comma-separated list: `pre-install,pre-upgrade`"
      ],
      "answer": 3,
      "why": "Many charts run the same Job on install and upgrade."
@@ -1051,9 +1051,9 @@
     {
      "text": "What happens if a `pre-install` hook fails?",
      "options": [
-      "The install continues",
-      "The hook is retried forever",
-      "Helm ignores the hook",
+      "The install continues with the other resources",
+      "The hook is retried until it succeeds, however long",
+      "Helm ignores the failure and goes on with the install",
       "The install fails and the release is marked failed"
      ],
      "answer": 3,
@@ -1073,10 +1073,10 @@
     {
      "text": "Which kinds of Kubernetes objects can be hooks?",
      "options": [
-      "Only Jobs",
+      "Only Jobs, because hooks are meant for one-off tasks",
       "Any, although Jobs and Pods are the most common",
-      "Only Pods",
-      "Only ConfigMaps"
+      "Only Pods, because they run once and then stop",
+      "Only ConfigMaps and Secrets that the chart needs first"
      ],
      "answer": 1,
      "why": "Hooks that don't run, such as ConfigMaps, are simply created at that point."
@@ -1085,9 +1085,9 @@
      "text": "What does the delete policy `hook-failed` do?",
      "options": [
       "Deletes the hook resource when the hook fails",
-      "Retries the hook",
-      "Fails the release",
-      "Keeps the hook resource"
+      "Retries the hook until it finishes without an error",
+      "Fails the release and marks it as failed",
+      "Keeps the hook resource, so you can read its logs"
      ],
      "answer": 0,
      "why": "You often lose the logs this way, so use it with care."
@@ -1095,10 +1095,10 @@
     {
      "text": "Where do test Pods usually live in a chart?",
      "options": [
-      "In `templates/tests/`",
-      "In `tests/`",
-      "In `charts/`",
-      "In `hooks/`"
+      "In `templates/tests/`, with the `helm.sh/hook: test` annotation",
+      "In a `tests/` directory at the root of the chart, beside `templates/`",
+      "In the `charts/` directory next to the subcharts",
+      "In a `hooks/` directory at the root of the chart"
      ],
      "answer": 0,
      "why": "The folder is a convention. The annotation is what matters."
@@ -1117,10 +1117,10 @@
     {
      "text": "Why add `ttlSecondsAfterFinished` to a hook Job?",
      "options": [
-      "It makes Helm wait longer",
-      "It retries the Job",
+      "It makes Helm wait longer for the Job to finish",
+      "It retries the Job when its first run has failed",
       "Kubernetes cleans the finished Job up after some time",
-      "It speeds up the hook"
+      "It speeds up the hook by starting the Pod sooner"
      ],
      "answer": 2,
      "why": "Together with a delete policy it prevents old Jobs from piling up."
@@ -1128,10 +1128,10 @@
     {
      "text": "A `pre-upgrade` hook Job has a fixed name, and the second upgrade fails with `already exists`. What is the fix?",
      "options": [
-      "Rename the Job on each upgrade by hand",
+      "Rename the Job by hand again before every upgrade",
       "Add the delete policy `before-hook-creation`",
-      "Use `--force`",
-      "Disable the hook"
+      "Run the upgrade again with the `--force` flag",
+      "Disable the hook and run the task manually"
      ],
      "answer": 1,
      "why": "The old Job is removed before the new one is created."
@@ -1314,10 +1314,10 @@
     {
      "text": "Who manages a hook resource after Helm created it?",
      "options": [
-      "Nobody: Helm doesn't track it as part of the release, so it isn't deleted by `helm uninstall`",
-      "Helm, which deletes it on `helm uninstall`",
+      "Nobody: Helm doesn't track it, so `helm uninstall` doesn't delete it",
+      "Helm, which keeps it as part of the release and deletes it on uninstall",
       "The Job controller, which deletes it after the run",
-      "The Kubernetes garbage collector, always after one hour"
+      "The Kubernetes garbage collector, always after about one hour"
      ],
      "answer": 0,
      "why": "Use a delete policy or a TTL so hook resources don't pile up."
@@ -1325,10 +1325,10 @@
     {
      "text": "In which order do the `pre-install` hooks run in relation to the templates of the release?",
      "options": [
-      "They run in parallel with the other resources",
-      "They run after the other resources are ready",
-      "They run only if the other resources fail",
-      "They run first, and Helm waits for them before it creates the other resources"
+      "They run in parallel with the other resources of the release at install",
+      "They run after the other resources have become ready",
+      "They run only if the other resources of the release fail",
+      "They run first, and Helm waits for them before it creates the rest"
      ],
      "answer": 3,
      "why": "A failed pre-install hook stops the installation."
@@ -1347,10 +1347,10 @@
     {
      "text": "What does `helm test --logs` do?",
      "options": [
-      "Writes the test results to a file",
+      "Writes the test results of the release to a file",
       "Prints the logs of the test Pods after the run",
-      "Enables debug logging in the cluster",
-      "Deletes the test Pods after the run"
+      "Enables debug logging for the whole cluster during tests",
+      "Deletes the test Pods once the run has finished"
      ],
      "answer": 1,
      "why": "It helps to see why a test failed."
@@ -1376,9 +1376,9 @@
      "text": "What does `helm package ./chart` create?",
      "options": [
       "A `.tgz` archive named after the chart and its version",
-      "A Docker image",
-      "A directory with rendered YAML",
-      "An index file"
+      "A Docker image that contains the chart and its templates",
+      "A directory that holds the rendered YAML of the chart",
+      "An `index.yaml` file that lists the charts of a repository"
      ],
      "answer": 0,
      "why": "The file name is `<name>-<version>.tgz`."
@@ -1408,10 +1408,10 @@
     {
      "text": "What does `--merge` do in `helm repo index`?",
      "options": [
-      "Merges two charts",
+      "Merges the templates of two charts into a single chart",
       "Adds the new charts to an existing index file",
-      "Merges chart values",
-      "Merges the lock file"
+      "Merges the values files of two charts into one file",
+      "Merges `Chart.lock` with the index of the repository"
      ],
      "answer": 1,
      "why": "Without it, the index is built only from the archives in the directory."
@@ -1419,10 +1419,10 @@
     {
      "text": "Which command uploads a chart to an OCI registry?",
      "options": [
-      "`helm upload chart-1.0.0.tgz`",
+      "`helm upload chart-1.0.0.tgz oci://registry.example.com/charts`",
       "`helm push chart-1.0.0.tgz oci://registry.example.com/charts`",
-      "`helm repo push chart-1.0.0.tgz`",
-      "`helm publish oci://registry.example.com`"
+      "`helm repo push chart-1.0.0.tgz registry.example.com/charts`",
+      "`helm publish oci://registry.example.com/charts chart-1.0.0.tgz`"
      ],
      "answer": 1,
      "why": "The tag in the registry is the chart's version."
@@ -1431,9 +1431,9 @@
      "text": "How do you sign in to an OCI registry for Helm?",
      "options": [
       "`helm registry login registry.example.com`",
-      "`helm login registry.example.com`",
-      "`helm repo login registry.example.com`",
-      "`docker login` only"
+      "`helm login registry.example.com --username user`",
+      "`helm repo login registry.example.com --oci`",
+      "`docker login` only, Helm has no login command"
      ],
      "answer": 0,
      "why": "Helm keeps its own credentials, or reuses the ones from Docker's config."
@@ -1441,10 +1441,10 @@
     {
      "text": "Do you use `helm repo add` for an OCI registry?",
      "options": [
-      "Yes, always",
-      "Yes, with `--oci`",
-      "Only with Helm 2",
-      "No, you use the `oci://` reference directly in install, pull and push"
+      "Yes, always, as for every other kind of chart repository",
+      "Yes, but only with the `--oci` flag added to the command",
+      "Only with Helm 2, which has no OCI support otherwise",
+      "No, you use the `oci://` reference directly in the command"
      ],
      "answer": 3,
      "why": "OCI registries don't have an `index.yaml`."
@@ -1463,10 +1463,10 @@
     {
      "text": "What is `appVersion` in `Chart.yaml`?",
      "options": [
-      "The chart's version",
-      "The Kubernetes version",
-      "The version of the application that the chart deploys, for information",
-      "The Helm version"
+      "The version of the chart itself, as a SemVer string",
+      "The version of the Kubernetes cluster it supports",
+      "The version of the application that the chart deploys",
+      "The minimum version of Helm that the chart needs"
      ],
      "answer": 2,
      "why": "Changing it doesn't affect Helm's versioning."
@@ -1474,10 +1474,10 @@
     {
      "text": "What does `helm package --sign` do?",
      "options": [
-      "Signs the Docker image",
+      "Signs the Docker image that the chart deploys with a key",
       "Creates a provenance file (`.prov`) signed with a PGP key",
-      "Adds a licence",
-      "Encrypts the package"
+      "Adds a licence file to the package and signs nothing",
+      "Encrypts the package so only key holders can read it"
      ],
      "answer": 1,
      "why": "Users verify it with `helm verify` or `--verify`."
@@ -1486,9 +1486,9 @@
      "text": "What does `helm verify` check?",
      "options": [
       "That the chart archive matches its signed provenance file",
-      "That the chart renders without errors",
-      "That the cluster accepts the chart",
-      "That the version is new"
+      "That the chart renders without any errors on your machine",
+      "That the cluster accepts the chart when it is installed",
+      "That the version of the chart is newer than the last one"
      ],
      "answer": 0,
      "why": "It needs the public key in the keyring."
@@ -1496,9 +1496,9 @@
     {
      "text": "What can host a classic chart repository?",
      "options": [
-      "Only ChartMuseum",
-      "Only Artifact Hub",
-      "Only an OCI registry",
+      "Only ChartMuseum, because it is the reference chart repository server",
+      "Only Artifact Hub, which also stores the chart files",
+      "Only an OCI registry, such as Docker Hub or Harbor",
       "Any static HTTP server, such as GitHub Pages or an object store"
      ],
      "answer": 3,
@@ -1518,10 +1518,10 @@
     {
      "text": "Is it good practice to change a published chart and keep its version?",
      "options": [
-      "Yes, users prefer it",
-      "Yes, when only values change",
-      "No, publish a new version instead",
-      "Only for application charts"
+      "Yes, users prefer it when the version stays the same",
+      "Yes, when only the values of the chart change",
+      "No, a published version should stay as it is; publish a new one",
+      "Only for application charts, not for library charts or umbrella charts"
      ],
      "answer": 2,
      "why": "Clients cache charts by version."
@@ -1541,9 +1541,9 @@
      "text": "How do you install a chart from an OCI registry?",
      "options": [
       "`helm install web oci://registry.example.com/charts/web --version 1.0.0`",
-      "`helm install web registry.example.com/charts/web:1.0.0`",
-      "`helm repo add` first, then `helm install web/web`",
-      "`helm install web --oci registry.example.com/web`"
+      "`helm install web registry.example.com/charts/web:1.0.0 --oci`",
+      "`helm repo add oci://registry.example.com`, then `helm install web/web`",
+      "`helm install web --oci registry.example.com/charts/web --version 1.0.0`"
      ],
      "answer": 0,
      "why": "The reference has no tag, and `--version` selects it."
@@ -1551,10 +1551,10 @@
     {
      "text": "What does `--app-version` do in `helm package`?",
      "options": [
-      "Sets `appVersion` in the packaged chart",
-      "Sets the version of Helm",
-      "Sets the chart version",
-      "Tags the Docker image"
+      "Sets `appVersion` in the packaged chart's `Chart.yaml`",
+      "Sets the version of the Helm client that built it",
+      "Sets the chart version in the package name",
+      "Tags the Docker image that the chart deploys"
      ],
      "answer": 0,
      "why": "`--version` overrides the chart's version in the same way."
@@ -1573,10 +1573,10 @@
     {
      "text": "What does `helm repo update` do?",
      "options": [
-      "Updates all releases",
-      "Upgrades Helm",
+      "Updates all releases to the newest version in the repository",
+      "Upgrades the Helm binary to the latest version",
       "Refreshes the local copy of the repositories' index files",
-      "Uploads charts"
+      "Uploads the charts on your machine to the repositories"
      ],
      "answer": 2,
      "why": "Run it before searching or installing to see new versions."
@@ -1584,10 +1584,10 @@
     {
      "text": "What do your users need to see new versions of a chart in `helm search repo`?",
      "options": [
-      "A new Helm release",
+      "A new release of Helm that supports the chart",
       "An updated local index, from `helm repo update`",
-      "A restart of the cluster",
-      "Nothing"
+      "A restart of the cluster after the chart was published",
+      "Nothing, the search always asks the repository itself"
      ],
      "answer": 1,
      "why": "Search works on the cached index."
@@ -1737,10 +1737,10 @@
     {
      "text": "What does `--url` do in `helm repo index . --url https://charts.example.com`?",
      "options": [
-      "It uploads the index to that address",
-      "It sets the base URL that is written into the chart entries of `index.yaml`",
-      "It tells Helm which server to sign in to",
-      "It checks that the URL is reachable"
+      "It uploads the index to that address after it is built",
+      "It sets the base URL for the chart entries in `index.yaml`",
+      "It tells Helm which server to sign in to for the push",
+      "It checks that the URL is reachable before indexing"
      ],
      "answer": 1,
      "why": "Helm clients download the charts from the URLs in `index.yaml`."
@@ -1749,9 +1749,9 @@
      "text": "What do you need to publish a classic chart repository on GitHub Pages?",
      "options": [
       "The packaged charts and an `index.yaml`, served over HTTP",
-      "A running Tiller",
-      "A Docker image of every chart",
-      "A special Helm server"
+      "A running Tiller on a server that your users can reach",
+      "A Docker image of every chart that is in the repository",
+      "A special Helm server that is started with the Helm CLI"
      ],
      "answer": 0,
      "why": "A chart repository is only static files."
@@ -1781,10 +1781,10 @@
     {
      "text": "What does `helm show readme oci://registry.example.com/charts/web` do?",
      "options": [
-      "Installs the chart and prints its README",
+      "Installs the chart first and then prints its README",
       "Prints the README of the chart without installing it",
-      "Shows the README of the registry",
-      "Pushes the README to the registry"
+      "Shows the README of the registry that hosts the chart",
+      "Pushes the README of the chart to the registry"
      ],
      "answer": 1,
      "why": "`show` also works for `chart`, `values`, `crds` and `all`."
@@ -1803,10 +1803,10 @@
     {
      "text": "What does `helm repo remove` do?",
      "options": [
-      "Uninstalls all releases from that repository",
-      "Deletes the repository on the server",
-      "Deletes the cached index files from the server",
-      "Removes a repository from your local list, without touching the releases"
+      "Uninstalls all the releases that came from that repository",
+      "Deletes the repository on the server that hosts it",
+      "Deletes the cached index files of the repository from the server",
+      "Removes the repository from your local list; releases stay"
      ],
      "answer": 3,
      "why": "Installed releases keep working, since they don't depend on the repository."
@@ -1832,9 +1832,9 @@
      "text": "What does the variable `$` refer to inside a template?",
      "options": [
       "The root context, even inside `range` or `with`",
-      "The current item",
-      "The release name",
-      "The previous scope"
+      "The current item of the innermost `range` loop",
+      "The name of the release that is being rendered",
+      "The scope that was active before the last block"
      ],
      "answer": 0,
      "why": "It's how you reach `.Values` from inside a loop."
@@ -1853,10 +1853,10 @@
     {
      "text": "What does the dash in `{{- ` do?",
      "options": [
-      "Comments out the action",
-      "Negates the expression",
+      "Comments out the action so that it is not rendered",
+      "Negates the expression that comes after the dash",
       "Trims the whitespace before the action",
-      "Starts a block"
+      "Starts a block that must be closed with `end`"
      ],
      "answer": 2,
      "why": "A dash on the right side, `-}}`, trims the whitespace after it."
@@ -1864,10 +1864,10 @@
     {
      "text": "What happens to files in `templates/` that start with an underscore, such as `_helpers.tpl`?",
      "options": [
-      "They are skipped completely",
-      "They are not rendered as manifests, but can define named templates",
-      "They are rendered last",
-      "They are rendered twice"
+      "They are skipped completely, even for named templates",
+      "They render no manifest, but can hold named templates",
+      "They are rendered last, after all the other templates",
+      "They are rendered twice, once for each kind of hook"
      ],
      "answer": 1,
      "why": "It's the place for helper templates."
@@ -1875,10 +1875,10 @@
     {
      "text": "How do `include` and `template` differ?",
      "options": [
-      "`template` is faster",
-      "`include` returns a string, so you can pipe it into functions such as `nindent`",
-      "`include` only works in `NOTES.txt`",
-      "They differ only in name"
+      "`template` is faster because it caches the output of the block",
+      "`include` returns a string, so you can pipe it into `nindent`",
+      "`include` only works inside `NOTES.txt` and in hooks",
+      "They differ only in name, `include` is the newer spelling"
      ],
      "answer": 1,
      "why": "That's why `include` is preferred."
@@ -1886,10 +1886,10 @@
     {
      "text": "What does `toYaml` do?",
      "options": [
-      "Converts a map or a list to YAML text",
-      "Reads a YAML file",
-      "Validates YAML",
-      "Writes a YAML file"
+      "Converts a map or a list to YAML text you can print",
+      "Reads a YAML file from the chart into a value",
+      "Validates that a value is correct YAML text",
+      "Writes a value into a YAML file on disk"
      ],
      "answer": 0,
      "why": "It's usually combined with `nindent` to place the result correctly."
@@ -1897,9 +1897,9 @@
     {
      "text": "What does the function `required` do?",
      "options": [
-      "Marks a value as required in the schema",
-      "Sets a default",
-      "Prompts the user",
+      "Marks a value as required in the `values.schema.json` of the chart",
+      "Sets a default for the value when it is missing",
+      "Prompts the user for the value during the install",
       "Fails the rendering with your message if the value is empty"
      ],
      "answer": 3,
@@ -1908,9 +1908,9 @@
     {
      "text": "What does `{{ default \"nginx\" .Values.image }}` return?",
      "options": [
-      "Always `nginx`",
-      "The value, plus `nginx`",
-      "`nginx`, if `.Values.image` is empty, otherwise the value itself",
+      "Always `nginx`, whatever `.Values.image` contains",
+      "The value of `.Values.image`, with `nginx` added to it",
+      "`nginx` if `.Values.image` is empty, else the value",
       "An error if empty"
      ],
      "answer": 2,
@@ -1919,10 +1919,10 @@
     {
      "text": "What does the function `quote` do?",
      "options": [
-      "Escapes a string",
-      "Reads a quote from a file",
-      "Wraps the value in double quotes",
-      "Converts to uppercase"
+      "Escapes special characters in a string",
+      "Reads a quote of text from a file in the chart",
+      "Wraps the value in double quotes, as a string",
+      "Converts the string to uppercase letters"
      ],
      "answer": 2,
      "why": "It makes sure that something like `true` or `80` stays a string in YAML."
@@ -1930,10 +1930,10 @@
     {
      "text": "What is `.Release.Namespace`?",
      "options": [
-      "The namespace of the chart repository",
+      "The namespace of the chart repository it came from",
       "The namespace that the release is installed into",
-      "The default namespace",
-      "Always `default`"
+      "The default namespace of the current kube context",
+      "Always `default`, whatever you pass with `--namespace`"
      ],
      "answer": 1,
      "why": "It comes from `--namespace`."
@@ -1942,9 +1942,9 @@
      "text": "What is the value of the dot inside a `range` block?",
      "options": [
       "The current item. Use `$` to reach the root context",
-      "The root context",
-      "The list itself",
-      "The index"
+      "The root context of the chart, as outside the loop",
+      "The whole list that the loop goes through",
+      "The index of the current item in the list"
      ],
      "answer": 0,
      "why": "This is a very common source of errors."
@@ -1952,10 +1952,10 @@
     {
      "text": "What does `with` do?",
      "options": [
-      "Imports a library",
-      "Declares a variable",
-      "Includes a file",
-      "Changes the dot to the given value and skips the block if it is empty"
+      "Imports a library chart for use in the following block",
+      "Declares a variable that you can use in the block",
+      "Includes the content of a file from the chart",
+      "Changes the dot to the value, and skips the block if empty"
      ],
      "answer": 3,
      "why": "It saves typing long paths and doubles as an `if`."
@@ -1974,10 +1974,10 @@
     {
      "text": "What does `lookup` do?",
      "options": [
-      "Searches the chart",
-      "Looks up a value in the schema",
+      "Searches the files of the chart for a given text",
+      "Looks up the type of a value in the schema",
       "Reads live objects from the cluster during rendering",
-      "Searches a repository"
+      "Searches the configured repositories for a chart"
      ],
      "answer": 2,
      "why": "With `helm template` it returns an empty result, because there is no cluster."
@@ -1985,10 +1985,10 @@
     {
      "text": "What does `tpl` do?",
      "options": [
-      "Prints a template",
-      "Renders a string as a template",
-      "Lists templates",
-      "Tests a template"
+      "Prints the content of a template to the output",
+      "Renders a string as if it were a template",
+      "Lists all the templates that the chart contains",
+      "Tests a template against the schema of the chart"
      ],
      "answer": 1,
      "why": "It lets users write template code in values."
@@ -1996,10 +1996,10 @@
     {
      "text": "How do you restart Pods when a ConfigMap of the chart changes?",
      "options": [
-      "Put a `sha256sum` of the rendered ConfigMap into a Pod template annotation",
-      "Use a hook",
-      "Set `restart: true`",
-      "Use `helm upgrade --restart`"
+      "Add a `sha256sum` of the ConfigMap to a Pod template annotation",
+      "Use a hook that deletes the Pods when the ConfigMap changes",
+      "Set `restart: true` on the Deployment in `values.yaml`",
+      "Use `helm upgrade --restart` every time you upgrade"
      ],
      "answer": 0,
      "why": "The annotation changes, so the Deployment rolls out new Pods."
@@ -2007,10 +2007,10 @@
     {
      "text": "Why do charts use `trunc 63` for generated names?",
      "options": [
-      "Kubernetes names and labels are limited to 63 characters in many places",
-      "Helm limits release names to 63 characters",
-      "It's faster",
-      "Docker images can't be longer"
+      "Many Kubernetes names and labels are limited to 63 characters",
+      "Helm limits the name of a release to 63 characters",
+      "It's faster to render short names than long ones",
+      "Docker image names can't be longer than 63 characters in a registry"
      ],
      "answer": 0,
      "why": "Some names, such as Service names, must be DNS labels."
@@ -2018,10 +2018,10 @@
     {
      "text": "What does the function `fail` do?",
      "options": [
-      "Marks a test as failed",
-      "Ignores the rest of the template",
-      "Rolls back the release",
-      "Stops rendering with an error message"
+      "Marks a test of the release as failed",
+      "Ignores the rest of the template and goes on",
+      "Rolls back the release to the previous revision",
+      "Stops rendering and prints the error message you give"
      ],
      "answer": 3,
      "why": "It's used for checks that a schema can't express."
@@ -2029,10 +2029,10 @@
     {
      "text": "What is `templates/NOTES.txt` for?",
      "options": [
-      "It lists the Pods of the chart",
-      "It documents the chart on Artifact Hub",
+      "It lists the Pods that the chart creates in the cluster",
+      "It documents the chart for users on Artifact Hub",
       "It's rendered and printed after an install or upgrade",
-      "It's a hook"
+      "It's a hook that runs after every install of the chart"
      ],
      "answer": 2,
      "why": "Use it to tell users how to reach the app."
@@ -2040,10 +2040,10 @@
     {
      "text": "How can a template check if the cluster supports an API?",
      "options": [
-      "With `lookup \"apis\"`",
-      "With `.Capabilities.APIVersions.Has`",
-      "With `.Release.APIs`",
-      "With `kubectl`"
+      "With the `lookup \"apis\"` function in the template",
+      "With `.Capabilities.APIVersions.Has` in an `if` block",
+      "With the `.Release.APIs` object of the release",
+      "With a `kubectl` call inside the template"
      ],
      "answer": 1,
      "why": "It helps charts support old and new clusters."
@@ -2226,10 +2226,10 @@
     {
      "text": "What does `{{ include \"web.labels\" . | nindent 4 }}` do?",
      "options": [
-      "Includes the file `web.labels` from disk",
-      "Renders the named template, and puts it on a new line indented by four spaces",
-      "Renders the template without any indentation",
-      "Indents it by four spaces on the same line"
+      "Includes the file called `web.labels` from the chart's disk folder",
+      "Renders the named template on a new line, indented by four spaces",
+      "Renders the template without any indentation, on the same line",
+      "Indents the template by four spaces, but on the same line"
      ],
      "answer": 1,
      "why": "`nindent` starts with a newline, so the output starts on its own line."
@@ -2238,9 +2238,9 @@
      "text": "What does `.Files.Get \"config.ini\"` return?",
      "options": [
       "The content of the file `config.ini` in the chart",
-      "The path of the file",
-      "A list of all files in the chart",
-      "The file from the Pod's container"
+      "The path of the file `config.ini` inside the chart",
+      "A list of all the files that the chart contains",
+      "The file `config.ini` from the Pod's container"
      ],
      "answer": 0,
      "why": "Files listed in `.helmignore` are not available."
@@ -2248,9 +2248,9 @@
     {
      "text": "What does `{{ $name := .Release.Name }}` do?",
      "options": [
-      "Changes the name of the release",
-      "Defines a global variable for all templates",
-      "Prints the release name",
+      "Changes the name of the release for the rest of the render",
+      "Defines a global variable that all templates can use",
+      "Prints the release name into the rendered output",
       "Defines a variable that you can use later in the same scope"
      ],
      "answer": 3,
@@ -2270,10 +2270,10 @@
     {
      "text": "What does `helm template` do with the `lookup` function?",
      "options": [
-      "It asks the cluster that your kubeconfig points to",
+      "It asks the cluster that your current kubeconfig points to",
       "It returns an empty result, because it has no cluster to ask",
-      "It fails with an error",
-      "It returns the values of the last release"
+      "It fails with an error, because `lookup` needs a cluster",
+      "It returns the values of the last release you installed"
      ],
      "answer": 1,
      "why": "Use `--dry-run=server` to try `lookup` against a real cluster."
@@ -2320,10 +2320,10 @@
     {
      "text": "What does `helm install --dry-run=server` do?",
      "options": [
-      "Installs only the Services",
-      "Renders the chart and sends it to the API server for validation, without saving it",
-      "Runs only the tests",
-      "Simulates the cluster locally"
+      "Installs only the Services of the chart on the server",
+      "Renders the chart and lets the API server validate it only",
+      "Runs only the tests of the chart against the cluster",
+      "Simulates the cluster locally and renders without any server"
      ],
      "answer": 1,
      "why": "It catches problems that `helm template` can't see, such as unknown fields."
@@ -2331,10 +2331,10 @@
     {
      "text": "How does a Helm test report success?",
      "options": [
-      "It writes `OK` to the log",
+      "It writes `OK` as the last line of the Pod's log",
       "The test Pod's containers exit with code 0",
-      "It creates a ConfigMap",
-      "It returns HTTP 200"
+      "It creates a ConfigMap named after the test",
+      "It returns HTTP 200 on the port of the Pod"
      ],
      "answer": 1,
      "why": "`helm test` fails if a test Pod fails."
@@ -2353,10 +2353,10 @@
     {
      "text": "Rendering fails with `nil pointer evaluating interface {}.tag`. What is the likely cause?",
      "options": [
-      "The chart is too big",
-      "A hook is missing",
-      "The cluster is too old",
-      "A value, such as `image`, is missing, so `.tag` is looked up on nothing"
+      "The chart is bigger than the size limit that Helm can render",
+      "A hook is missing from the templates of the chart",
+      "The cluster is too old for the API of the chart",
+      "A value such as `image` is missing, so `.tag` reads nothing"
      ],
      "answer": 3,
      "why": "Use `default`, `required` or `with` to handle missing values."
@@ -2364,10 +2364,10 @@
     {
      "text": "A rendered file fails with `mapping values are not allowed in this context`. What is a likely cause?",
      "options": [
-      "A missing CRD",
-      "A wrong chart version",
+      "A missing CRD that the rendered object needs",
+      "A wrong chart version in `Chart.yaml` of the chart",
       "A wrong indentation or whitespace in the template's output",
-      "A failed hook"
+      "A failed hook that ran before the templates were rendered"
      ],
      "answer": 2,
      "why": "Render it with `helm template --debug` and look at the YAML around the line."
@@ -2397,10 +2397,10 @@
     {
      "text": "What does `--atomic` do on `helm upgrade`?",
      "options": [
-      "Rolls the release back if the upgrade fails, and waits for resources to become ready",
-      "Upgrades only one resource at a time",
-      "Locks the release",
-      "Skips hooks"
+      "Rolls back if the upgrade fails, and waits for readiness",
+      "Upgrades only one resource at a time, in a fixed order",
+      "Locks the release so nobody else can change it",
+      "Skips the hooks of the chart during the upgrade"
      ],
      "answer": 0,
      "why": "It implies `--wait`."
@@ -2408,10 +2408,10 @@
     {
      "text": "What does `--timeout` set?",
      "options": [
-      "The lifetime of the release",
-      "The probe timeout",
-      "The time to render",
-      "How long Helm waits for Kubernetes operations such as hooks and `--wait`"
+      "The lifetime of the release before it is removed",
+      "The timeout of the probes of the chart's Pods",
+      "The time that Helm may spend on rendering all the templates of the chart",
+      "How long Helm waits for operations such as hooks and `--wait`"
      ],
      "answer": 3,
      "why": "The default is five minutes."
@@ -2419,9 +2419,9 @@
     {
      "text": "What is chart-testing (`ct`)?",
      "options": [
-      "A Helm subcommand",
-      "A chart repository",
-      "A Kubernetes test framework",
+      "A Helm subcommand that tests the release in a cluster",
+      "A chart repository that only contains tested charts",
+      "A Kubernetes test framework for the API server itself",
       "A tool that lints and tests charts, especially in CI"
      ],
      "answer": 3,
@@ -2430,10 +2430,10 @@
     {
      "text": "What does the helm-unittest plugin do?",
      "options": [
-      "Runs Pods in the cluster",
-      "Tests the Helm binary",
+      "Runs Pods in the cluster to see if the chart works",
+      "Tests the Helm binary itself before every release",
       "Tests rendered templates with assertions written in YAML",
-      "Replaces `helm test`"
+      "Replaces `helm test` and runs the tests of the chart"
      ],
      "answer": 2,
      "why": "It runs without a cluster."
@@ -2441,10 +2441,10 @@
     {
      "text": "Why can't `helm template` fully test a chart that uses `lookup`?",
      "options": [
-      "`lookup` isn't allowed in templates",
-      "`lookup` returns an empty result without a cluster",
-      "`lookup` needs a hook",
-      "The chart would fail lint"
+      "`lookup` isn't allowed in templates that run locally",
+      "`lookup` returns an empty result when there is no cluster",
+      "`lookup` needs a hook to be able to read the objects",
+      "The chart would fail lint because of the function"
      ],
      "answer": 1,
      "why": "Use `--dry-run=server` or an install in a test cluster instead."
@@ -2452,10 +2452,10 @@
     {
      "text": "A hook Job failed during an upgrade. Where do you look for the reason?",
      "options": [
-      "In the logs and events of the Job's Pod",
-      "In `helm get values`",
-      "In the chart's README",
-      "In `helm lint`"
+      "In the logs and events of the Pod that the Job created",
+      "In the output of `helm get values` for the release",
+      "In the README file that is shipped with the chart",
+      "In the output of `helm lint` for the chart"
      ],
      "answer": 0,
      "why": "Helm only reports that the hook failed."
@@ -2485,10 +2485,10 @@
     {
      "text": "An install fails with `resource already exists and cannot be imported into the current release`. What does it mean?",
      "options": [
-      "The chart is installed twice",
-      "The namespace is full",
-      "A resource of that name exists in the cluster, but isn't owned by this release",
-      "The values are invalid"
+      "The same chart is already installed under another name in the namespace",
+      "The namespace is full and can't take another object",
+      "A resource with that name exists, but this release doesn't own it",
+      "The values are invalid and some objects are rejected"
      ],
      "answer": 2,
      "why": "Delete or adopt the resource, or choose another name."
@@ -2627,9 +2627,9 @@
     {
      "text": "What does `helm lint` NOT check?",
      "options": [
-      "Whether `Chart.yaml` is valid",
-      "Whether the templates can be rendered",
-      "Whether the chart follows basic conventions",
+      "Whether `Chart.yaml` is valid and complete",
+      "Whether the templates can be rendered without errors",
+      "Whether the chart follows the basic conventions and best practices of Helm",
       "Whether the rendered resources are accepted by a live cluster"
      ],
      "answer": 3,
@@ -2649,10 +2649,10 @@
     {
      "text": "What is a use of `helm template --validate`?",
      "options": [
-      "It signs the chart",
-      "It validates the rendered manifests against the API of the cluster",
-      "It validates the YAML syntax of `values.yaml` only",
-      "It checks the chart for new versions"
+      "It signs the rendered chart so it can be verified later",
+      "It validates the rendered manifests against the cluster's API",
+      "It validates the YAML syntax of `values.yaml` and nothing else",
+      "It checks the repository for newer versions of the chart"
      ],
      "answer": 1,
      "why": "The flag needs a connection to a cluster."
@@ -2671,10 +2671,10 @@
     {
      "text": "A release is in the status `pending-install` for a long time. What is a possible cause?",
      "options": [
-      "The chart has no `README.md`",
-      "Its repository is not in the local list",
-      "The release name is too short",
-      "A hook or a resource isn't becoming ready, or the install was interrupted"
+      "The chart has no `README.md` file that describes how it works",
+      "Its repository has not been added to your local repository list yet",
+      "The name of the release is too short to be accepted",
+      "A hook or resource isn't getting ready, or the install was stopped"
      ],
      "answer": 3,
      "why": "Check the Pods and hooks, and the events of the namespace."
@@ -2682,10 +2682,10 @@
     {
      "text": "An upgrade fails with `another operation (install/upgrade/rollback) is in progress`. What happened?",
      "options": [
-      "Two users have the same kubeconfig",
-      "The chart has duplicate templates",
-      "An earlier operation was interrupted, and the release is still locked in a pending state",
-      "The cluster is out of memory"
+      "Two users are running Helm with the same kubeconfig file",
+      "The chart contains two templates that render objects of the same name",
+      "An earlier operation was interrupted and left the release pending",
+      "The cluster has run out of memory for new objects"
      ],
      "answer": 2,
      "why": "Roll back to the last good revision, or uninstall, then try again."
@@ -2705,9 +2705,9 @@
      "text": "What does `helm get manifest <release> | kubectl apply --dry-run=server -f -` check?",
      "options": [
       "That the cluster would accept the manifests of the release",
-      "That the release exists",
-      "That the chart is signed",
-      "That the hooks have run"
+      "That the release exists in the namespace you selected",
+      "That the chart of the release is signed correctly",
+      "That all the hooks of the release have run already"
      ],
      "answer": 0,
      "why": "A server-side dry run runs the validation and the admission, without saving anything."
@@ -2726,10 +2726,10 @@
     {
      "text": "Which output tells you why a Pod of a release doesn't start?",
      "options": [
-      "`helm lint`",
-      "`helm get values`",
-      "`kubectl describe pod` and its events",
-      "`helm show chart`"
+      "The output of `helm lint` for the chart",
+      "The output of `helm get values` for the release",
+      "The output of `kubectl describe pod` and its events",
+      "The output of `helm show chart` for the chart"
      ],
      "answer": 2,
      "why": "Helm only applies the manifests, so Kubernetes explains runtime problems."
@@ -2765,10 +2765,10 @@
     {
      "text": "What is a library chart?",
      "options": [
-      "A collection of charts",
-      "A chart for databases",
-      "A chart that provides named templates for other charts and can't be installed",
-      "A chart stored in an OCI registry"
+      "A collection of several charts that are published together as a bundle",
+      "A chart that deploys databases and other stateful services",
+      "A chart that only provides named templates and can't be installed",
+      "A chart that is stored in an OCI registry only"
      ],
      "answer": 2,
      "why": "Its `Chart.yaml` has `type: library`."
@@ -2809,10 +2809,10 @@
     {
      "text": "Are the files in `crds/` rendered as templates?",
      "options": [
-      "Yes, always",
-      "Only with `--render-crds`",
-      "Only on upgrade",
-      "No, they are installed as they are"
+      "Yes, always, like every other file in the chart and its subcharts",
+      "Only if you install with `--render-crds`",
+      "Only on upgrade, not on the first install",
+      "No, they are plain YAML and are installed as they are"
      ],
      "answer": 3,
      "why": "If a CRD needs templating, put it in `templates/` and accept the limits of that."
@@ -2820,10 +2820,10 @@
     {
      "text": "What does Helm do with CRDs in `crds/` when you upgrade or uninstall a release?",
      "options": [
-      "It upgrades them",
-      "It deletes them",
-      "It doesn't upgrade or delete them",
-      "It asks first"
+      "It upgrades them together with the rest of the release",
+      "It deletes them together with the release",
+      "It neither upgrades nor deletes them; you manage them",
+      "It asks you first and then deletes them if you agree"
      ],
      "answer": 2,
      "why": "This protects data stored in custom resources."
@@ -2842,10 +2842,10 @@
     {
      "text": "What is `kubeVersion` in `Chart.yaml` for?",
      "options": [
-      "Pinning the kubectl version",
+      "Pinning the version of kubectl that must be used",
       "Setting which Kubernetes versions the chart supports",
-      "Naming the cluster",
-      "Setting the API version"
+      "Naming the cluster that the chart is meant for",
+      "Setting the API version of the chart's objects"
      ],
      "answer": 1,
      "why": "Helm refuses to install the chart on a cluster that doesn't match."
@@ -2876,8 +2876,8 @@
      "text": "What are the `keywords` in `Chart.yaml` for?",
      "options": [
       "Setting Kubernetes labels",
-      "Marking hooks",
-      "Setting the values schema",
+      "Marking the hooks that run during an install",
+      "Setting the schema that the values must follow",
       "Helping users to find the chart in searches"
      ],
      "answer": 3,
@@ -2886,10 +2886,10 @@
     {
      "text": "How do you mark a chart as deprecated?",
      "options": [
-      "Rename it with a `-old` suffix",
-      "Remove it from `index.yaml` only",
-      "Set `deprecated: true` in `Chart.yaml`",
-      "Add a hook"
+      "Rename it with a `-old` suffix in the repository",
+      "Remove it from `index.yaml` only, and keep the files",
+      "Set `deprecated: true` in the chart's `Chart.yaml` file",
+      "Add a hook that prints a warning on install"
      ],
      "answer": 2,
      "why": "Helm shows a warning when someone installs it."
@@ -2897,10 +2897,10 @@
     {
      "text": "What is an umbrella chart?",
      "options": [
-      "A chart without values",
+      "A chart without any values of its own",
       "A chart that mostly bundles other charts as dependencies",
-      "A chart for a cluster add-on",
-      "A library chart"
+      "A chart for a cluster add-on such as an ingress controller",
+      "A library chart that is used by all other charts"
      ],
      "answer": 1,
      "why": "It lets you deploy a whole system with one command."
@@ -2909,9 +2909,9 @@
      "text": "What is a named template?",
      "options": [
       "A block created with `define` that you reuse with `include`",
-      "A template with a file name",
-      "A template for a Secret",
-      "A hook"
+      "A template that has its own file name in `templates/`",
+      "A template that renders a Secret from the values",
+      "A hook that runs under a name of your choice"
      ],
      "answer": 0,
      "why": "Named templates are shared in `_helpers.tpl` or in library charts."
@@ -2919,10 +2919,10 @@
     {
      "text": "What does `helm show chart` print?",
      "options": [
-      "The contents of `Chart.yaml`",
-      "The rendered manifests",
-      "The default values",
-      "The dependencies"
+      "The metadata of the chart, from its `Chart.yaml`",
+      "The rendered manifests of the chart's templates",
+      "The default values from the chart's `values.yaml`",
+      "The list of dependencies and their versions"
      ],
      "answer": 0,
      "why": "`helm show all` prints the chart, values and README."
@@ -2930,9 +2930,9 @@
     {
      "text": "What is the `annotations` field of `Chart.yaml` used for?",
      "options": [
-      "Annotations of the Pods",
-      "Annotations of the release",
-      "Signing information",
+      "Annotations that are put on the Pods of the chart",
+      "Annotations that are put on the release object",
+      "Information about how the chart package was signed",
       "Free-form metadata, for example for Artifact Hub"
      ],
      "answer": 3,
@@ -2941,10 +2941,10 @@
     {
      "text": "What does `helm lint` say when `version` is missing from `Chart.yaml`?",
      "options": [
-      "Nothing",
-      "It uses `0.1.0`",
+      "Nothing, because the field is optional in `Chart.yaml`",
+      "It uses `0.1.0` as the default version of the chart",
       "It reports an error, because `version` is required",
-      "It uses the appVersion"
+      "It uses the `appVersion` as the version of the chart"
      ],
      "answer": 2,
      "why": "`name`, `version` and `apiVersion` are required."
@@ -2952,10 +2952,10 @@
     {
      "text": "How can you let users upgrade a chart's CRDs independently from the application?",
      "options": [
-      "Put them in `crds/` and run `helm upgrade`",
-      "Ship the CRDs in a separate chart, so they can be managed on their own",
-      "Add a `post-upgrade` hook that deletes them",
-      "Set `crds: upgrade`"
+      "Put them in `crds/`, and `helm upgrade` upgrades them with the application",
+      "Ship the CRDs in a chart of their own and upgrade it separately",
+      "Add a `post-upgrade` hook that deletes and creates them",
+      "Set `crds: upgrade` in the `values.yaml` of the chart"
      ],
      "answer": 1,
      "why": "Many projects publish a `*-crds` chart for this reason."
@@ -3072,10 +3072,10 @@
      "text": "Add Artifact Hub metadata.",
      "code": "annotations:\n  ____: \"true\"",
      "options": [
-      "helm.sh/security",
-      "hub/security",
+      "helm.sh/chart-contains-security-updates",
+      "artifacthub.helm.sh/security-updates",
       "artifacthub.io/containsSecurityUpdates",
-      "security.helm.sh/updates"
+      "security.artifacthub.io/containsUpdates"
      ],
      "answer": 2,
      "why": "Artifact Hub reads its keys from the chart annotations."
@@ -3095,8 +3095,8 @@
      "text": "What does `helm create mychart` put in `templates/`?",
      "options": [
       "Sample templates, helpers, a test and NOTES.txt",
-      "Nothing, the folder is empty",
-      "Only a Deployment",
+      "Nothing, the folder is created empty for you to fill",
+      "Only a Deployment, which you must extend yourself",
       "A copy of the nginx chart from Artifact Hub"
      ],
      "answer": 0,

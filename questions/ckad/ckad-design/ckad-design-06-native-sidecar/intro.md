@@ -1,1 +1,1 @@
-An init container with `restartPolicy: Always` is a **native sidecar**: it starts before the main containers, keeps running next to them, and is stopped when they are done. With an ordinary second container a Job would never finish.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

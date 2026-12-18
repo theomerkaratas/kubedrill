@@ -1,7 +1,1 @@
-Charts are increasingly distributed through OCI registries instead of classic repositories.
-
-### What you will practice
-
-- Pulling a chart from OCI
-- Unpacking a chart
-- Installing from a local directory
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

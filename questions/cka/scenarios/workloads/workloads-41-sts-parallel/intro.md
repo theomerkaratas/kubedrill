@@ -1,1 +1,1 @@
-By default a StatefulSet waits for Pod 0 to be ready before it creates Pod 1.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

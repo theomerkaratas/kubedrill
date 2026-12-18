@@ -1,6 +1,1 @@
-Every node reports facts about itself in `.status.nodeInfo`: kubelet version, OS image, kernel, container runtime.
-
-```text
-kubectl get nodes -o wide
-kubectl get node NAME -o jsonpath='{.status.nodeInfo}'
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

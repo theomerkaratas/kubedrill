@@ -1,9 +1,1 @@
-Credentials for a private registry live in a Secret of a special type, and the Pod names it:
-
-```text
-kubectl create secret docker-registry regcred --docker-server=... --docker-username=... --docker-password=...
-
-spec:
-  imagePullSecrets:
-  - name: regcred
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

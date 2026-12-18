@@ -1,5 +1,1 @@
-The control plane components are static Pods: files that the kubelet runs by itself. Which directory it watches is a kubelet setting:
-
-```text
-/var/lib/kubelet/config.yaml  ──▶  staticPodPath
-```
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

@@ -1,1 +1,1 @@
-A CronJob nests three levels: the CronJob holds a `jobTemplate`, which holds a Pod `template`. `serviceAccountName` belongs in the innermost one.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

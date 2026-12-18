@@ -1,1 +1,1 @@
-Giving `patch` on deployments would allow changing the image too. The subresource is narrower.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

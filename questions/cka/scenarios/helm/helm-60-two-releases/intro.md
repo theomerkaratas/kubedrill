@@ -1,1 +1,1 @@
-A chart is the recipe, a release is one cooked instance. Templates use `{{ .Release.Name }}` in resource names, so two releases do not collide.
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

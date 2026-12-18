@@ -1,7 +1,1 @@
-Three things must line up:
-
-```text
-selector   ──▶ finds the Pods
-endpoints  ──▶ are not empty
-targetPort ──▶ is where the app really listens
-```
+Read the task carefully, investigate before you change anything, and check the result before you submit.

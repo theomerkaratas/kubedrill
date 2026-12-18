@@ -1,1 +1,1 @@
-`maxUnavailable` and `maxSurge` decide how a rolling update trades capacity against extra Pods. The change-cause annotation is what `rollout history` displays.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

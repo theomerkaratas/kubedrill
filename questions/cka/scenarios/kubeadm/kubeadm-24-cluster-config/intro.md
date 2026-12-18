@@ -1,5 +1,1 @@
-kubeadm stores the configuration it built the cluster from, inside the cluster:
-
-```text
-kubectl -n kube-system get configmap kubeadm-config -o yaml
-```
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

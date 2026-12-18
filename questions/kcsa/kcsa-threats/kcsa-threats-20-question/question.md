@@ -1,9 +1,9 @@
 What is typosquatting in the context of container images?
 
-- [ ] Writing a wrong command in a Dockerfile
-- [ ] Guessing passwords of a registry
-- [ ] Stealing an image tag
-- [x] Publishing a malicious image with a name that looks like a popular one, hoping that someone mistypes it
+- [ ] Writing a wrong command in a Dockerfile that makes the build run a script of an attacker
+- [ ] Guessing the passwords of a registry until a pull request is accepted by it
+- [ ] Stealing an image tag from a maintainer, and pointing it at a different image
+- [x] Publishing a malicious image with a name that looks like a popular one, hoping for typos
 
 ---
 

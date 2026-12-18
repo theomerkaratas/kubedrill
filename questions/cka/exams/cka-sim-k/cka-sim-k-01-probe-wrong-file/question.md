@@ -1,4 +1,4 @@
-# A template with a bad probe
+# A Pod template that does not stay up
 
 A Pod template is in `/course/sim-k/1/red-probe.yaml`. Used as it is, the Pod does not stay up.
 

@@ -1,1 +1,1 @@
-`openssl x509 -in <file> -noout -subject -dates` reads a certificate. `openssl req -x509` creates a key and a self-signed certificate in one command.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

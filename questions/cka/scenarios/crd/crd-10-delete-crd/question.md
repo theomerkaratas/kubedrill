@@ -1,4 +1,4 @@
-# What deleting a CRD takes with it
+# Retire a CRD
 
 The `Backup` type (group `cr10.example.com`) is being retired.
 

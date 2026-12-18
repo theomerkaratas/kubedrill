@@ -1,1 +1,1 @@
-A reference to a key that does not exist is a config error, not a crash.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

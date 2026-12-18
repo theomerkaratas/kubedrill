@@ -1,9 +1,1 @@
-Before rebooting a node, you move its work elsewhere:
-
-```text
-kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
-  1. marks it unschedulable
-  2. evicts the Pods on it
-```
-
-Pods without a controller need `--force`, and are gone afterwards.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

@@ -1,4 +1,4 @@
-# Fit a rollout into a quota
+# Only some replicas are created
 
 Namespace `hardtasks-33` has a ResourceQuota you must not change. Deployment `batch` should run `4` replicas but only some of them are created. Get all four running by changing the Deployment only.
 

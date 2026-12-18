@@ -1,7 +1,1 @@
-Before approving an upgrade, people want to see what it would do.
-
-### What you will practice
-
-- Simulating an upgrade
-- Saving the output
-- Confirming nothing changed
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

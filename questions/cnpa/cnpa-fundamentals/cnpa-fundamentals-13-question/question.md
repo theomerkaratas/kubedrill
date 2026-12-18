@@ -1,9 +1,9 @@
 What is an ephemeral preview environment?
 
-- [ ] A read-only dashboard
-- [ ] A cluster without persistent volumes
-- [x] A short-lived environment created for a change, such as a pull request, and removed afterwards
-- [ ] A production replica kept for disaster recovery
+- [ ] A read-only dashboard that shows the state of the pull requests of a team
+- [ ] A cluster without persistent volumes, which is recreated for every release
+- [x] A short-lived environment created for a change, such as a pull request, and removed later
+- [ ] A production replica that is kept for disaster recovery and is started on demand
 
 ---
 

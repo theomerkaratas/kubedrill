@@ -1,4 +1,1 @@
-```text
-ip route show default   ──▶  default via 172.18.0.1 dev eth0
-                                         └── the gateway
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

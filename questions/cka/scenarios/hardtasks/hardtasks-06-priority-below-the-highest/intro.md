@@ -1,1 +1,1 @@
-User-defined PriorityClasses share one scale. The two `system-` classes are far above it and do not count as user-defined.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

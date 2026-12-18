@@ -1,9 +1,9 @@
 A Pod stays in Pending state. What is the most likely cause?
 
-- [x] No node can fit it, for example not enough CPU or memory, or an unmatched nodeSelector
-- [ ] The container image has a bug
-- [ ] The Service has no endpoints
-- [ ] Its logs are too large
+- [x] No node can fit it, such as too little CPU or memory, or a nodeSelector
+- [ ] The container image has a bug that makes the application stop at once
+- [ ] The Service in front of the Pod has no endpoints for the Pod yet
+- [ ] Its logs have become too large for the disk of the node to hold
 
 ---
 

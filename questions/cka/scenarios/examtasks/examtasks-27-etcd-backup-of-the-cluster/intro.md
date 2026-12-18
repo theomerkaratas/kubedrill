@@ -1,1 +1,1 @@
-On a kubeadm cluster etcd only answers over TLS, so `etcdctl` needs three files: the CA, a certificate and its key. You don't have to remember where they are: they are flags in `/etc/kubernetes/manifests/etcd.yaml`.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

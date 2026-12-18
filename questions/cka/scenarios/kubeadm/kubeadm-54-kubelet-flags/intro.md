@@ -1,1 +1,1 @@
-kubeadm splits the kubelet's settings between a systemd drop-in and a config file.
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

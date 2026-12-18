@@ -1,5 +1,1 @@
-Reading a certificate is one command.
-
-```text
-openssl x509 -in file.crt -noout -subject
-```
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

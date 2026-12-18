@@ -1,1 +1,1 @@
-An `emptyDir` normally lives on the node's disk. With `medium: Memory` it is a tmpfs: very fast, and counted against memory.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

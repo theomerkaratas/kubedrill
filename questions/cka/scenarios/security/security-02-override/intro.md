@@ -1,7 +1,1 @@
-When both levels set the same field, **the container wins**.
-
-```text
-pod:        runAsUser 1000
-  app:      (nothing)        ──▶ 1000
-  sidecar:  runAsUser 2000   ──▶ 2000
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

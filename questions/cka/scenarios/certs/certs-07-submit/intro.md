@@ -1,9 +1,1 @@
-You never touch the CA key. You hand the request to Kubernetes:
-
-```text
-kind: CertificateSigningRequest
-spec:
-  request: <the .csr file, base64, one line>
-  signerName: kubernetes.io/kube-apiserver-client
-  usages: [client auth]
-```
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

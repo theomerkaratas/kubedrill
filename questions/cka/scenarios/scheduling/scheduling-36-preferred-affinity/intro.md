@@ -1,1 +1,1 @@
-Required is a filter, preferred is a score.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

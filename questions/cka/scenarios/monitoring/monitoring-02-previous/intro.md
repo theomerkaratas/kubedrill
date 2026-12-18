@@ -1,5 +1,1 @@
-After a crash, `kubectl logs` shows the **new** container, which may not have said anything useful yet. The last words of the old one are still available:
-
-```text
-kubectl logs POD --previous
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

@@ -1,9 +1,1 @@
-A listener without `hostname` accepts any host. With it, only that one:
-
-```text
-listeners:
-- name: shop
-  protocol: HTTP
-  port: 80
-  hostname: shop.example.com
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

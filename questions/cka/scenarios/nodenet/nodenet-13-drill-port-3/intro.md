@@ -1,5 +1,1 @@
-ss shows listening sockets and the process behind each one.
-
-```text
-ss -tlnp | grep PROCESS
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

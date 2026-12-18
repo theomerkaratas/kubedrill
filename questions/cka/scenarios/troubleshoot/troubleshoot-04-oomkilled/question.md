@@ -1,6 +1,6 @@
 # Killed on startup
 
-Deployment `renderer` in Namespace `ts-reports` keeps restarting. It loads a large dataset into memory when it starts.
+Deployment `renderer` in Namespace `ts-reports` keeps restarting.
 
 1. Confirm why the container is being terminated
 2. Fix it by setting the memory limit to `512Mi`. Do not change the command

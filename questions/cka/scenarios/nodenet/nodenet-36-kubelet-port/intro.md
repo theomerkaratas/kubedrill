@@ -1,1 +1,1 @@
-The kubelet has more than one port: health on localhost, and its API for the control plane.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

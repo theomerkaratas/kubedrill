@@ -1,9 +1,9 @@
 What happened to dockershim in Kubernetes 1.24?
 
-- [ ] It became the default runtime
+- [ ] It became the default runtime of every new cluster that was created
 - [x] It was removed, so Docker Engine is no longer a built-in runtime
-- [ ] It was renamed to containerd
-- [ ] It was moved to the scheduler
+- [ ] It was renamed to containerd, and is now a part of the kubelet binary
+- [ ] It was moved into the scheduler, where it runs as a built-in plugin
 
 ---
 

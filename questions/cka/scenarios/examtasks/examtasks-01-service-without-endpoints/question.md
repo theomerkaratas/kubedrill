@@ -1,4 +1,4 @@
-# Service has no endpoints
+# Service does not answer
 
 The `checkout` application in Namespace `shop-checkout` is running, but clients get nothing from Service `checkout`.
 

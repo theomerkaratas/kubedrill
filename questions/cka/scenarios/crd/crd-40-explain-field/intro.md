@@ -1,1 +1,1 @@
-kubectl explain works for custom resources too.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,4 +1,4 @@
-# Logs are a separate permission
+# Logs are forbidden
 
 ServiceAccount `bot` in Namespace `rb06` can already list Pods, but `kubectl logs` fails for it. Fix it with an additional Role and RoleBinding called `log-reader`. It must **not** be able to `exec` into Pods.
 

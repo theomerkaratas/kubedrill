@@ -1,8 +1,8 @@
 What is a "golden path"?
 
-- [ ] The fastest network route between two clusters
-- [ ] A mandatory approval chain for production changes
-- [ ] The branch that only release managers may push to
+- [ ] The fastest network route between two clusters that the platform team has set up
+- [ ] A mandatory approval chain for all production changes, which every team follows
+- [ ] The branch of a repository that only the release managers are allowed to push to
 - [x] A supported, opinionated way to accomplish a common task on the platform
 
 ---

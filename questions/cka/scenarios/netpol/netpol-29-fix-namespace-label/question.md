@@ -1,4 +1,4 @@
-# The policy is correct, something else is not
+# The request times out
 
 Policy `existing` in Namespace `np29` should let Pod `job` from Namespace `np29-pay` reach Pod `api`. It times out. The policy has been reviewed and **must not be changed**. Fix the cause.
 

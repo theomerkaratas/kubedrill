@@ -1,4 +1,1 @@
-```text
-etcdctl member list              one line per member
-etcdctl member list -w table     the same, readable
-```
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

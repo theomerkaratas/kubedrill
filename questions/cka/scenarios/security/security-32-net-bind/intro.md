@@ -1,1 +1,1 @@
-Drop everything, then add back what the process really needs.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

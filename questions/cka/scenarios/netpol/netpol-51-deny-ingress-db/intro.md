@@ -1,1 +1,1 @@
-Selecting a Pod for Ingress without giving a rule closes it.
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

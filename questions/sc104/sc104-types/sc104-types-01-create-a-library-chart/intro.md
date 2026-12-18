@@ -1,1 +1,1 @@
-Helm has two chart types. An `application` chart (the default) can be installed. A `library` chart only defines named templates for other charts to `include`, and Helm refuses to install it.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

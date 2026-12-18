@@ -1,7 +1,1 @@
-Blue/green releases run two copies of an app next to each other, so names and selectors must not collide.
-
-### What you will practice
-
-- Two overlays from one base
-- Prefixes
-- Labels and selectors
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,1 +1,1 @@
-A RoleBinding may reference a ClusterRole. The permissions then apply only inside the RoleBinding's Namespace. A ClusterRoleBinding would grant them everywhere.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

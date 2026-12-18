@@ -1,1 +1,1 @@
-Isolating first and investigating later keeps the evidence.
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

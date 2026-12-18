@@ -1,4 +1,4 @@
-# Quota demands requests
+# Deployment creates no Pods at all
 
 Deployment `feed` in Namespace `jx-strict` creates no Pods at all. Fix the Deployment with a request of `50m` CPU per Pod. Keep the ResourceQuota as it is.
 

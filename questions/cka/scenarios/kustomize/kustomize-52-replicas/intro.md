@@ -1,7 +1,1 @@
-You do not need a patch for the most common change:
-
-```text
-replicas:
-- name: web
-  count: 4
-```
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

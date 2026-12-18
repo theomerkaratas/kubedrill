@@ -1,5 +1,1 @@
-generic is the type you need most.
-
-```text
-kubectl create secret generic NAME --from-literal=KEY=VALUE
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,1 +1,1 @@
-Values are merged in order: the chart defaults, then each `-f` file from left to right, then `--set`. The last one to set a key wins.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

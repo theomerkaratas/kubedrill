@@ -1,7 +1,1 @@
-For anything beyond a quick test, kubeadm is driven by a configuration file.
-
-### What you will practice
-
-- kubeadm configuration objects
-- Cluster networking settings
-- Initializing from a file
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

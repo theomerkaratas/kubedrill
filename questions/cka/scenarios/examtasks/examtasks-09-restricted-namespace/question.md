@@ -1,6 +1,6 @@
-# Deploy into a restricted Namespace
+# Deployment has no Pods
 
-Deployment `ledger-sync` in Namespace `banking` has no Pods. The Namespace enforces the `restricted` Pod Security Standard.
+Deployment `ledger-sync` in Namespace `banking` has no Pods.
 
 Get the Pod running.
 

@@ -1,7 +1,1 @@
-A name that resolves in one Namespace may not resolve in another.
-
-### What you will practice
-
-- Cluster DNS
-- Service names across Namespaces
-- Environment variables
+Read the task carefully, investigate before you change anything, and check the result before you submit.

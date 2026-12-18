@@ -1,4 +1,4 @@
-# Blocked by a policy
+# Deployment is rejected
 
 Creating a Deployment `reports` (image `nginx:1.27-alpine`) in Namespace `jx-owner` is rejected. Find out what the cluster wants, and create the Deployment so that it is accepted. Don't touch any policy.
 

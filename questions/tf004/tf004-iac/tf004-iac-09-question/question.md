@@ -1,9 +1,9 @@
 What does it mean that an IaC change is *reproducible*?
 
-- [x] The same configuration builds the same infrastructure again, for example for another environment
-- [ ] It can only be applied once
-- [ ] It always finishes in the same amount of time
-- [ ] It needs no state
+- [x] The same configuration builds the same infrastructure again and again
+- [ ] It can only be applied once, after which the code is locked and frozen
+- [ ] It always finishes in exactly the same amount of time, every run
+- [ ] It needs no state file, because the code already describes everything
 
 ---
 

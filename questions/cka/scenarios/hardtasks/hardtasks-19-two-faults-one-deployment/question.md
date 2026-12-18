@@ -1,4 +1,4 @@
-# Two reasons it will not start
+# Mailer will not start
 
 Deployment `mailer` in Namespace `hard-mailer` does not come up. It reads its SMTP password from Secret `smtp`.
 

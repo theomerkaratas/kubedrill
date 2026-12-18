@@ -1,1 +1,1 @@
-Changing the label takes effect for the next Pod that is created.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

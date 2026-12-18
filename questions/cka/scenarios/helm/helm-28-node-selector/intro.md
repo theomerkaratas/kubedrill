@@ -1,7 +1,1 @@
-Placement rules such as node selectors are usually exposed as chart values.
-
-### What you will practice
-
-- Finding scheduling values
-- Upgrading without changing the version
-- Verifying where Pods run
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

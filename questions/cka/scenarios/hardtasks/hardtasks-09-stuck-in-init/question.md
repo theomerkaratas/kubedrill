@@ -1,4 +1,4 @@
-# Pods stuck in Init
+# Deployment never becomes ready
 
 Deployment `consumer` in Namespace `hard-init` never becomes ready. Everything it depends on is supposed to be served by Deployment `rates-backend` in the same Namespace.
 

@@ -1,1 +1,1 @@
-A **PodDisruptionBudget** limits how many Pods of an app may be taken down on purpose at the same time, for example by `kubectl drain`. It selects Pods by label, like a Service does.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

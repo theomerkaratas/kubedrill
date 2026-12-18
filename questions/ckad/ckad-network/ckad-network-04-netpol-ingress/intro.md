@@ -1,1 +1,1 @@
-By default every Pod accepts traffic from every other Pod. A **NetworkPolicy** selects Pods and, once it applies to them, only the listed traffic is allowed. A policy with an `ingress` rule for a `podSelector` allows exactly those sources.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

@@ -1,6 +1,6 @@
-# Pod rejected by a LimitRange
+# Deployment creates no Pods
 
-Deployment `render` in Namespace `jx-max` creates no Pods because of a LimitRange. Change the **Deployment** so that it uses the highest memory limit that is allowed. Don't change the LimitRange.
+Deployment `render` in Namespace `jx-max` creates no Pods. Change the **Deployment** so that it uses the highest memory limit that is allowed. Don't change the LimitRange.
 
 <details>
 <summary>Hint</summary>

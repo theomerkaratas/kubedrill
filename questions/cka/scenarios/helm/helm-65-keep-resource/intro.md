@@ -1,9 +1,1 @@
-This annotation tells Helm to leave an object alone when the release is removed:
-
-```text
-metadata:
-  annotations:
-    helm.sh/resource-policy: keep
-```
-
-It has to be **in the release** before you uninstall.
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

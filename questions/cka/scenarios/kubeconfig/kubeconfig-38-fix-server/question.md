@@ -1,4 +1,4 @@
-# A typo in the address
+# The kubeconfig does not work
 
 `kubectl --kubeconfig /course/kubeconfig/38/admin.conf get nodes` fails. Fix the file.
 

@@ -1,1 +1,1 @@
-The hash is the SHA-256 of the CA's public key, not of the certificate file.
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

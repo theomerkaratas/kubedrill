@@ -1,5 +1,1 @@
-Without a selector, Kubernetes does not manage the endpoints. **You** do, with an EndpointSlice linked by a label:
-
-```text
-Service legacy  ◀── kubernetes.io/service-name: legacy ── EndpointSlice ──▶ 10.50.0.9
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

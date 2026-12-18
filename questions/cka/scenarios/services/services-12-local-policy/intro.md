@@ -1,4 +1,1 @@
-```text
-externalTrafficPolicy: Cluster   any node forwards to any Pod, client IP is lost
-externalTrafficPolicy: Local     only to Pods on that node, client IP is kept
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,1 +1,1 @@
-A pull Secret on a ServiceAccount is used by every Pod that runs as it.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

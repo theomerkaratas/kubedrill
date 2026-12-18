@@ -1,8 +1,8 @@
 What do sync waves do in Argo CD?
 
-- [ ] Sync repositories in parallel
-- [ ] Delete old resources first
-- [ ] Limit the sync to working hours
+- [ ] Sync repositories in parallel, with each wave using its own set of workers
+- [ ] Delete old resources first, and then create the new ones in the next wave
+- [ ] Limit the sync to working hours, with one wave for each day of the week
 - [x] Order the sync of resources, lower numbers first, using an annotation
 
 ---

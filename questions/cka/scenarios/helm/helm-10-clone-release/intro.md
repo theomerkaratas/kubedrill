@@ -1,7 +1,1 @@
-Promoting an app between environments means reproducing it exactly, with a few deliberate differences.
-
-### What you will practice
-
-- Discovering how a Release was installed
-- Reusing its values
-- Overriding only what differs
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

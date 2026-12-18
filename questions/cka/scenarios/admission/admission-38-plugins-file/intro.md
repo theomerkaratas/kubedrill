@@ -1,1 +1,1 @@
-Admission plugins are compiled in and switched on with a flag.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

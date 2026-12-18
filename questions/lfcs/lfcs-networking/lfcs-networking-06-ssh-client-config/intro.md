@@ -1,1 +1,1 @@
-`~/.ssh/config` gives a short name to a server with its address, user, port and key. `ssh -G <name>` prints the configuration that ssh would use, without connecting.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

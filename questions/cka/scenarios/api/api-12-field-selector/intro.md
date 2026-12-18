@@ -1,5 +1,1 @@
-```text
-kubectl get configmaps --field-selector metadata.name=beta
-   ══
-GET .../configmaps?fieldSelector=metadata.name%3Dbeta
-```
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

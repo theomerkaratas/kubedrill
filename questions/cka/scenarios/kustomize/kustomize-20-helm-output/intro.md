@@ -1,7 +1,1 @@
-Helm and Kustomize combine well: render with one, customize with the other.
-
-### What you will practice
-
-- Rendering a chart to a file
-- Using it as a base
-- Customizing the output
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

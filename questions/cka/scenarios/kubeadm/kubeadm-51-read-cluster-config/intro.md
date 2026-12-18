@@ -1,1 +1,1 @@
-`kubeadm upgrade` and `kubeadm join` read their settings from a ConfigMap.
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

@@ -1,1 +1,1 @@
-`--keys-only --prefix` lets you look around without printing secret values.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

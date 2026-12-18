@@ -1,1 +1,1 @@
-A Pod that references a claim which does not exist is never scheduled.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

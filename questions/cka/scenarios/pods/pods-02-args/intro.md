@@ -1,1 +1,1 @@
-If the image already knows **what** to run, you only pass **with what**: that is `args`.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

@@ -1,4 +1,4 @@
-# A quota of zero
+# A Deployment that creates no Pods
 
 Deployment `queue` in `troubleshoot-53` should run one Pod and creates none. Fix whatever in the Namespace is wrong; the Deployment itself is fine.
 

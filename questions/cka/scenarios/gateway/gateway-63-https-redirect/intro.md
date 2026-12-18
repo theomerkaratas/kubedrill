@@ -1,1 +1,1 @@
-Redirects are a filter of type RequestRedirect. Such a rule needs no backend.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

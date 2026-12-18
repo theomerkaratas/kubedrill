@@ -1,1 +1,1 @@
-A library chart is consumed like any dependency. After `helm dependency update`, its named templates are available to `include` in the parent.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

@@ -1,1 +1,1 @@
-`kubectl auth can-i --as=system:serviceaccount:<ns>:<name>` answers for any ServiceAccount. Permissions come from bindings, so revoking means finding the binding.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

@@ -1,1 +1,1 @@
-One HTTPRoute can hold several rules. A rule that also matches a header is more specific than one that only matches the path, and `weight` on the backends splits what is left.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

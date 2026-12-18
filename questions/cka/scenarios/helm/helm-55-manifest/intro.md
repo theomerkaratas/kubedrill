@@ -1,4 +1,1 @@
-```text
-helm template   what WOULD be created, from a chart
-helm get manifest   what WAS created, from a release
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

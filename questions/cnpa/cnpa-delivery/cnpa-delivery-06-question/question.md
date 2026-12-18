@@ -1,9 +1,9 @@
 How is promotion from staging to production commonly modelled with GitOps?
 
-- [ ] Rebuilding the image from source for production
-- [ ] Changing the image tag to latest
+- [ ] Rebuilding the image from source for production, with the same tag as in staging
+- [ ] Changing the image tag to latest in the production overlay of the repository
 - [x] A reviewed change to the production overlay or directory referencing the tested artifact
-- [ ] Copying Pods between clusters
+- [ ] Copying the Pods from the staging cluster to the production cluster directly
 
 ---
 

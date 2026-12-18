@@ -1,1 +1,1 @@
-In Indexed mode each Pod of the Job receives JOB_COMPLETION_INDEX.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

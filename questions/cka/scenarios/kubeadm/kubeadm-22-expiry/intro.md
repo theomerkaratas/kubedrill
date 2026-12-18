@@ -1,5 +1,1 @@
-kubeadm certificates are valid for one year. An expired one takes the control plane down.
-
-```text
-kubeadm certs check-expiration
-```
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

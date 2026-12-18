@@ -1,6 +1,1 @@
-With several containers in a Pod, you say which one you mean:
-
-```text
-kubectl logs POD -c CONTAINER
-kubectl logs POD --all-containers --prefix
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

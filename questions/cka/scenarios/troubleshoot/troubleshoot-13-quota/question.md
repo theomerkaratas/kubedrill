@@ -2,7 +2,7 @@
 
 Deployment `bot` in Namespace `ts-chat` should run `4` replicas, but only `2` Pods exist. There are no Pending Pods.
 
-Find out what is stopping the others. Management has approved exactly `4` Pods for this Namespace: change the limit accordingly, do not remove it.
+Find out what is stopping the others. Management has approved exactly `4` Pods for this Namespace. Whatever restriction is in place must stay, adjusted to that number.
 
 <details>
 <summary>Hint 1</summary>

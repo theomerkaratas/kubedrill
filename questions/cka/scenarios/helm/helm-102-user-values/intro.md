@@ -1,1 +1,1 @@
-`helm get values` shows what was overridden. With `--all` it also shows the defaults.
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

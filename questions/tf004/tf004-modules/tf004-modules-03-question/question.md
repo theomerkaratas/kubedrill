@@ -1,9 +1,9 @@
 For which module sources does the `version` argument work?
 
-- [ ] Local paths
-- [ ] Git URLs
+- [ ] Modules from local paths
+- [ ] Modules from Git URLs only
 - [x] Modules from a registry
-- [ ] All sources
+- [ ] Modules from all sources
 
 ---
 

@@ -1,6 +1,1 @@
-`matchLabels` can only say equals. `matchExpressions` can say *one of*:
-
-```text
-matchExpressions:
-- {key: env, operator: In, values: [a, b]}
-```
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

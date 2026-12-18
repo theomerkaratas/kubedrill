@@ -1,1 +1,1 @@
-A **ResourceQuota** limits the total in a Namespace. If it covers CPU or memory, every container has to state requests and limits, or the Pod is refused. The Deployment then shows no Pods, and the reason is in `kubectl describe replicaset`.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

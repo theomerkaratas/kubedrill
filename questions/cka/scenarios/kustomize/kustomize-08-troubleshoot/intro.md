@@ -1,7 +1,1 @@
-A broken kustomization fails before anything reaches the cluster, and the errors tell you why.
-
-### What you will practice
-
-- Reading build errors
-- Common kustomization mistakes
-- Fixing and deploying
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

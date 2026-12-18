@@ -3,9 +3,8 @@
 Release `cetus-api` in Namespace `team-cetus` runs `podinfo/podinfo` version `6.7.0`. The team wants it to scale automatically and has heard that "the chart can do that already".
 
 1. Save the **default values** of chart `podinfo/podinfo` version `6.7.0` to `/course/17/defaults.yaml`
-2. Find out how the chart creates a HorizontalPodAutoscaler
-3. Upgrade the Release so that the chart creates an HPA with a maximum of `5` replicas and a target CPU utilization of `75` percent
-4. Stay on chart version `6.7.0` and keep the existing custom values
+2. Upgrade the Release so that the chart creates an HPA with a maximum of `5` replicas and a target CPU utilization of `75` percent
+3. Stay on chart version `6.7.0` and keep the existing custom values
 
 <details>
 <summary>Hint 1</summary>

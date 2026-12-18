@@ -1,9 +1,9 @@
 Where is a named template such as `web.fullname` usually defined?
 
-- [ ] In `values.yaml`
-- [ ] In `Chart.yaml`
+- [ ] In `values.yaml`, under `named:`
+- [ ] In `Chart.yaml`, under `templates:`
 - [x] In `templates/_helpers.tpl`
-- [ ] In `charts/`
+- [ ] In the `charts/` directory
 
 ---
 

@@ -1,7 +1,1 @@
-Access can be granted to a whole team by selecting their Namespaces instead of their Pods.
-
-### What you will practice
-
-- `namespaceSelector`
-- Namespace labels
-- Combining with a port
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

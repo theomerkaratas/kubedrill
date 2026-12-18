@@ -1,4 +1,4 @@
-# A ServiceAccount that does not exist
+# A Deployment without Pods
 
 Deployment `audit` in `troubleshoot-50` has no Pods at all, not even Pending ones. Fix it without changing the Deployment.
 

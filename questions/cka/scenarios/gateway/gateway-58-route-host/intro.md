@@ -1,1 +1,1 @@
-hostnames is a field of the route, parentRefs says which Gateway it hangs on.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

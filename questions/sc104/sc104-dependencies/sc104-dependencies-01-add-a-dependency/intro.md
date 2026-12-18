@@ -1,1 +1,1 @@
-Dependencies are declared under `dependencies:` in `Chart.yaml`. `helm dependency update` resolves them, writes `Chart.lock` and places the packaged subcharts in `charts/`. A chart on disk can be referenced with `file://`.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

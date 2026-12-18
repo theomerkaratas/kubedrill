@@ -1,9 +1,1 @@
-gRPC has its own route kind, which matches on **service and method** instead of paths:
-
-```text
-kind: GRPCRoute
-rules:
-- matches:
-  - method: {service: orders.OrderService}
-  backendRefs: [{name: orders, port: 50051}]
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

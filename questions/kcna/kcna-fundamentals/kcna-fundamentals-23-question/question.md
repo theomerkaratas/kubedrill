@@ -1,9 +1,9 @@
 What is the difference between a Role and a ClusterRole?
 
-- [ ] A Role is for users, a ClusterRole is for Pods
-- [x] A Role grants permissions in one namespace, a ClusterRole cluster-wide or on cluster-scoped resources
-- [ ] A Role can only read, a ClusterRole can write
-- [ ] There is no difference except the name
+- [ ] A Role is meant for human users, and a ClusterRole is meant for Pods
+- [x] A Role grants permissions in one namespace, a ClusterRole cluster-wide
+- [ ] A Role can only read objects, while a ClusterRole can read and also write them
+- [ ] There is no difference at all, except for the name and the API group of the object
 
 ---
 

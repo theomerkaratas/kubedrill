@@ -1,8 +1,8 @@
-# Run on a dedicated node
+# Pod must run on a specific node
 
-Node `cka-worker` is reserved for batch work with a taint. Deployment `encoder` in Namespace `render` is batch work and must run on that node, but it is Pending.
+Deployment `encoder` in Namespace `render` is `Pending`. It must run on node `cka-worker`.
 
-Make it run on `cka-worker`.
+Get it running there.
 
 **Constraints**
 - Do **not** remove or change the taint on the node

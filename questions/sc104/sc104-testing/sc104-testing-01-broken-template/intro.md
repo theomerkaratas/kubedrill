@@ -1,1 +1,1 @@
-`helm lint` checks a chart, and `helm template --debug` prints as much as it can, with the file and line of a template error.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

@@ -1,6 +1,1 @@
-One Ingress can hold several hosts. Each entry under `rules` is its own little routing table:
-
-```text
-shop.example.com  ──▶  Service shop
-blog.example.com  ──▶  Service blog
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

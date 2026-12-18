@@ -1,6 +1,1 @@
-When a container never started, there are no logs to read. **Events** are where Kubernetes writes down what it tried:
-
-```text
-kubectl describe pod POD                         events at the bottom
-kubectl get events --sort-by=.lastTimestamp      everything, newest last
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

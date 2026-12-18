@@ -1,1 +1,1 @@
-Kustomize does not read a directory, it reads the list of files you give it.
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

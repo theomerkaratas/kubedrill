@@ -1,7 +1,1 @@
-```text
-secretGenerator:
-- name: db
-  literals: [user=admin]
-```
-
-By default a content hash is appended to the name. `disableNameSuffixHash` turns that off.
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

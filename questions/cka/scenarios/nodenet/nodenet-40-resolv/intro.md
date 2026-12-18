@@ -1,1 +1,1 @@
-The node and its Pods usually resolve names through different servers.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

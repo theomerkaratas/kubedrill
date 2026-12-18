@@ -1,1 +1,1 @@
-Any YAML file in `templates/` becomes part of the release. Use `{{ .Release.Name }}` in the name, like the other templates do.
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

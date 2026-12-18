@@ -1,7 +1,1 @@
-In a JSON patch, `/-` at the end of a path means **append to this list**:
-
-```text
-- op: add
-  path: /spec/ports/-
-  value: {name: x, port: 1234}
-```
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

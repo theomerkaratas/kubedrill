@@ -1,1 +1,1 @@
-`allowPrivilegeEscalation: false` stops a process from gaining more privileges than its parent, for example through a setuid binary.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

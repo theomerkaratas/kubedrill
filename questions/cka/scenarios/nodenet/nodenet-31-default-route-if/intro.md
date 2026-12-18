@@ -1,1 +1,1 @@
-ip route shows where traffic goes that matches nothing else.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

@@ -1,6 +1,1 @@
-Turning a fixed value into a setting takes two edits:
-
-```text
-values.yaml   port: 80
-template      port: {{ .Values.port }}
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

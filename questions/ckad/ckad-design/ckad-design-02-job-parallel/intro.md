@@ -1,1 +1,1 @@
-A **Job** runs Pods until a number of them have finished successfully. `completions` is how many, `parallelism` how many run at the same time, `backoffLimit` how many retries before the Job is marked failed.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

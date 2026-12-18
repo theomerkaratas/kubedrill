@@ -1,5 +1,1 @@
-Logs go to stdout, so you can redirect them.
-
-```text
-kubectl -n NS logs POD > file
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

@@ -1,7 +1,1 @@
-Manifests copied between clusters often carry assumptions about the nodes.
-
-### What you will practice
-
-- Scheduling events
-- Placement constraints
-- Node labels
+Read the task carefully, investigate before you change anything, and check the result before you submit.

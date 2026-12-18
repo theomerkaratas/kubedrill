@@ -1,1 +1,1 @@
-The rejection message lists every field that violates the standard.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

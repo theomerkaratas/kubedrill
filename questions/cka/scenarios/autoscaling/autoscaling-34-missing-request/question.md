@@ -1,6 +1,6 @@
-# An HPA that cannot compute
+# An HPA without a value
 
-HPA `calc` in `autoscaling-34` targets CPU utilisation, but Deployment `calc` sets no CPU request, so no percentage can ever be computed. Add a request of `80m`.
+HPA `calc` in `autoscaling-34` targets CPU utilisation but never shows a value. Fix it by adding a CPU request of `80m` to Deployment `calc`.
 
 <details>
 <summary>Hint</summary>

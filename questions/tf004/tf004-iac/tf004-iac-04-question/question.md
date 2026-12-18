@@ -1,9 +1,9 @@
 Which language is used to write Terraform configuration?
 
-- [ ] YAML only
-- [x] HashiCorp Configuration Language (HCL)
-- [ ] Python
-- [ ] Go templates
+- [ ] YAML only, with a special schema for Terraform
+- [x] HashiCorp Configuration Language (HCL) in `.tf` files
+- [ ] Python, with the Terraform SDK for each provider
+- [ ] Go templates that are compiled for each provider
 
 ---
 

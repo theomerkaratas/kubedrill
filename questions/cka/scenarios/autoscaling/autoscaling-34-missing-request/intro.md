@@ -1,1 +1,1 @@
-Utilisation is usage divided by request. No request, no utilisation.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

@@ -1,7 +1,1 @@
-A container that needs more memory than it is allowed gets killed by the kernel.
-
-### What you will practice
-
-- Termination reasons
-- Memory limits
-- Verifying the fix
+Read the task carefully, investigate before you change anything, and check the result before you submit.

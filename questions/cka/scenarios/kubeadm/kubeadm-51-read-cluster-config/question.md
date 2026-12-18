@@ -1,6 +1,6 @@
 # What was this cluster built with?
 
-kubeadm stores the configuration it used inside the cluster. Save that `ClusterConfiguration` (only the YAML of it) to `/course/kubeadm/51/cluster.yaml`.
+Save the `ClusterConfiguration` this cluster was built with (only the YAML of it) to `/course/kubeadm/51/cluster.yaml`.
 
 <details>
 <summary>Hint</summary>

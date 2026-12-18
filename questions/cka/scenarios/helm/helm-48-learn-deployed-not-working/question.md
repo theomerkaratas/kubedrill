@@ -1,9 +1,9 @@
-# deployed does not mean working
+# The site is down
 
 Release `news` in Namespace `h48` was just installed. Users say the site is down.
 
 1. Ask Helm how the release is doing. Write the status it reports into `/course/h48/status.txt`
-2. Ask Kubernetes how the Pods are doing, and find the cause
+2. Find the cause
 3. Fix it **through Helm** (the image tag should be `1.27-alpine`), and make Helm wait until the Pods are ready
 
 The chart is in `/course/h48/chart`.

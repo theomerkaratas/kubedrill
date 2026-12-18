@@ -1,1 +1,1 @@
-When a Pod is deleted, `preStop` runs first, then the process gets SIGTERM. Both have to fit into `terminationGracePeriodSeconds`.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

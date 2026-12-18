@@ -1,8 +1,1 @@
-RBAC is always the same sentence:
-
-```text
-Role         WHAT may be done
-RoleBinding  WHO may do it
-```
-
-Auditing goes the other way round: you know **who** can do something, and you need to find **which binding** says so.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

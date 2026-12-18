@@ -1,1 +1,1 @@
-Pods are a resource too, with a capacity per node.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

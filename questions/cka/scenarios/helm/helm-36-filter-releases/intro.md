@@ -1,7 +1,1 @@
-Listing commands can filter, which matters when a Namespace holds dozens of Releases.
-
-### What you will practice
-
-- Filtering Releases by name
-- Precise patterns
-- Uninstalling several Releases
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

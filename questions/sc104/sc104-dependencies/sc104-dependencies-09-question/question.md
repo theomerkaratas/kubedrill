@@ -1,9 +1,9 @@
 What is a library chart used for in a dependency?
 
-- [ ] Providing CRDs only
-- [ ] Providing a Docker image
-- [ ] Providing signed packages
-- [x] Providing named templates, with no resources of its own
+- [ ] Providing only CRDs that other charts can install
+- [ ] Providing a Docker image that the other charts run
+- [ ] Providing signed packages that the parent chart verifies
+- [x] Providing named templates, with no objects of its own
 
 ---
 

@@ -2,7 +2,7 @@
 
 An audit found that ServiceAccount `bot` in Namespace `rb07` can do **anything in the whole cluster**. It only needs to list Pods in `rb07`.
 
-1. Find the binding responsible and delete it
+1. Remove the excess access
 2. Give it a Role and RoleBinding `minimal` for exactly what it needs
 
 <details>

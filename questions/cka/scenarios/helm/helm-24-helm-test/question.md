@@ -1,8 +1,8 @@
-# The smoke test fails
+# Users cannot reach the application
 
-Release `status-api` in Namespace `team-hydra` was installed from `/course/24/status-api`. The Pod is running, but users cannot reach the application. The chart contains a smoke test.
+Release `status-api` in Namespace `team-hydra` was installed from `/course/24/status-api`. The Pod is running, but users cannot reach the application.
 
-1. Run the tests of the Release and find out what is wrong
+1. Find out what is wrong
 2. Fix the Release through Helm
 3. The tests of the Release must pass
 

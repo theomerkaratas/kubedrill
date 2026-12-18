@@ -1,8 +1,1 @@
-A **ResourceQuota** limits the total for a Namespace: how many Pods, how much CPU, how many Services.
-
-```text
-quota: pods 2
-  pod 1  ✓
-  pod 2  ✓
-  pod 3  ✗  Error: exceeded quota
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

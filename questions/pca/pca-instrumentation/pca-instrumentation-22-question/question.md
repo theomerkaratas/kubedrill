@@ -1,9 +1,9 @@
 How long does the Pushgateway keep the metrics pushed to it?
 
-- [ ] For 5 minutes
+- [ ] For 5 minutes after the last push, and then they are marked stale by the server
 - [x] Until they are deleted, it does not expire them by itself
-- [ ] For one scrape
-- [ ] Until the pushing job restarts
+- [ ] For one scrape, and then they are removed from the memory of the Pushgateway
+- [ ] Until the pushing job restarts, and then its group is replaced by the new one
 
 ---
 

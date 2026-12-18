@@ -1,1 +1,1 @@
-By default a Pod does not start if a ConfigMap it references is missing. `optional: true` changes that.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,4 +1,4 @@
-# Missing key in a ConfigMap
+# Deployment doesn't start
 
 Deployment `mailer` in Namespace `tx-mailer` doesn't start. The correct value for the missing setting is `smtp.internal`. Fix it **without changing the Deployment**.
 

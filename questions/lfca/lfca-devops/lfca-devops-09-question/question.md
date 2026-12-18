@@ -1,9 +1,9 @@
 What does Kubernetes do?
 
-- [x] It runs and manages containers on a group of machines: scheduling, scaling and restarting them
-- [ ] It builds container images from source code
-- [ ] It stores the Git history
-- [ ] It replaces the operating system of the nodes
+- [x] It runs and manages containers on many machines: scheduling, scaling, restarting
+- [ ] It builds container images from source code and stores them in a registry
+- [ ] It stores the Git history and the pull requests of a team
+- [ ] It replaces the operating system of every node with its own kernel
 
 ---
 

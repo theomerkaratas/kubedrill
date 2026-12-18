@@ -1,1 +1,1 @@
-Permissions are given to the ServiceAccount, and the Pod merely says which ServiceAccount it is.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

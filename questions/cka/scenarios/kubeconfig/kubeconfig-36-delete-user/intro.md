@@ -1,1 +1,1 @@
-Removing an entry from a file does not revoke anything on the server, but it is where you start.
+Read the task carefully, use `kubectl config` and `kubectl`, and check the result before you submit.

@@ -1,1 +1,1 @@
-Scope is chosen once, when the CRD is created.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,6 +1,1 @@
-Normally `helm uninstall` deletes the objects **and** the release record. You can keep the record:
-
-```text
-helm uninstall NAME --keep-history
-helm list --uninstalled
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

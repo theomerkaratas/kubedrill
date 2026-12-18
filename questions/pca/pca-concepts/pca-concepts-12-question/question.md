@@ -1,8 +1,8 @@
 What does the USE method look at for a resource?
 
-- [ ] Users, sessions and events
-- [ ] Uptime, scale and encryption
-- [ ] Updates, secrets and endpoints
+- [ ] Users, sessions and events, which are counted for each of the services
+- [ ] Uptime, scale and encryption, which are rated for each of the nodes
+- [ ] Updates, secrets and endpoints, which are checked for each of the clusters
 - [x] Utilization, saturation and errors
 
 ---

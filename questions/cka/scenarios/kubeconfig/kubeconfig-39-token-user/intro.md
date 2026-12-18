@@ -1,1 +1,1 @@
-A user entry can hold a certificate, a token, or a command that fetches one.
+Read the task carefully, use `kubectl config` and `kubectl`, and check the result before you submit.

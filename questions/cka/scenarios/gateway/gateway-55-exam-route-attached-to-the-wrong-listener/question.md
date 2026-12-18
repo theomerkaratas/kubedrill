@@ -1,4 +1,4 @@
-# Route attached to the wrong listener
+# Route never gets traffic
 
 HTTPRoute `docs` in Namespace `gx-docs` never gets traffic. It should attach to the HTTP listener of Gateway `edge` in the same Namespace. Find the mistake and fix the **route**.
 

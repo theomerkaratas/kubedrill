@@ -1,1 +1,1 @@
-`helm package` puts everything in the chart directory into the archive, except what `.helmignore` matches. It works like `.gitignore`.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

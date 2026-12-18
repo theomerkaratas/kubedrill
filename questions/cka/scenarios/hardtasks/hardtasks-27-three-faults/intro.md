@@ -1,1 +1,1 @@
-After each fix, look again from the top. The next fault is hidden behind the previous one.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

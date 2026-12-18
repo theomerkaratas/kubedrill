@@ -1,8 +1,1 @@
-The policy you will write most often.
-
-```text
-podSelector:  who is protected
-ingress:
-- from:  who may come in
-  ports: on which port
-```
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

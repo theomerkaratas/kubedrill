@@ -1,1 +1,1 @@
-`strategy.type: Recreate` stops all old Pods before the new ones start. It causes downtime, but is needed when two versions must never run together, for example because of a database schema. The annotation `kubernetes.io/change-cause` is shown by `kubectl rollout history`.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

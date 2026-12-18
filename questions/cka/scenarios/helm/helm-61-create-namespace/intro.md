@@ -1,5 +1,1 @@
-Helm does not create Namespaces unless you ask:
-
-```text
-helm install app ./chart -n new-ns --create-namespace
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

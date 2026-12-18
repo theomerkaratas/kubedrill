@@ -1,6 +1,1 @@
-Two commands: what is allowed, then who gets it.
-
-```text
-kubectl create role R --verb=get,list --resource=pods
-kubectl create rolebinding B --role=R --serviceaccount=NS:SA
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

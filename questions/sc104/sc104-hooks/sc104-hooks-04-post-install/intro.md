@@ -1,1 +1,1 @@
-A `post-install` hook runs after all resources of the release have been created. It is an ordinary manifest with the annotation `helm.sh/hook`.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

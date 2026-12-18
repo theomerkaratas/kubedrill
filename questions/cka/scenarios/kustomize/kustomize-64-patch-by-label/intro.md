@@ -1,9 +1,1 @@
-A patch `target` can select by label instead of by name:
-
-```text
-patches:
-- path: p.yaml
-  target:
-    kind: Deployment
-    labelSelector: tier=backend
-```
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

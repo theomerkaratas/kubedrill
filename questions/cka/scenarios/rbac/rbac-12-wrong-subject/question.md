@@ -1,4 +1,4 @@
-# The binding that binds nobody
+# Forbidden
 
 ServiceAccount `deployer` in Namespace `rb12` should be able to list Pods there, but gets Forbidden. The Role is correct. Fix the RoleBinding `deployer`.
 

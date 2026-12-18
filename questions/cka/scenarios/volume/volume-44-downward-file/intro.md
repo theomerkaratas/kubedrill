@@ -1,1 +1,1 @@
-The downward API can be mounted, and mounted values are updated when the labels change.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

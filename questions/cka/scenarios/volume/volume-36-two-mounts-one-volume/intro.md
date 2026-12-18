@@ -1,1 +1,1 @@
-A volume is declared once per Pod and mounted once per container.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

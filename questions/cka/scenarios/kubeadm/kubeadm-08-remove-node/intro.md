@@ -1,7 +1,1 @@
-Removing a node properly takes more than deleting the Node object.
-
-### What you will practice
-
-- Draining a node
-- Deleting it from the cluster
-- `kubeadm reset`
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

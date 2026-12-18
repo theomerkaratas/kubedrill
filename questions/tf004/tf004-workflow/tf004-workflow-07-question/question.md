@@ -1,9 +1,9 @@
 What does `terraform plan` do?
 
-- [x] Compares the configuration, the state and the real resources, and shows what would change, without changing anything
-- [ ] Creates the resources and prints the result
-- [ ] Only checks the syntax of the files
-- [ ] Downloads the providers
+- [x] Compares configuration, state and real resources, and shows what would change
+- [ ] Creates the resources that are missing, and prints the result of the change
+- [ ] Only checks the syntax of the files, and does not read the state or the cloud
+- [ ] Downloads the providers and the modules of the configuration, then plans
 
 ---
 

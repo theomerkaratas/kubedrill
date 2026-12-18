@@ -1,6 +1,6 @@
 # An object that won't die
 
-Lease42 `orphan` in `crd-45` was deleted, but it has been `Terminating` ever since: the controller for its finalizer no longer exists. Make it go away.
+Lease42 `orphan` in `crd-45` was deleted, but it has been `Terminating` ever since. Make it go away.
 
 <details>
 <summary>Hint</summary>

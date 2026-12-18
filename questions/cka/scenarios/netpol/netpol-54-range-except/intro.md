@@ -1,1 +1,1 @@
-`except` cuts addresses out of an ipBlock. One address is a /32.
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

@@ -1,6 +1,6 @@
 # What is the password?
 
-Write the decoded value of key `api-token` from Secret `partner` in `config-42` to `/course/config/42/token.txt`. The key contains a dash.
+Write the decoded value of key `api-token` from Secret `partner` in `config-42` to `/course/config/42/token.txt`.
 
 <details>
 <summary>Hint</summary>

@@ -1,6 +1,1 @@
-A `podSelector` under `from`, without a `namespaceSelector`, only looks in the **policy's own Namespace**.
-
-```text
-from:
-- podSelector: {}     every Pod in this Namespace, no Pod from another
-```
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

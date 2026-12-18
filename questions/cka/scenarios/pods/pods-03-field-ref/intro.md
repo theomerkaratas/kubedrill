@@ -1,9 +1,1 @@
-The **downward API** hands a Pod facts about itself:
-
-```text
-env:
-- name: NODE
-  valueFrom:
-    fieldRef:
-      fieldPath: spec.nodeName
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

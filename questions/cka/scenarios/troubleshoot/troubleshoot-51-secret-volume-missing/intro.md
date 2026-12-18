@@ -1,1 +1,1 @@
-A missing Secret that is mounted as a volume blocks the Pod before the container exists.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

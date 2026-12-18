@@ -1,7 +1,1 @@
-Production often needs resources that other environments don't.
-
-### What you will practice
-
-- Adding a resource in an overlay
-- Replicas
-- PodDisruptionBudgets
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,5 +1,1 @@
-```text
-Always      default, restart whatever happened
-OnFailure   restart only after a non-zero exit
-Never       leave it as it ended
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

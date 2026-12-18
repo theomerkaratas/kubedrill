@@ -1,9 +1,9 @@
 Why are structured logs preferred on a platform?
 
-- [ ] They are always shorter
-- [ ] They replace traces
+- [ ] They are always shorter than plain text, which saves a lot of storage space
+- [ ] They replace traces, because each field already carries the trace of a request
 - [x] Fields can be filtered and correlated by machines
-- [ ] They need no storage
+- [ ] They need no storage, since a collector streams the fields to the dashboards
 
 ---
 

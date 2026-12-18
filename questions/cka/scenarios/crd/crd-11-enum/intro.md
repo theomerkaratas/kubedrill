@@ -1,7 +1,1 @@
-A schema can list the only values a field may have:
-
-```text
-format:
-  type: string
-  enum: [pdf, csv]
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

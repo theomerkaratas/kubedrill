@@ -1,5 +1,1 @@
-```text
-helm history app -n ns
-helm rollback app          one step back
-helm rollback app 1        back to revision 1
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

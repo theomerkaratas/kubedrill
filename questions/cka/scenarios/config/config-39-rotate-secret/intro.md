@@ -1,1 +1,1 @@
-Rotating is two steps: change the Secret, then restart whatever read it at startup.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

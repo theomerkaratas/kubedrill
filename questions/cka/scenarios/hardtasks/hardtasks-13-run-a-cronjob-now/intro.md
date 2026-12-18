@@ -1,1 +1,1 @@
-A Job can be created from a CronJob template at any time with `kubectl create job --from`. Suspending the CronJob only stops the schedule.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

@@ -1,4 +1,4 @@
-# Liveness probe kills a slow starter
+# A slow starter keeps restarting
 
 Container `erp` of Deployment `erp` in Namespace `tx-erp` needs about 40 seconds to start, and is killed by its liveness probe before that. Add a **startup probe** which gives it up to 120 seconds. Keep the liveness probe as it is.
 

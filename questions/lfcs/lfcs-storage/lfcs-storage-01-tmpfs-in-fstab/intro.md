@@ -1,1 +1,1 @@
-Every line of `/etc/fstab` has six fields: device, mount point, type, options, dump and fsck order. `mount <mountpoint>` mounts a line of fstab, so you test the file at the same time.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

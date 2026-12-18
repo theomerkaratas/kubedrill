@@ -1,1 +1,1 @@
-Some Secret types validate that the expected keys are present.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,1 +1,1 @@
-kubectl exec with cat works even where kubectl cp has no tar to use.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

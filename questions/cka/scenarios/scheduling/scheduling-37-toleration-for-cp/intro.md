@@ -1,1 +1,1 @@
-A toleration only allows a node. A selector is what sends the Pod there.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

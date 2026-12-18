@@ -1,1 +1,1 @@
-`helm package` turns a chart directory into `<name>-<version>.tgz`, taking both from `Chart.yaml`. `-d` chooses the output directory.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

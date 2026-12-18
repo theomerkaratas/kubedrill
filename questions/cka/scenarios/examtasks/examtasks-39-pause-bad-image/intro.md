@@ -1,1 +1,1 @@
-When a rollout is stuck, restoring service comes before finding out why.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

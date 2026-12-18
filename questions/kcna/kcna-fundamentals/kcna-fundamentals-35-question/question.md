@@ -1,9 +1,9 @@
 What do you use to spread the replicas of an application across different nodes or zones?
 
-- [ ] A ResourceQuota
+- [ ] A ResourceQuota for each node and zone of the cluster
 - [x] Pod anti-affinity or topology spread constraints
-- [ ] A LimitRange
-- [ ] A ConfigMap
+- [ ] A LimitRange per zone, with a maximum for each node
+- [ ] A ConfigMap that lists the nodes and zones to use
 
 ---
 

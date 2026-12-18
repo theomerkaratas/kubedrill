@@ -1,1 +1,1 @@
-A static route sends traffic for a network to a gateway. `ip route get <address>` shows which route and interface the kernel would use for an address.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

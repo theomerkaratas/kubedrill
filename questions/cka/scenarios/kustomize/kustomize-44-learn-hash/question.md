@@ -1,4 +1,4 @@
-# Why generated ConfigMaps have weird names
+# Change a generated value
 
 `/course/k44` is already deployed in Namespace `k44`. It generates ConfigMap `theme` with `COLOR=blue`.
 

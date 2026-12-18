@@ -1,10 +1,1 @@
-A volume is declared once for the Pod and mounted in the container.
-
-```text
-volumes:
-- name: x
-  emptyDir: {}
-containers:
-- volumeMounts:
-  - {name: x, mountPath: /path}
-```
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

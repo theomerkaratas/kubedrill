@@ -1,7 +1,1 @@
-cert-manager automates TLS certificates and is one of the most common add-ons installed with Helm.
-
-### What you will practice
-
-- Installing a pinned chart version
-- Charts that ship CRDs
-- Creating a custom resource the chart introduces
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

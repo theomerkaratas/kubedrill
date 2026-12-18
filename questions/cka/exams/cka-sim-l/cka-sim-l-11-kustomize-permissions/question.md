@@ -1,4 +1,4 @@
-# Missing permissions in an overlay
+# An application that cannot list Pods
 
 An application which watches the Pods of Namespace `l-dash` was deployed from a Kustomize configuration:
 

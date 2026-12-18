@@ -1,4 +1,4 @@
-# The images field matches the image, not the container
+# The image did not change
 
 A colleague wanted to upgrade the app in `/course/k48` to tag `1.27-alpine`. They added an `images` entry, applied it, got no error, and the app is **still on 1.25**.
 

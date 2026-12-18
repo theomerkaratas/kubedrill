@@ -1,9 +1,9 @@
 What is the difference between `>` and `>>` in the shell?
 
-- [ ] `>` appends and `>>` replaces
-- [ ] `>` is for errors and `>>` for normal output
+- [ ] `>` appends to the file and `>>` replaces the content of the file
+- [ ] `>` is for errors only and `>>` is for the normal output
 - [x] `>` replaces the file with the output, `>>` appends to it
-- [ ] There is no difference
+- [ ] There is no difference, `>>` is only a shorter way to write `>`
 
 ---
 

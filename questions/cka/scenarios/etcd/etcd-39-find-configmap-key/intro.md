@@ -1,1 +1,1 @@
-Kubernetes objects live under /registry/<resource>/<namespace>/<name>.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

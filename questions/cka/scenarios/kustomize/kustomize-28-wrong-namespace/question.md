@@ -1,4 +1,4 @@
-# It landed in the wrong Namespace
+# Where is the application?
 
 Application `invoice-api` was deployed from `/course/k28/overlays/prod`. It was supposed to run in Namespace `k-invoices`, which already exists, but the team cannot find it there.
 

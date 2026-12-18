@@ -1,7 +1,1 @@
-An app that talks to the Kubernetes API needs an identity and permissions.
-
-### What you will practice
-
-- ServiceAccounts
-- Roles and RoleBindings
-- Adding them to a kustomization
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

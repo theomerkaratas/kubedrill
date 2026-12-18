@@ -1,1 +1,1 @@
-The stabilisation window makes the HPA look back before it acts.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

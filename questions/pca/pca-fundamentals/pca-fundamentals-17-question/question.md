@@ -1,8 +1,8 @@
 What does `remote_write` do?
 
-- [ ] Writes alerts to Slack
-- [ ] Lets users edit the config over HTTP
-- [ ] Copies logs to disk
+- [ ] Writes alerts to Slack, using the webhook that is set in the configuration
+- [ ] Lets users edit the configuration over HTTP, and reloads it when it is valid
+- [ ] Copies logs to disk, so that they can be read by the exporters of the node
 - [x] Sends ingested samples to another system, for example long-term storage
 
 ---

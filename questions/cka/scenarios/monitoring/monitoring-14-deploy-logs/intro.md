@@ -1,5 +1,1 @@
-You do not need the random Pod name:
-
-```text
-kubectl logs deploy/worker     picks a Pod of the Deployment for you
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

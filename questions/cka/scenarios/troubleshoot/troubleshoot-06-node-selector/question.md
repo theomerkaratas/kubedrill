@@ -1,8 +1,8 @@
 # Copied from another cluster
 
-Deployment `trainer` in Namespace `ts-ml` was copied over from the GPU cluster. Here its Pod stays `Pending`.
+Deployment `trainer` in Namespace `ts-ml` was copied over from another cluster. Here its Pod stays `Pending`.
 
-This cluster has no GPUs and the app does not need one. Make it run. **Do not change any nodes.**
+The app does not need a GPU. Make it run. **Do not change any nodes.**
 
 <details>
 <summary>Hint 1</summary>

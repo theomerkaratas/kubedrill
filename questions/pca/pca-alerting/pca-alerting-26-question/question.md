@@ -1,9 +1,9 @@
 What does group_by: ['alertname', 'cluster'] do in a route?
 
-- [ ] Alerts are sorted by the labels
-- [ ] Only alerts with those labels are kept
+- [ ] Alerts are sorted by the values of the labels in the notification that is sent
+- [ ] Only alerts that have those labels are kept, and the others are dropped by the route
 - [x] Alerts with the same values for those labels are sent together in one notification
-- [ ] Alertmanager creates one silence per label
+- [ ] Alertmanager creates one silence per label, so that each of them can be paused
 
 ---
 

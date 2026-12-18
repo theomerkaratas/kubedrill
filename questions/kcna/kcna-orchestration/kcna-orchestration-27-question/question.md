@@ -1,9 +1,9 @@
 What is the Container Storage Interface (CSI)?
 
-- [ ] A format for container images
-- [ ] A network plugin API
-- [x] A standard that lets storage vendors write plugins that work with Kubernetes and other orchestrators
-- [ ] A way to back up etcd
+- [ ] A format for container images and the layers that they contain
+- [ ] A network plugin API that connects the Pods of a node to each other
+- [x] A standard that lets storage vendors write plugins for Kubernetes
+- [ ] A way to back up etcd to an external storage system on a schedule
 
 ---
 

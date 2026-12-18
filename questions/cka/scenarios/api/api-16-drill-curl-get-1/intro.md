@@ -1,6 +1,1 @@
-Core objects live under /api/v1.
-
-```text
-curl --cacert CA --cert CRT --key KEY \
-  https://127.0.0.1:6443/api/v1/namespaces/NS/RESOURCE/NAME
-```
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

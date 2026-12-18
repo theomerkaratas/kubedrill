@@ -1,1 +1,1 @@
-CoreDNS is configured by the Corefile in a ConfigMap. The `hosts` plugin answers for static names, and needs `fallthrough` or it swallows every other query.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

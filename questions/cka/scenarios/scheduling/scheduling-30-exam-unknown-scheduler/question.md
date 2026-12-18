@@ -1,4 +1,4 @@
-# Unknown scheduler
+# A Pod with no events
 
 Pod `invoice` in Namespace `sx-legacy` has been `Pending` for days and has **no events at all**. Find out why and get it running with the default scheduler. You may recreate the Pod.
 

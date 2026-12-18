@@ -1,7 +1,1 @@
-Charts often print important information after installation, and Helm keeps it.
-
-### What you will practice
-
-- Release notes
-- Retrieving them later
-- Saving command output
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

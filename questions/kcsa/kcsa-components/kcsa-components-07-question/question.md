@@ -1,9 +1,9 @@
 Which flag gives each controller in the controller manager its own credentials?
 
-- [ ] --leader-elect
+- [ ] --leader-elect, which gives only the leader of the replicas the right to act
 - [x] --use-service-account-credentials
-- [ ] --allocate-node-cidrs
-- [ ] --bind-address
+- [ ] --allocate-node-cidrs, which assigns each node its own range of Pod addresses
+- [ ] --bind-address, which sets the interface on which the secure port listens
 
 ---
 

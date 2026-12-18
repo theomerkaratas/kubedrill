@@ -1,7 +1,1 @@
-Helm can generate a working chart skeleton, so you never start from an empty directory.
-
-### What you will practice
-
-- Scaffolding a chart
-- Editing default values
-- Linting and installing
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

@@ -1,8 +1,8 @@
-# Gi where Mi was meant
+# A Pod stuck in Pending
 
-Pod `cache-warmer` in Namespace `j-warm` is stuck in `Pending`. Whoever wrote it typed the memory request in **gibibytes** where **mebibytes** were meant.
+Pod `cache-warmer` in Namespace `j-warm` is stuck in `Pending`.
 
-Fix the unit, so the Pod requests `120Mi` and runs. Delete and recreate the Pod if needed.
+Fix it, so the Pod requests `120Mi` of memory and runs. Delete and recreate the Pod if needed.
 
 <details>
 <summary>Hint</summary>

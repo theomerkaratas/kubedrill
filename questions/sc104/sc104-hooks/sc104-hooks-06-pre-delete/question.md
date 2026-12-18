@@ -2,9 +2,8 @@
 
 Release `web` of the chart in `/course/sc104/hooks/6/hello` is installed in Namespace `sc104-hooks-6`.
 
-1. Add a template `templates/goodbye-job.yaml` with a Job `{{ .Release.Name }}-goodbye` (image `busybox:1.36`, command `echo goodbye`, `restartPolicy: Never`) that is a `pre-delete` hook.
-2. Make the release know the hook.
-3. Uninstall the release.
+1. Add a template `templates/goodbye-job.yaml` with a Job `{{ .Release.Name }}-goodbye` (image `busybox:1.36`, command `echo goodbye`, `restartPolicy: Never`) that runs before the release is deleted.
+2. Uninstall the release, so that the Job runs.
 
 When you are done the release is gone, but the Job that ran at deletion has to be left in the Namespace, finished.
 

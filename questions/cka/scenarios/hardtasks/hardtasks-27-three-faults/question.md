@@ -1,6 +1,6 @@
-# Three faults in one Deployment
+# The front is down
 
-Deployment `front` and Service `front` in Namespace `hardtasks-27` should serve nginx. There are **three** separate problems. Find and fix them all. The image to use is `nginx:1.27-alpine`, and the ConfigMap it needs may contain anything.
+Deployment `front` and Service `front` in Namespace `hardtasks-27` should serve nginx. Find and fix everything that prevents it. The image to use is `nginx:1.27-alpine`, and any ConfigMap it needs may contain anything.
 
 <details>
 <summary>Hint</summary>

@@ -1,9 +1,9 @@
 What do *run triggers* do?
 
-- [x] A run in one workspace starts a run in another workspace that depends on it
-- [ ] They apply a plan at a set time
-- [ ] They restart failed providers
-- [ ] They destroy resources after a time
+- [x] A run in one workspace starts a run in a workspace that depends on it
+- [ ] They apply a saved plan at a set time of the day or of the week
+- [ ] They restart the provider plugins that failed during an earlier run
+- [ ] They destroy the resources of a workspace after a time that you set
 
 ---
 

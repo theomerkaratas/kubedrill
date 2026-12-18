@@ -1,9 +1,9 @@
 How can you unit test alerting rules?
 
-- [ ] `kubectl test alerts`
+- [ ] `kubectl test alerts`, with the file of the rules that you want to check
 - [x] `promtool test rules` with a file of input series and expected alerts
-- [ ] By restarting Alertmanager
-- [ ] `amtool unit`
+- [ ] By restarting Alertmanager, and watching which notifications it sends at start
+- [ ] `amtool unit` with the file of the rules and a list of the expected alerts
 
 ---
 

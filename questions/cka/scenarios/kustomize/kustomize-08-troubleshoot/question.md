@@ -2,7 +2,7 @@
 
 The pipeline for application `search-api` fails at `kubectl apply -k /course/k8/overlays/qa`.
 
-1. Find and fix all errors in `/course/k8/overlays/qa/kustomization.yaml`. There are three
+1. Find and fix the errors in `/course/k8/overlays/qa/kustomization.yaml`
 2. Deploy the overlay. It should create Deployment `qa-search-api` with image `nginx:1.27-alpine` in Namespace `k-qa`
 
 <details>

@@ -1,8 +1,1 @@
-Required fields are listed on the **parent** object:
-
-```text
-spec:
-  type: object
-  required: [format]
-  properties: ...
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

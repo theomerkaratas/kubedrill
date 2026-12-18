@@ -1,7 +1,1 @@
-Pods with several containers have several images to keep current.
-
-### What you will practice
-
-- The `images` field with multiple entries
-- Image tags
-- Applying the update
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,1 +1,1 @@
-A Git workflow for a change: clone, make a branch, commit, push the branch. The remote here is a bare repository on the same machine.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

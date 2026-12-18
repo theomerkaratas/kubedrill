@@ -1,9 +1,1 @@
-Even `kubectl logs` is a GET:
-
-```text
-kubectl logs worker
-   ══
-GET /api/v1/namespaces/NS/pods/worker/log
-```
-
-It returns plain text instead of JSON.
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

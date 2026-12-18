@@ -1,3 +1,1 @@
-```text
-kubectl logs POD --tail=5     the last 5 lines
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

@@ -1,8 +1,1 @@
-`resourceFieldRef` is the same idea for requests and limits:
-
-```text
-valueFrom:
-  resourceFieldRef:
-    resource: limits.memory
-    divisor: 1Mi
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

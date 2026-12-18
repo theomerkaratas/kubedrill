@@ -1,7 +1,1 @@
-A Pending Pod is waiting for the scheduler to find a node that fits.
-
-### What you will practice
-
-- Scheduling events
-- Resource requests
-- Node capacity
+Read the task carefully, investigate before you change anything, and check the result before you submit.

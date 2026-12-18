@@ -1,7 +1,1 @@
-Some apps read their memory limit only at startup. `resizePolicy` says what a resize means for the container:
-
-```text
-resizePolicy:
-- {resourceName: cpu,    restartPolicy: NotRequired}
-- {resourceName: memory, restartPolicy: RestartContainer}
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

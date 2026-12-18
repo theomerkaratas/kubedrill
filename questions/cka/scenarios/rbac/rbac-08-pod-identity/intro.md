@@ -1,6 +1,1 @@
-Every Pod runs as some ServiceAccount. If you say nothing, it is the one called `default`.
-
-```text
-spec:
-  serviceAccountName: bot    ◀── now this Pod has bot's permissions
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

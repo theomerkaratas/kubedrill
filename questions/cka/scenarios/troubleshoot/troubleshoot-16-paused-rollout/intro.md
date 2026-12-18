@@ -1,7 +1,1 @@
-The command succeeded and the spec is right, but nothing changed in the cluster.
-
-### What you will practice
-
-- Rollout status
-- Deployment conditions
-- Completing a rollout
+Read the task carefully, investigate before you change anything, and check the result before you submit.

@@ -1,4 +1,4 @@
-# A scheduler that does not exist
+# Pending with no events
 
 Pod `orphan` in `scheduling-40` is Pending and has **no events at all**. Get it running.
 

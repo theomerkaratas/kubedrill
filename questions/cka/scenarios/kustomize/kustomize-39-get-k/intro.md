@@ -1,7 +1,1 @@
-In a crowded Namespace, the kustomization tells you which objects belong to an app.
-
-### What you will practice
-
-- Using `-k` with read commands
-- Identifying owned objects
-- Generated names
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

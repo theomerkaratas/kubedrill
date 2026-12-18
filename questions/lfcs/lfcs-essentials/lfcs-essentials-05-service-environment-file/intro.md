@@ -1,1 +1,1 @@
-Services can take their settings from an `EnvironmentFile=`. When the file is missing, the unit fails before the program starts, and `journalctl -u <unit>` says so.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

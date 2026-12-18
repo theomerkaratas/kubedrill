@@ -1,1 +1,1 @@
-`kubectl create ingress` can write most Ingresses in one line.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

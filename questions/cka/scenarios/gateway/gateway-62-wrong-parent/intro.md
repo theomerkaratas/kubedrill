@@ -1,1 +1,1 @@
-A parentRef that names a Gateway which does not exist is valid YAML and a dead route.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

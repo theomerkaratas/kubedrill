@@ -1,4 +1,4 @@
-# The wrong backend port
+# 503 from the Ingress
 
 Ingress `store` in `ingress-40` answers 503. Its Service exists. Fix the Ingress; don't change the Service.
 

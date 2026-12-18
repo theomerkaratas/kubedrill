@@ -1,9 +1,9 @@
 What is the best way to keep a database password out of the Terraform configuration?
 
-- [ ] Put it in a variable default and commit the file
-- [ ] Put it in a `locals` block
-- [x] Read it at run time from a secrets manager such as Vault, and mark it sensitive
-- [ ] Encode it with `base64encode` in the file
+- [ ] Put it in a variable default, and commit the file to the repository
+- [ ] Put it in a `locals` block, and mark the block sensitive
+- [x] Read it from a secrets manager such as Vault at run time
+- [ ] Encode it with `base64encode` in the configuration file
 
 ---
 

@@ -1,4 +1,4 @@
-# Vendor a missing dependency
+# A chart that does not render
 
 The chart `/course/sc104/dependencies/6/hello` declares the dependency `cache`, but rendering it fails (`helm template web /course/sc104/dependencies/6/hello`). Fix the chart so that it renders, without changing `Chart.yaml`.
 

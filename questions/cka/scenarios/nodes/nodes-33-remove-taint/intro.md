@@ -1,1 +1,1 @@
-A taint is removed by naming its key with a minus at the end.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

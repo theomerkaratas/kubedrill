@@ -1,7 +1,1 @@
-`kubeadm init` turns a plain machine into a Kubernetes control plane.
-
-### What you will practice
-
-- Initializing a cluster
-- Choosing version and Pod CIDR
-- Setting up kubectl access
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

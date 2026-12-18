@@ -18,9 +18,9 @@
     {
      "text": "What is the best way to give a Pod a database password?",
      "options": [
-      "Bake it into the container image",
+      "Bake it into the container image, so that it is always available at start",
       "Put it in a ConfigMap",
-      "Pass it as a command line argument",
+      "Pass it as a command line argument, which keeps it out of the manifest's env section",
       "Store it in a Secret and reference it from the Pod"
      ],
      "answer": 3,
@@ -29,10 +29,10 @@
     {
      "text": "A ConfigMap has the key `my-key`, and a Pod loads it with `envFrom`. What happens to that key?",
      "options": [
-      "It becomes `MY_KEY`",
-      "The Pod fails to start",
+      "It becomes `MY_KEY`, because Kubernetes upper-cases the key and replaces dashes",
+      "The Pod fails to start, because the key is not a valid variable name",
       "It is skipped, because `my-key` is not a valid environment variable name",
-      "It is renamed to `my_key`"
+      "It is renamed to `my_key`, because dashes are replaced by underscores"
      ],
      "answer": 2,
      "why": "Keys that aren't valid variable names are ignored, and an event is recorded."
@@ -40,10 +40,10 @@
     {
      "text": "Which `securityContext` field makes the container's root filesystem read-only?",
      "options": [
-      "`readOnly: true`",
+      "`readOnly: true`, set on the container's `securityContext` in the Pod spec",
       "`readOnlyRootFilesystem: true`",
-      "`immutableRoot: true`",
-      "`fsReadOnly: true`"
+      "`immutableRoot: true`, set on the container's `securityContext` in the Pod spec",
+      "`fsReadOnly: true`, set in the container's `securityContext` of the Pod spec"
      ],
      "answer": 1,
      "why": "Writable paths such as `/tmp` then need their own volume."
@@ -51,10 +51,10 @@
     {
      "text": "A Pod refers to a ConfigMap key that doesn't exist and has no `optional: true`. What happens?",
      "options": [
-      "The variable is empty",
+      "The variable is empty and the container starts normally without a warning",
       "The container doesn't start and the Pod shows `CreateContainerConfigError`",
-      "The Pod starts with a warning",
-      "The ConfigMap is created automatically"
+      "The Pod starts, and the kubelet records a warning in its events about the key",
+      "The ConfigMap is created automatically with an empty value for that key"
      ],
      "answer": 1,
      "why": "Add `optional: true` when the Pod must start without it."
@@ -73,9 +73,9 @@
     {
      "text": "Which Pod field stops the ServiceAccount token from being mounted automatically?",
      "options": [
-      "`serviceAccountToken: none`",
-      "`disableToken: true`",
-      "`noToken: true`",
+      "`serviceAccountToken: none`, set in the spec of the Pod",
+      "`disableToken: true`, set in the spec of the Pod or the ServiceAccount",
+      "`noToken: true`, set in the metadata of the ServiceAccount of the Pod",
       "`automountServiceAccountToken: false`"
      ],
      "answer": 3,
@@ -84,8 +84,8 @@
     {
      "text": "Which ServiceAccount does a Pod use if none is named?",
      "options": [
-      "`system:anonymous`",
-      "`admin`, in `kube-system`",
+      "`system:anonymous`, which has no permissions beyond public discovery",
+      "`admin`, in `kube-system`, which every namespace shares by default",
       "`default`, in the Pod's namespace",
       "None"
      ],
@@ -95,10 +95,10 @@
     {
      "text": "What is the difference between a ResourceQuota and a LimitRange?",
      "options": [
-      "A quota applies to nodes, a LimitRange to Pods",
-      "They are the same",
+      "A quota applies to the nodes of the cluster, and a LimitRange applies to its Pods",
+      "They are the same object, and either one can set limits for a namespace",
       "A quota limits the total for a namespace, a LimitRange sets defaults and limits per object",
-      "A LimitRange limits the number of namespaces"
+      "A LimitRange limits the number of namespaces that a team may create in a cluster"
      ],
      "answer": 2,
      "why": "Quotas stop a team from using everything, LimitRanges stop one container from doing so."
@@ -106,10 +106,10 @@
     {
      "text": "A container sets `limits.memory: 128Mi` and `requests.memory: 256Mi`. What happens?",
      "options": [
-      "The limit is raised to 256Mi",
+      "The limit is raised to 256Mi, so that it is at least as high as the request",
       "The API server rejects it, because the request is above the limit",
-      "The request is lowered to 128Mi",
-      "It is accepted and ignored"
+      "The request is lowered to 128Mi, so that it is not above the limit",
+      "It is accepted and the request is ignored, as only limits are enforced"
      ],
      "answer": 1,
      "why": "A request can't be larger than its limit."
@@ -118,9 +118,9 @@
      "text": "Can a Pod use a Secret from another namespace?",
      "options": [
       "No, Secrets are namespaced and must be in the Pod's namespace",
-      "Yes, with a full name",
-      "Yes, if it is a `kubernetes.io/tls` Secret",
-      "Yes, with `namespace:` in `secretKeyRef`"
+      "Yes, if the Pod refers to it by its full name, including the namespace",
+      "Yes, but only if the Secret is of the type `kubernetes.io/tls`",
+      "Yes, with a `namespace:` field next to the name in `secretKeyRef`"
      ],
      "answer": 0,
      "why": "Copy the Secret into the namespace instead."
@@ -139,9 +139,9 @@
     {
      "text": "You create a Secret with `kubectl create secret generic db --from-file=./pw.txt`. What is the key?",
      "options": [
-      "`pw`",
-      "`db`",
-      "`password`",
+      "`pw`, the file name without its extension",
+      "`db`, the name of the Secret object",
+      "`password`, the default key for a generic secret",
       "`pw.txt`, the file name"
      ],
      "answer": 3,
@@ -150,10 +150,10 @@
     {
      "text": "What does `optional: true` on a Secret reference mean?",
      "options": [
-      "The Secret is created when missing",
-      "The Secret is encrypted",
+      "The Secret is created automatically with an empty value when it is missing",
+      "The Secret is stored encrypted and is only decoded when the container reads it",
       "The Pod starts even when the Secret or key doesn't exist",
-      "The variable is ignored when empty"
+      "The variable is ignored when its value is empty, but the Secret must still exist"
      ],
      "answer": 2,
      "why": "Without it, a missing Secret blocks container start."
@@ -161,10 +161,10 @@
     {
      "text": "How do you check what a Pod's ServiceAccount may do?",
      "options": [
-      "`kubectl get serviceaccount -o permissions`",
+      "`kubectl get serviceaccount -o permissions`, which prints the rules of the account",
       "`kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<ns>:<name>`",
-      "`kubectl describe pod` shows all permissions",
-      "`kubectl rbac list`"
+      "`kubectl describe pod` shows all permissions of the ServiceAccount that it uses",
+      "`kubectl rbac list` with the name of the ServiceAccount, as a plugin command"
      ],
      "answer": 1,
      "why": "Impersonation shows exactly what the API would allow."
@@ -173,9 +173,9 @@
      "text": "What does `immutable: true` on a ConfigMap do?",
      "options": [
       "Its data can't change. You must delete and recreate it",
-      "It is hidden from `kubectl get`",
-      "It is mounted read-only only",
-      "It is copied to all namespaces"
+      "It is hidden from the output of `kubectl get`, unless you add the flag `--all`",
+      "It is mounted read-only into the Pod, but its data can still be edited",
+      "It is copied to all namespaces, so that every team can use the same values"
      ],
      "answer": 0,
      "why": "It protects against accidental changes and reduces load on the API server."
@@ -184,9 +184,9 @@
      "text": "What does the `warn` mode of Pod Security Admission do?",
      "options": [
       "Lets the Pod in, but shows a warning to the user",
-      "Blocks the Pod",
-      "Deletes the Pod after a minute",
-      "Only writes to the audit log"
+      "Blocks the Pod and returns an error to the user who tried to create it",
+      "Lets the Pod in and deletes it again after a grace period of a minute",
+      "Lets the Pod in, and only writes the violation to the audit log of the API server"
      ],
      "answer": 0,
      "why": "`enforce` blocks, `audit` logs, `warn` tells the user."
@@ -194,9 +194,9 @@
     {
      "text": "Which object adds a new resource type, such as `Backup`, to the API?",
      "options": [
-      "A ConfigMap",
-      "An APIService Pod",
-      "A Namespace",
+      "A ConfigMap that holds the schema, which the API server then loads at start",
+      "An APIService Pod, which is started by hand and runs in the kube-system namespace",
+      "A Namespace with the name of the API group, which holds the new resource",
       "A CustomResourceDefinition"
      ],
      "answer": 3,
@@ -205,10 +205,10 @@
     {
      "text": "Why are tokens of modern ServiceAccount volumes better than the old Secret-based ones?",
      "options": [
-      "They never expire",
-      "They are shared by all Pods",
+      "They never expire, so that long-running Pods don't need to refresh them",
+      "They are shared by all Pods of a namespace, which makes them easier to rotate",
       "They are short-lived, tied to the Pod and bound to an audience",
-      "They are written to etcd in plain text"
+      "They are written to etcd in plain text, where the API server can read them"
      ],
      "answer": 2,
      "why": "They're projected by the kubelet and rotate automatically."
@@ -216,10 +216,10 @@
     {
      "text": "A Pod must only read ConfigMaps of its namespace. What do you create for its ServiceAccount?",
      "options": [
-      "A ClusterRoleBinding to `cluster-admin`",
+      "A ClusterRoleBinding to `cluster-admin`, which includes the read access to ConfigMaps",
       "A Role that allows `get` and `list` on ConfigMaps, and a RoleBinding",
-      "A new Secret",
-      "A NetworkPolicy"
+      "A new Secret that holds a token with read access to all ConfigMaps of the cluster",
+      "A NetworkPolicy that allows the Pod to talk to the API server for ConfigMaps"
      ],
      "answer": 1,
      "why": "Grant the least privilege that is needed."
@@ -364,9 +364,9 @@
     {
      "text": "Which change triggers a new Deployment rollout?",
      "options": [
-      "Changing the replica count",
-      "Changing a label on the Deployment itself",
-      "Running `kubectl get`",
+      "Changing the replica count, since the new Pods must be created from the template",
+      "Changing a label on the Deployment itself, outside of the Pod template",
+      "Running `kubectl get` with the `-w` flag, which refreshes the live objects",
       "A change to the Pod template, such as the image"
      ],
      "answer": 3,
@@ -375,10 +375,10 @@
     {
      "text": "Does `kubectl scale` create a new revision of a Deployment?",
      "options": [
-      "Yes, always",
-      "Only when scaling down",
+      "Yes, always, as every change of the replicas is recorded in the history",
+      "Only when scaling down, because then the surplus Pods are removed from a revision",
       "No, only Pod template changes do",
-      "Only when scaling to zero"
+      "Only when scaling to zero, because then the ReplicaSet is replaced by a new one"
      ],
      "answer": 2,
      "why": "A ReplicaSet is reused when only the replica count changes."
@@ -397,10 +397,10 @@
     {
      "text": "How do you switch all traffic from a blue to a green Deployment with plain Kubernetes?",
      "options": [
-      "Scale blue to zero first",
+      "Scale blue to zero first, and then create the green Deployment behind the Service",
       "Change the Service's selector to match the green Pods",
-      "Delete the Service",
-      "Restart kube-proxy"
+      "Delete the Service and recreate it with the same name and the green labels",
+      "Restart kube-proxy on each node, so that it learns the endpoints of green"
      ],
      "answer": 1,
      "why": "Both Deployments run, and the Service's selector decides who gets traffic."
@@ -409,9 +409,9 @@
      "text": "How do you send about 10% of the traffic to a canary release with plain Kubernetes?",
      "options": [
       "Run two Deployments with the same Service label, with replicas in a 9 to 1 ratio",
-      "Set `canary: 10` on the Service",
-      "Use `maxSurge: 10%`",
-      "Add a toleration"
+      "Set `canary: 10` as an annotation on the Service, which the controller reads",
+      "Use `maxSurge: 10%` on the Deployment, which sends a tenth of traffic to new Pods",
+      "Add a toleration to the new Pods, so that they only get a part of the traffic"
      ],
      "answer": 0,
      "why": "The Service spreads traffic over all matching Pods, so replica counts set the ratio."
@@ -419,9 +419,9 @@
     {
      "text": "What does `kubectl rollout pause` do?",
      "options": [
-      "Stops the running Pods",
-      "Stops the Deployment's ReplicaSet",
-      "Prevents all scaling",
+      "Stops the running Pods of the Deployment and keeps them until you resume it",
+      "Stops the Deployment's ReplicaSet, so that it can no longer replace failed Pods",
+      "Prevents all scaling of the Deployment until the rollout is resumed again",
       "Changes to the Pod template no longer start a rollout until you resume"
      ],
      "answer": 3,
@@ -452,10 +452,10 @@
     {
      "text": "What does `minReadySeconds` do?",
      "options": [
-      "It delays the start of the container",
+      "It delays the start of the container, so that the app has time to warm up",
       "A new Pod must be ready this long before it counts as available",
-      "It sets the readiness probe period",
-      "It limits the rollout time"
+      "It sets the period of the readiness probe, so that new Pods are checked less often",
+      "It limits the time of the rollout, after which it is reported as failed"
      ],
      "answer": 1,
      "why": "It slows a rollout down so that bad Pods are noticed early."
@@ -464,9 +464,9 @@
      "text": "What does `progressDeadlineSeconds` do?",
      "options": [
       "After this time a stuck rollout is reported as failed",
-      "It deletes the Pods after the time",
-      "It sets the probe timeout",
-      "It limits the age of a ReplicaSet"
+      "It deletes the Pods of the Deployment after the time, to free the resources",
+      "It sets the timeout of the probes that check whether a new Pod is ready",
+      "It limits the age of a ReplicaSet, after which the old ones are removed"
      ],
      "answer": 0,
      "why": "The default is 600 seconds, and the Deployment gets the condition `ProgressDeadlineExceeded`."
@@ -474,9 +474,9 @@
     {
      "text": "What does `helm upgrade --install` do?",
      "options": [
-      "Uninstalls and installs again",
-      "Only installs",
-      "Only renders templates",
+      "Uninstalls the release and installs it again, so that it starts from a clean state",
+      "Only installs the chart, and gives an error when a release with that name exists",
+      "Only renders the templates and prints the manifests, without changing the cluster",
       "Upgrades the release, or installs it when it doesn't exist"
      ],
      "answer": 3,
@@ -507,10 +507,10 @@
     {
      "text": "What is the `images` field of a kustomization for?",
      "options": [
-      "Building images",
+      "Building the images of the application from the sources of the overlay",
       "Changing image names or tags without writing a patch",
-      "Pulling images in advance",
-      "Listing images in the cluster"
+      "Pulling the images in advance, so that the nodes have them before the Pods start",
+      "Listing the images that run in the cluster, to find those that are out of date"
      ],
      "answer": 1,
      "why": "It rewrites matching image references in the output."
@@ -530,9 +530,9 @@
      "text": "A Deployment has `maxUnavailable: 0` and `maxSurge: 1`. What does that guarantee?",
      "options": [
       "The number of available Pods never drops below the desired count",
-      "No new Pods are created",
-      "All Pods are replaced at once",
-      "The rollout can't be paused"
+      "No new Pods are created during the rollout, so the old ones are replaced in place",
+      "All Pods are replaced at once, because there is no limit on unavailable Pods",
+      "The rollout can't be paused, because every step must be completed in order"
      ],
      "answer": 0,
      "why": "One extra Pod is started, and an old one is removed only after it is ready."
@@ -540,9 +540,9 @@
     {
      "text": "How do readiness probes affect a rolling update?",
      "options": [
-      "They have no effect",
-      "They restart the old Pods",
-      "They stop the rollout for one minute",
+      "They have no effect, as the rollout only looks at the state of the containers",
+      "They restart the old Pods one by one, to make room for the new version",
+      "They stop the rollout for one minute after each Pod that was replaced",
       "A new Pod only counts as available, and gets traffic, once it is ready"
      ],
      "answer": 3,
@@ -551,10 +551,10 @@
     {
      "text": "What does `kubectl set image` change?",
      "options": [
-      "The image of the running containers in place",
-      "The image of every Deployment",
+      "The image of the running containers, in place and without restarting them",
+      "The image of every Deployment in the namespace that uses the same container name",
       "The image in the Pod template, which starts a new rollout",
-      "Only the Deployment's labels"
+      "Only the labels of the Deployment, while the image of the Pods is left as it is"
      ],
      "answer": 2,
      "why": "The Deployment creates new Pods with the new image."
@@ -682,10 +682,10 @@
     {
      "text": "What does `kubectl rollout status deployment/web` do?",
      "options": [
-      "Shows the revision history",
-      "Restarts the rollout",
+      "Shows the revision history of the Deployment, with the change causes of each",
+      "Restarts the rollout from the beginning, using the current Pod template",
       "Waits and reports until the rollout has finished or failed",
-      "Pauses the rollout"
+      "Pauses the rollout, so that you can check the new Pods before it continues"
      ],
      "answer": 2,
      "why": "The command exits with an error code if the rollout doesn't finish."
@@ -710,9 +710,9 @@
     {
      "text": "What is the difference between `ENTRYPOINT` and `CMD`?",
      "options": [
-      "CMD runs at build time, ENTRYPOINT at runtime",
-      "They are the same",
-      "ENTRYPOINT can only be used once per Pod",
+      "CMD runs at build time and ENTRYPOINT runs at runtime, when the container starts",
+      "They are the same, and only differ in the order in which Docker reads them",
+      "ENTRYPOINT can be used only once per Pod, while CMD can be set by each container",
       "ENTRYPOINT is the executable, CMD gives it default arguments that can be replaced"
      ],
      "answer": 3,
@@ -721,10 +721,10 @@
     {
      "text": "What is the main benefit of a multi-stage build?",
      "options": [
-      "Faster pulls from every registry",
-      "Encrypted layers",
+      "Faster pulls from every registry, because the layers are cached by the registry",
+      "Encrypted layers, so that the build tools are not readable by other users",
       "A smaller final image that has no build tools",
-      "Several containers per image"
+      "Several containers in one image, which are started by the container runtime together"
      ],
      "answer": 2,
      "why": "Build in one stage and copy only the result into a small base image."
@@ -755,9 +755,9 @@
      "text": "What do init containers do?",
      "options": [
       "Run to completion, one after another, before the app containers start",
-      "Run next to the app for its whole life",
-      "Restart the app when it fails",
-      "Run on the node, outside Pods"
+      "Run next to the app for its whole life, and are restarted with it when needed",
+      "Restart the app when it fails, by sending a signal to its main process",
+      "Run on the node itself, outside of Pods, and prepare the host for the app"
      ],
      "answer": 0,
      "why": "If one fails, the Pod doesn't start its app containers."
@@ -765,9 +765,9 @@
     {
      "text": "What is the ambassador pattern?",
      "options": [
-      "A container that formats the app's logs",
-      "An init container for secrets",
-      "A second Pod that backs up the first",
+      "A container that formats the app's logs and writes them to a shared volume",
+      "An init container that fetches secrets and writes them into the app's volume",
+      "A second Pod that makes a backup of the first Pod and stores it on a volume",
       "A helper container that proxies the app's connections to the outside world"
      ],
      "answer": 3,
@@ -776,10 +776,10 @@
     {
      "text": "What is the adapter pattern?",
      "options": [
-      "A container that waits for a database",
-      "A proxy for outgoing connections",
+      "A container that waits for a database and only then lets the app container start",
+      "A proxy for the outgoing connections of the app, which handles routing and retries",
       "A helper container that converts the app's output to a standard format",
-      "A scheduler plugin"
+      "A plugin of the scheduler that places the Pod next to the services it calls"
      ],
      "answer": 2,
      "why": "For example, it turns custom metrics into the format that Prometheus reads."
@@ -820,9 +820,9 @@
     {
      "text": "A PVC stays `Pending` and no PV matches. What is the most likely reason?",
      "options": [
-      "The Pod is on the wrong node",
-      "The namespace is full",
-      "The image isn't pulled",
+      "The Pod is on the wrong node, so the volume can't be attached to it",
+      "The namespace is full, because its ResourceQuota has been used up",
+      "The image isn't pulled, so the container can't be started with the volume",
       "No PV or StorageClass can satisfy its size, access mode or class"
      ],
      "answer": 3,
@@ -842,10 +842,10 @@
     {
      "text": "What does `emptyDir.medium: Memory` do?",
      "options": [
-      "Encrypts the volume",
-      "Makes it persistent",
+      "Encrypts the volume with a key of the node, so that other Pods can't read it",
+      "Makes it persistent, so that the data stays when the Pod is deleted",
       "Backs the volume with RAM (tmpfs)",
-      "Shares it between Pods"
+      "Shares it between Pods on the same node, so that they can exchange files"
      ],
      "answer": 2,
      "why": "It's fast, but it counts against the container's memory."
@@ -853,10 +853,10 @@
     {
      "text": "What does `activeDeadlineSeconds` do on a Job?",
      "options": [
-      "Waits before starting the Job",
+      "Waits that many seconds before starting the Job, to give the cluster time to settle",
       "Stops the Job and its Pods after that many seconds",
-      "Limits the age of a Pod",
-      "Sets the retry interval"
+      "Limits the age of a Pod, after which the Job starts another one in its place",
+      "Sets the retry interval between failed Pods of the Job, in seconds"
      ],
      "answer": 1,
      "why": "It's an upper limit on the total run time of the Job."
@@ -865,9 +865,9 @@
      "text": "What does `ttlSecondsAfterFinished` do?",
      "options": [
       "Deletes the finished Job and its Pods after that many seconds",
-      "Restarts the Job after that time",
-      "Limits a Pod's lifetime",
-      "Sets the grace period"
+      "Restarts the Job after that time, so that it runs again on the same schedule",
+      "Limits the lifetime of a Pod, after which the kubelet stops its containers",
+      "Sets the grace period for the Pods of the Job when they are stopped"
      ],
      "answer": 0,
      "why": "Without it, finished Jobs stay until you delete them."
@@ -876,9 +876,9 @@
      "text": "An init container keeps failing. What happens to the Pod's app containers?",
      "options": [
       "They never start, and the Pod shows `Init:CrashLoopBackOff` or similar",
-      "They start in parallel",
-      "They start after one minute",
-      "They are replaced by a sidecar"
+      "They start in parallel with the init container, and are restarted if it fails",
+      "They start after one minute, whether or not the init container has succeeded",
+      "They are replaced by a sidecar that repeats the work of the init container"
      ],
      "answer": 0,
      "why": "Fix or inspect the init container with `kubectl logs web -c <init-name>`."
@@ -886,9 +886,9 @@
     {
      "text": "How do the containers of one Pod reach each other?",
      "options": [
-      "Through a Service",
-      "Through the Pod's DNS name only",
-      "They can't",
+      "Through a Service of type ClusterIP, which the Pod creates for itself",
+      "Through the Pod's DNS name only, because each container has its own IP address",
+      "They can't, because containers are isolated from each other in a Pod",
       "Through `localhost`, because they share a network namespace"
      ],
      "answer": 3,
@@ -897,10 +897,10 @@
     {
      "text": "Which command prepares an image for a registry?",
      "options": [
-      "`docker rename web registry.example.com/web`",
-      "`docker push -t web`",
+      "`docker rename web registry.example.com/web`, which changes the name of the image",
+      "`docker push -t web`, which tags the image while it uploads it to the registry",
       "`docker tag web:1.0 registry.example.com/team/web:1.0`",
-      "`docker label web`"
+      "`docker label web`, which adds the registry name as a label to the image"
      ],
      "answer": 2,
      "why": "The tag contains the registry host, so that `push` knows where to send it."
@@ -1016,9 +1016,9 @@
     {
      "text": "How do you declare a native sidecar container?",
      "options": [
-      "As a container with `sidecar: true`",
-      "As a second Pod with a shared label",
-      "As a DaemonSet",
+      "As a container with `sidecar: true` in the `containers` list of the Pod",
+      "As a second Pod with a shared label that the first Pod selects with an affinity",
+      "As a DaemonSet that runs next to the application on every node of the cluster",
       "As an init container with `restartPolicy: Always`"
      ],
      "answer": 3,
@@ -1055,9 +1055,9 @@
     {
      "text": "How does a Service decide which Pods receive traffic?",
      "options": [
-      "By the Pod's name",
-      "By the node they run on",
-      "By their IP range",
+      "By the Pod's name, which has to start with the name of the Service",
+      "By the node they run on, which is set in the `nodeName` of the Service",
+      "By their IP range, which is set in the `clusterIPs` of the Service",
       "By its label `selector`, and only Pods that are ready"
      ],
      "answer": 3,
@@ -1066,10 +1066,10 @@
     {
      "text": "A Service has `targetPort: http`. What does `http` refer to?",
      "options": [
-      "The protocol of the Service",
-      "A hostname",
+      "The protocol of the Service, such as HTTP or HTTPS, which is used by kube-proxy",
+      "A hostname that is resolved by the cluster DNS to the IP address of the Pod",
       "A named container port in the Pod",
-      "An Ingress path"
+      "An Ingress path that is routed to the Service by the controller"
      ],
      "answer": 2,
      "why": "It lets you change the container port without touching the Service."
@@ -1077,10 +1077,10 @@
     {
      "text": "How does a Pod reach Service `web` in namespace `shop` from another namespace?",
      "options": [
-      "With `web` only",
+      "With `web` only, because DNS searches all namespaces for a matching Service",
       "With the name `web.shop` (or `web.shop.svc.cluster.local`)",
-      "With the Service's NodePort on localhost",
-      "It can't"
+      "With the NodePort of the Service on localhost, which the kubelet opens on its node",
+      "It can't, because Services can only be used from within their own namespace"
      ],
      "answer": 1,
      "why": "A short name only works inside the same namespace."
@@ -1088,10 +1088,10 @@
     {
      "text": "Which environment variables does the kubelet inject for a Service `web`?",
      "options": [
-      "`SERVICE_WEB_IP`",
+      "`SERVICE_WEB_IP` and `SERVICE_WEB_PORT`, for every Service of the namespace",
       "`WEB_SERVICE_HOST` and `WEB_SERVICE_PORT`, for Services that existed when the Pod started",
-      "`WEB_URL`",
-      "None"
+      "`WEB_URL`, which has the full address of the Service, including the namespace",
+      "None, because Services are only found through DNS and not through variables"
      ],
      "answer": 1,
      "why": "DNS is the better way, because it doesn't depend on start order."
@@ -1121,10 +1121,10 @@
     {
      "text": "A policy selects `role=db` Pods and has `from: podSelector: role=frontend`. Who may connect to the database?",
      "options": [
-      "Pods labelled `role=db`",
-      "Every Pod in the cluster",
+      "Pods labelled `role=db`, since the policy selects them as the target",
+      "Every Pod in the cluster, because `from` only adds a hint for the scheduler",
       "Pods labelled `role=frontend` in the policy's own namespace",
-      "Only Pods on the same node"
+      "Only Pods on the same node, because the rule uses the node's network"
      ],
      "answer": 2,
      "why": "A `podSelector` alone looks at the policy's own namespace."
@@ -1143,10 +1143,10 @@
     {
      "text": "What is special about a headless Service?",
      "options": [
-      "It has no selector",
+      "It has no selector, so Kubernetes never creates endpoints for it",
       "It has `clusterIP: None`, and DNS returns the Pod IPs directly",
-      "It can't be reached",
-      "It is cluster-scoped"
+      "It can't be reached by clients, because it has no virtual IP address",
+      "It is cluster-scoped, and not bound to a namespace like other Services"
      ],
      "answer": 1,
      "why": "StatefulSets use it to give each Pod a stable DNS name."
@@ -1176,9 +1176,9 @@
     {
      "text": "What does `kubectl expose` do?",
      "options": [
-      "Opens a port on your laptop",
-      "Creates an Ingress",
-      "Makes a Pod public",
+      "Opens a port on your laptop and forwards the traffic to a Pod of the cluster",
+      "Creates an Ingress for an existing workload, with a rule for its host name",
+      "Makes a Pod public by assigning an external IP address to it directly",
       "Creates a Service for an existing workload"
      ],
      "answer": 3,
@@ -1187,10 +1187,10 @@
     {
      "text": "What does `sessionAffinity: ClientIP` do?",
      "options": [
-      "Binds a Pod to one node",
-      "Blocks other clients",
+      "Binds a Pod to one node, so that its requests are always handled there",
+      "Blocks all other clients, so that only one IP address may use the Service",
       "Sends requests of one client IP to the same Pod",
-      "Encrypts the session"
+      "Encrypts the session between the client and the Pod with a key of the Service"
      ],
      "answer": 2,
      "why": "It's based on the source IP and has a timeout."
@@ -1210,9 +1210,9 @@
      "text": "What does `ingressClassName` select?",
      "options": [
       "The Ingress controller that should handle the Ingress",
-      "The namespace of the Ingress",
-      "The Service type",
-      "The TLS version"
+      "The namespace of the Ingress, in which the controller looks for its Services",
+      "The type of the Service that the Ingress sends its traffic to",
+      "The TLS version that the controller accepts from the clients"
      ],
      "answer": 0,
      "why": "Without it, the default IngressClass is used, if there is one."
@@ -1221,9 +1221,9 @@
      "text": "Where does an Ingress get its TLS certificate from?",
      "options": [
       "A `kubernetes.io/tls` Secret named in `spec.tls`",
-      "The API server's CA",
-      "A ConfigMap",
-      "The Service"
+      "The API server's CA, which signs a certificate for each host of the Ingress",
+      "A ConfigMap in the same namespace that holds the certificate and the key",
+      "The Service that the Ingress points to, which serves its own certificate"
      ],
      "answer": 0,
      "why": "The Secret must be in the Ingress's namespace."
@@ -1231,9 +1231,9 @@
     {
      "text": "A Service answers `connection refused`. What do you check first?",
      "options": [
-      "The node's disk",
-      "The scheduler logs",
-      "The Ingress class",
+      "The disk of the node, because a full disk makes the kubelet refuse connections",
+      "The logs of the scheduler, because it decides which Pod receives a connection",
+      "The Ingress class, because the controller must match the Service to a Pod",
       "Whether `targetPort` matches the port the container listens on, and whether endpoints exist"
      ],
      "answer": 3,
@@ -1373,10 +1373,10 @@
     {
      "text": "What does a Service of type `ClusterIP` give you?",
      "options": [
-      "A public IP address",
-      "A port on every node",
+      "A public IP address that clients on the internet can use to reach the Pods",
+      "A port on every node, which forwards the traffic to the Pods of the Service",
       "A stable virtual IP and DNS name that work inside the cluster only",
-      "A cloud load balancer"
+      "A cloud load balancer that is created by the provider and balances the traffic"
      ],
      "answer": 2,
      "why": "It's the default type, and Ingress or other types build on top of it."
@@ -1412,10 +1412,10 @@
     {
      "text": "What does `initialDelaySeconds` do?",
      "options": [
-      "Delays the Pod's scheduling",
-      "Sets the time between probes",
+      "Delays the scheduling of the Pod, until the node has pulled its images",
+      "Sets the time between two probes, once the container has been started",
       "Waits that long after the container starts before the first probe",
-      "Sets the probe timeout"
+      "Sets the time after which a probe is counted as failed if it has no answer"
      ],
      "answer": 2,
      "why": "`periodSeconds` is the time between probes."
@@ -1434,10 +1434,10 @@
     {
      "text": "What does a failing readiness probe do?",
      "options": [
-      "Restarts the Pod",
+      "Restarts the Pod, so that the container gets a fresh start with the same node",
       "Removes the Pod from the Service's endpoints, without restarting it",
-      "Deletes the Pod",
-      "Evicts the Pod"
+      "Deletes the Pod, so that its controller creates a new one in its place",
+      "Evicts the Pod from its node, and the scheduler places it on another one"
      ],
      "answer": 1,
      "why": "The Pod keeps running and may become ready again."
@@ -1478,10 +1478,10 @@
     {
      "text": "What does `kubectl get events --sort-by=.metadata.creationTimestamp` do?",
      "options": [
-      "Deletes old events",
-      "Shows only Warning events",
+      "Deletes old events from the API, so that only the newest ones are kept",
+      "Shows only the Warning events of the namespace, newest first",
       "Lists events in the order they were created",
-      "Sorts the events by Pod"
+      "Sorts the events by the Pod that they belong to, and groups them by name"
      ],
      "answer": 2,
      "why": "Events aren't sorted by time by default."
@@ -1501,9 +1501,9 @@
      "text": "A manifest fails with `no matches for kind \"Ingress\" in version \"extensions/v1beta1\"`. What does that mean?",
      "options": [
       "The API version was removed. Use the current one, `networking.k8s.io/v1`",
-      "The Ingress controller is missing",
-      "The namespace doesn't exist",
-      "The cluster has no Ingress"
+      "The Ingress controller is missing, so the API server can't find the kind",
+      "The namespace doesn't exist, so the object has nowhere to be created",
+      "The cluster has no Ingress, so the feature must be enabled first"
      ],
      "answer": 0,
      "why": "Always check the `apiVersion` against `kubectl api-resources`."
@@ -1511,9 +1511,9 @@
     {
      "text": "What does `kubectl debug` do?",
      "options": [
-      "Restarts the kubelet",
-      "Enables debug logging",
-      "Attaches a debugger to the API server",
+      "Restarts the kubelet on the node, so that it reloads the Pod's container state",
+      "Enables debug logging in the app, by changing the log level of its container",
+      "Attaches a debugger to the API server, to trace the requests of the Pod",
       "Adds an ephemeral debug container to a Pod, or runs a copy of it with changes"
      ],
      "answer": 3,
@@ -1522,9 +1522,9 @@
     {
      "text": "What does exit code 137 usually mean?",
      "options": [
-      "The app finished normally",
-      "The image wasn't found",
-      "The process got SIGTERM",
+      "The app finished normally, and its main process returned the code zero",
+      "The image wasn't found in the registry, or the pull secret was missing",
+      "The process got SIGTERM from the kubelet and exited within its grace period",
       "The process was killed with SIGKILL, often by the OOM killer"
      ],
      "answer": 3,
@@ -1544,10 +1544,10 @@
     {
      "text": "Where do you see why a container's previous run ended?",
      "options": [
-      "In `kubectl get nodes`",
+      "In the output of `kubectl get nodes`, in the column with the node's conditions",
       "Under `Last State` in `kubectl describe pod`",
-      "In `kubectl top`",
-      "In the Service"
+      "In the output of `kubectl top`, next to the CPU and memory of the Pod",
+      "In the Service that selects the Pod, under the list of its last endpoints"
      ],
      "answer": 1,
      "why": "It shows the reason, the exit code and the times."
@@ -1556,9 +1556,9 @@
      "text": "What do `failureThreshold` and `successThreshold` define?",
      "options": [
       "How many failed or successful probes in a row change the state",
-      "Timeouts of the probe",
-      "The delay of the first probe",
-      "Limits per node"
+      "The timeouts of the probe, after which it is counted as failed or successful",
+      "The delay of the first probe, as well as the time between the later ones",
+      "Limits per node for the number of failed and successful probes in total"
      ],
      "answer": 0,
      "why": "`successThreshold` must be 1 for liveness and startup probes."
@@ -1577,9 +1577,9 @@
     {
      "text": "What is an ephemeral container?",
      "options": [
-      "A container that restarts every minute",
-      "A container with a small image",
-      "An init container",
+      "A container that restarts every minute, to clear its memory and its temporary files",
+      "A container that has a very small image, and that is deleted after it exits",
+      "An init container that stays in the Pod until the app container is ready",
       "A temporary container added to a running Pod, for debugging"
      ],
      "answer": 3,

@@ -1,1 +1,1 @@
-Tokens expire after a day, so the join command from `kubeadm init` is rarely the one you need.
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

@@ -1,7 +1,1 @@
-A ClusterIP Service is internal only. A patch can expose it for one environment.
-
-### What you will practice
-
-- Patching a Service
-- NodePort
-- Applying the change
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

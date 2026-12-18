@@ -1,4 +1,4 @@
-# The Ingress that points nowhere
+# Ingress answers 503
 
 Ingress `store` in Namespace `ig09` answers with 503. The Service it should use exists in the same Namespace. Fix the Ingress. Do not change the Service.
 

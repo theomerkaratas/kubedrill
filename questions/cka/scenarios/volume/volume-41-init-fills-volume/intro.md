@@ -1,1 +1,1 @@
-Init containers finish before app containers start, and they can share volumes with them.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

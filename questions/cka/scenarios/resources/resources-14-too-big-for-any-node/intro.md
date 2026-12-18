@@ -1,1 +1,1 @@
-A missing `m` is a factor of one thousand.
+Read the task carefully, then check your result in the cluster before you submit.

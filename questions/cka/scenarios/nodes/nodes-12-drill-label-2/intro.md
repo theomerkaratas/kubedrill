@@ -1,5 +1,1 @@
-Labels on nodes are what nodeSelector matches.
-
-```text
-kubectl label node NODE key=value
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

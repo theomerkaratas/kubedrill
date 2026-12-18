@@ -1,1 +1,1 @@
-In a LimitRange, `defaultRequest` is the request and, confusingly, `default` is the limit.
+Read the task carefully, then check your result in the cluster before you submit.

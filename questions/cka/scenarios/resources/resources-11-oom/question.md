@@ -1,6 +1,6 @@
-# Killed for memory
+# Deployment keeps restarting
 
-Deployment `cruncher` in Namespace `resources-11` needs about `60Mi` of memory and is killed again and again. Set its memory limit to `160Mi` and get it stable.
+Deployment `cruncher` in Namespace `resources-11` needs about `60Mi` of memory and keeps failing. Set its memory limit to `160Mi` and get it stable.
 
 <details>
 <summary>Hint</summary>

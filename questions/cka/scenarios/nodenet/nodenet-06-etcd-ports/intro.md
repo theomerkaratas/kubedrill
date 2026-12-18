@@ -1,1 +1,1 @@
-etcd listens on two main ports: one for **clients** (the API server) and one for **other etcd members**.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

@@ -1,5 +1,1 @@
-view, edit and admin already exist. A RoleBinding limits them to one Namespace.
-
-```text
-kubectl create rolebinding B --clusterrole=view --user=NAME -n NS
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

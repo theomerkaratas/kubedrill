@@ -1,6 +1,1 @@
-With a few suspects, read them one after another.
-
-```text
-kubectl -n NS get pods
-kubectl -n NS logs POD | grep ERROR
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

@@ -1,4 +1,4 @@
-# CrashLoop from a typo in the command
+# Deployment in CrashLoopBackOff
 
 Deployment `ticker` in Namespace `tx-cron` is in `CrashLoopBackOff`. Find the mistake and fix it, so that it keeps running.
 

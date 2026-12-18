@@ -1,7 +1,1 @@
-A chart is just files, and small mistakes in them stop Helm completely.
-
-### What you will practice
-
-- Reading Helm error messages
-- Linting and rendering a chart
-- Fixing templates and values
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

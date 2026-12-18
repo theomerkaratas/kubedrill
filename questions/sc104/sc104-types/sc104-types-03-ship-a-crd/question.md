@@ -1,6 +1,6 @@
 # Ship a CRD with a chart
 
-Someone put the CRD of the chart in `/course/sc104/types/3/hello` into `templates/`. Move it to the place Helm has for CRDs, keeping the file name `widget-crd.yaml`.
+Someone put the CRD of the chart in `/course/sc104/types/3/hello` into `templates/`. Fix the chart so that the CRD is shipped the right way, keeping the file name `widget-crd.yaml`.
 
 <details>
 <summary>Hint</summary>

@@ -1,7 +1,1 @@
-Deleting a claim can delete the data behind it, depending on one setting.
-
-### What you will practice
-
-- Reclaim policies
-- Changing a PV in place
-- Deleting in a safe order
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

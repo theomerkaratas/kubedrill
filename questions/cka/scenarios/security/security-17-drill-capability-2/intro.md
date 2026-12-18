@@ -1,7 +1,1 @@
-Capabilities are set per container, without the CAP_ prefix.
-
-```text
-securityContext:
-  capabilities:
-    add: ["NET_ADMIN"]
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

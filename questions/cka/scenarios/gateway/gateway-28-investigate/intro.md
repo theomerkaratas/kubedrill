@@ -1,5 +1,1 @@
-In a real cluster there are dozens of routes. `custom-columns` turns them into an overview:
-
-```text
-kubectl get httproutes -o custom-columns=NAME:.metadata.name,HOSTS:.spec.hostnames
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

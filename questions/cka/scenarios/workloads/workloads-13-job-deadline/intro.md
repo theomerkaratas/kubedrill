@@ -1,4 +1,1 @@
-```text
-backoffLimit: 2               give up after 2 retries
-activeDeadlineSeconds: 120    give up after 2 minutes, whatever happens
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

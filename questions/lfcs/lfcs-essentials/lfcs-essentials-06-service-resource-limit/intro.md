@@ -1,1 +1,1 @@
-Limits of a service are set in its unit, not in `/etc/security/limits.conf`. A drop-in file in `/etc/systemd/system/<unit>.d/` changes a unit without editing it. `systemctl edit <unit>` creates one.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

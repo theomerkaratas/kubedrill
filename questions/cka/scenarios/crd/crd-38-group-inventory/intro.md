@@ -1,1 +1,1 @@
-Operators often install a whole family of CRDs in one group.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

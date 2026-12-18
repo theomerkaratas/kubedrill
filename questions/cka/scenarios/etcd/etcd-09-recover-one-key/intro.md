@@ -1,7 +1,1 @@
-Restoring a whole snapshot would undo newer work. Sometimes you only want one key back.
-
-### What you will practice
-
-- Restoring to a temporary location
-- Running a second etcd
-- Copying a single key
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

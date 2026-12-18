@@ -1,10 +1,1 @@
-A LimitRange fills in values for containers that do not set their own.
-
-```text
-kind: LimitRange
-spec:
-  limits:
-  - type: Container
-    default:        {memory: ...}   # the limit
-    defaultRequest: {memory: ...}   # the request
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

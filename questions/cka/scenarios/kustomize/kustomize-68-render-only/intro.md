@@ -1,4 +1,1 @@
-```text
-kubectl kustomize <dir>    build and print
-kubectl apply -k <dir>     build and apply
-```
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,1 +1,1 @@
-The only session affinity a Service knows is by client IP.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

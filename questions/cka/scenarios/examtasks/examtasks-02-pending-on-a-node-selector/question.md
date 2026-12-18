@@ -1,8 +1,8 @@
 # Pod stuck in Pending
 
-Deployment `reports` in Namespace `analytics` has been `Pending` since it was created. Node `cka-worker` has the SSD this application needs.
+Deployment `reports` in Namespace `analytics` has been `Pending` since it was created. The Pod is supposed to run on node `cka-worker`.
 
-Make the Pod run on that node.
+Get it running there.
 
 **Constraints**
 - Do **not** modify or recreate Deployment `reports`

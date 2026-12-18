@@ -10,8 +10,6 @@ Install the chart in `/course/h42/chart` as release `order` in Namespace `h42`, 
 - `3` replicas
 - message `from-team`
 
-Think about the order of the two `-f` flags before you press Enter. Try `helm template` with both orders and compare.
-
 <details>
 <summary>Hint 1</summary>
 

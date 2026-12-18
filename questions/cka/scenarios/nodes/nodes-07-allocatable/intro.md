@@ -1,1 +1,1 @@
-Every node reports what it has (`capacity`) and what Pods may use (`allocatable`).
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

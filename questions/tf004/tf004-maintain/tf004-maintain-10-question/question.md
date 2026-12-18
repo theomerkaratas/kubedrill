@@ -2,8 +2,8 @@ A tag was changed outside of Terraform, and you want the state to take the new v
 
 - [ ] `terraform destroy -target`
 - [x] `terraform apply -refresh-only`
-- [ ] `terraform import`
-- [ ] `terraform fmt`
+- [ ] `terraform import` for each resource
+- [ ] `terraform fmt` on the configuration
 
 ---
 

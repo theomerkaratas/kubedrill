@@ -1,5 +1,1 @@
-In an air-gapped cluster you must pull the images beforehand. kubeadm can tell you which:
-
-```text
-kubeadm config images list
-```
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

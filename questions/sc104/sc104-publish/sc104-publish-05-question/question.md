@@ -1,9 +1,9 @@
 What does `helm pull web --repo https://charts.example.com --untar` do?
 
-- [ ] Installs the chart
-- [ ] Pushes the chart
+- [ ] Installs the chart into the current cluster namespace
+- [ ] Pushes the chart to the repository that you name
 - [x] Downloads the chart and unpacks it into a folder
-- [ ] Updates the index
+- [ ] Updates the local index of that repository only
 
 ---
 

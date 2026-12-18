@@ -1,1 +1,1 @@
-Base64 is an encoding, not encryption.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

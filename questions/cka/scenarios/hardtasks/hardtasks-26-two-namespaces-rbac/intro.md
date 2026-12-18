@@ -1,1 +1,1 @@
-The RoleBinding lives where the access is granted, and its subject may come from anywhere.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

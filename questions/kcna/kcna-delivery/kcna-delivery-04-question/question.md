@@ -1,9 +1,9 @@
 What is Helm?
 
-- [x] A package manager for Kubernetes that installs applications from charts
-- [ ] A container runtime
-- [ ] A service mesh
-- [ ] A monitoring system
+- [x] A package manager for Kubernetes, which installs charts
+- [ ] A container runtime that starts the Pods of a node
+- [ ] A service mesh that routes the traffic of a cluster
+- [ ] A monitoring system that scrapes the metrics of Pods
 
 ---
 

@@ -1,9 +1,9 @@
 Why is granting "list" on Secrets dangerous?
 
-- [ ] It restarts Pods using them
-- [ ] It allows deleting Namespaces
+- [ ] It restarts the Pods that use the Secrets, so that they pick up new values
+- [ ] It allows deleting Namespaces, because their Secrets are listed with them
 - [x] The response includes the Secrets' contents
-- [ ] It disables encryption at rest
+- [ ] It disables encryption at rest, as the list call returns the data decrypted
 
 ---
 

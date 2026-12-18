@@ -1,9 +1,9 @@
 What does Server-Side Apply track with managedFields?
 
-- [ ] The history of all versions
+- [ ] The history of all versions of the object, so that changes can be undone
 - [x] Which manager owns which fields of an object, so conflicts between tools are detected
-- [ ] Which users may read the object
-- [ ] The size of the object
+- [ ] Which users may read the object, so that its fields are hidden from others
+- [ ] The size of the object in etcd, so that large objects can be rejected
 
 ---
 

@@ -1,8 +1,1 @@
-Two files in `pki/` are different from the rest:
-
-```text
-sa.key   controller manager SIGNS ServiceAccount tokens with it
-sa.pub   API server VERIFIES the tokens with it
-```
-
-No CA, no expiry date, not listed by `check-expiration`. They are a plain key pair.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

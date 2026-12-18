@@ -1,6 +1,1 @@
-You don't need documentation for a custom type. The schema is in the cluster:
-
-```text
-kubectl explain backups.spec
-kubectl explain backups.spec.<field>
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

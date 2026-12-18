@@ -1,1 +1,1 @@
-A `projected` volume merges keys from several Secrets and ConfigMaps into one directory, and can rename them on the way.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

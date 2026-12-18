@@ -1,6 +1,6 @@
-# Run on a tainted node
+# Run on a specific node
 
-`cka-worker` is reserved with the taint `kubedrill.io/dedicated=render:NoSchedule`, so Deployment `render` in Namespace `sx-gpu` is Pending. Make the Deployment run there. **Don't remove the taint.**
+Deployment `render` in Namespace `sx-gpu` is Pending. Make it run on `cka-worker`. **Don't remove the taint.**
 
 <details>
 <summary>Hint</summary>

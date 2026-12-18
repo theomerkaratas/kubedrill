@@ -1,4 +1,4 @@
-# Both ends must agree
+# One direction only
 
 All Pods are in Namespace `np22` and have the label `app: <pod name>`. The check sends real traffic.
 

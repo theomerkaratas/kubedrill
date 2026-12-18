@@ -1,9 +1,9 @@
 What is the difference between `count` and `for_each`?
 
-- [x] `count` uses a number and index, `for_each` uses a map or set and the keys identify the instances
-- [ ] `count` is for modules and `for_each` for resources
-- [ ] `for_each` only works with numbers
-- [ ] They are the same, `count` is the old name
+- [x] `count` uses a number and an index, `for_each` uses a map or set with keys
+- [ ] `count` is only for modules, and `for_each` is only for resources and data
+- [ ] `for_each` only works with numbers, and `count` only with strings
+- [ ] They are the same, and `count` is just the older name for `for_each`
 
 ---
 

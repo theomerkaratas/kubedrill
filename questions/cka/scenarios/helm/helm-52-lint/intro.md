@@ -1,5 +1,1 @@
-`helm lint` checks a chart without touching the cluster:
-
-```text
-helm lint ./chart   ──▶  file, line and reason
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

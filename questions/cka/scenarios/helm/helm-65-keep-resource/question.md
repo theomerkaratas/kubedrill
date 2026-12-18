@@ -1,6 +1,6 @@
 # Uninstall, but keep the ConfigMap
 
-Release `app` is installed in Namespace `hz65` from the chart in `/course/hz65/chart`. Remove the release, but the ConfigMap `app-hello` must **survive**. Do it with the resource policy annotation in the chart.
+Release `app` is installed in Namespace `hz65` from the chart in `/course/hz65/chart`. Remove the release, but the ConfigMap `app-hello` must **survive**. Make the change in the chart.
 
 <details>
 <summary>Hint 1</summary>

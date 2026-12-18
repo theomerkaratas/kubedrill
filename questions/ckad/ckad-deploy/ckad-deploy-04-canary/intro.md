@@ -1,1 +1,1 @@
-A **canary** release sends a small part of the traffic to the new version. With plain Kubernetes the share follows the number of Pods: a Service spreads requests over all Pods that match its selector.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

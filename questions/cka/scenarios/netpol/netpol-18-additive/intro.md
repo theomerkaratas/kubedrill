@@ -1,6 +1,1 @@
-If two policies select the same Pod, the allowed traffic is the **union** of both.
-
-```text
-policy A: allow web
-policy B: allow worker   ──▶  web and worker get in
-```
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

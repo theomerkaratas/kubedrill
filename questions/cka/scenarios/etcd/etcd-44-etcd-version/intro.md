@@ -1,1 +1,1 @@
-Know the version before you follow a restore guide.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

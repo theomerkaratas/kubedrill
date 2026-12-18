@@ -1,9 +1,9 @@
 What is Kustomize?
 
-- [ ] A Helm plugin for secrets
-- [x] A tool that customizes Kubernetes YAML with overlays and patches, without templates
-- [ ] A Kubernetes scheduler
-- [ ] A CI server
+- [ ] A Helm plugin that encrypts the values and secrets of a release
+- [x] A tool that customizes YAML with overlays and patches, without templates
+- [ ] A Kubernetes scheduler for batch jobs that need many Pods at once
+- [ ] A CI server that builds and tests the code of the whole project
 
 ---
 

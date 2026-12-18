@@ -1,1 +1,1 @@
-After a restart, the interesting log belongs to the previous instance.
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

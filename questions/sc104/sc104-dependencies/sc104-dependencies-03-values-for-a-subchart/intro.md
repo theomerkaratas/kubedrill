@@ -1,1 +1,1 @@
-Everything under a key named after the subchart is handed to that subchart as its own values. `cache.replicas` in the parent is `.Values.replicas` inside `cache`.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

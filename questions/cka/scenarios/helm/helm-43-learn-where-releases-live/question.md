@@ -3,7 +3,7 @@
 Release `ledger` in Namespace `h43` was installed and then upgraded a few times. Don't change it, investigate it.
 
 1. Look at its history with Helm
-2. Now find the same information **with kubectl only**: list the Secrets in the Namespace
+2. Now find the same information **with kubectl only**
 3. Write the number of revisions into `/course/h43/count.txt`
 4. Write the full name of the Secret that holds the **current** revision into `/course/h43/current.txt`
 

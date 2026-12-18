@@ -1,1 +1,1 @@
-A hard link is a second name for the same inode. A symbolic link is a small file that holds a path. `ls -li` shows inode numbers and link counts.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

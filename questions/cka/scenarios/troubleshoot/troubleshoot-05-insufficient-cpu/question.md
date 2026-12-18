@@ -1,6 +1,6 @@
 # Nobody wants this Pod
 
-The Pod of Deployment `encoder` in Namespace `ts-video` has been `Pending` since it was created. The developer meant to request `400m` of CPU once, but the app really only needs `100m`.
+The Pod of Deployment `encoder` in Namespace `ts-video` has been `Pending` since it was created. The app really only needs `100m` of CPU.
 
 Find out why it is not scheduled and fix it.
 

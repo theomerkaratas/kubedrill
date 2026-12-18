@@ -1,4 +1,1 @@
-```text
-kubectl rollout pause   deploy/web    changes are stored, not rolled out
-kubectl rollout resume  deploy/web    all of them roll out at once
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

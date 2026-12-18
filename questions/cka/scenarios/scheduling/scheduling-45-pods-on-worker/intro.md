@@ -1,1 +1,1 @@
-A field selector filters on fields of the object instead of labels.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

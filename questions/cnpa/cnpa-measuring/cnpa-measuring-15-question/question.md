@@ -1,9 +1,9 @@
 What is the difference between leading and lagging indicators?
 
-- [ ] Leading indicators are older data
-- [ ] Lagging indicators are faster to collect
-- [x] Leading indicators, such as onboarding time, predict outcomes. Lagging indicators, such as change failure rate, report results
-- [ ] There is no difference
+- [ ] Leading indicators are older data, and lagging indicators are the latest figures
+- [ ] Lagging indicators are faster to collect, since they come directly from the pipeline
+- [x] Leading indicators, such as onboarding time, predict results. Lagging ones, such as change failure rate, report them
+- [ ] There is no difference, as both kinds of indicators report the same results
 
 ---
 

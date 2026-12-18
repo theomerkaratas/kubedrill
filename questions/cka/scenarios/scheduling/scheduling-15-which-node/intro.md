@@ -1,4 +1,1 @@
-```text
-kubectl get pods -o wide                        NODE column
-kubectl get pod X -o jsonpath='{.spec.nodeName}'  just the name
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

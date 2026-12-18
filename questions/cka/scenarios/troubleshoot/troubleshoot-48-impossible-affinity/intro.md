@@ -1,1 +1,1 @@
-A required affinity that matches no node keeps a Pod Pending forever.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

@@ -1,1 +1,1 @@
-`iptables` checks the rules of a chain from top to bottom and stops at the first match. `-A` appends a rule, `-I` inserts one at the top.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

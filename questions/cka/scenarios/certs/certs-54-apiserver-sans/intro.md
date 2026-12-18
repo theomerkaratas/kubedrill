@@ -1,1 +1,1 @@
-A client accepts a server certificate only for the names listed in its SANs.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

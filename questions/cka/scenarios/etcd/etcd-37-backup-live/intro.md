@@ -1,1 +1,1 @@
-Three certificate flags and an endpoint: that is the whole difficulty of an etcd backup.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

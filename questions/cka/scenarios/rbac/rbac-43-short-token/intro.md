@@ -1,1 +1,1 @@
-Tokens from `kubectl create token` are not stored anywhere and expire on their own.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

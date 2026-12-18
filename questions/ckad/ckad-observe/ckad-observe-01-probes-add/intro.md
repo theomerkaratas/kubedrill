@@ -1,1 +1,1 @@
-Three probes, three questions. **Startup**: has the application started? Other probes wait for it. **Readiness**: should the Pod receive traffic? **Liveness**: is the container still healthy, or should it be restarted?
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

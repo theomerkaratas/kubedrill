@@ -8,9 +8,9 @@
      "text": "Which component evaluates alerting rules?",
      "options": [
       "The Prometheus server",
-      "Alertmanager",
-      "Grafana",
-      "node_exporter"
+      "Alertmanager, which evaluates the rules and then sends the notifications",
+      "Grafana, which evaluates the rules of its dashboards in the browser",
+      "node_exporter, which evaluates the rules for the host that it runs on"
      ],
      "answer": 0,
      "why": "Alertmanager only receives the alerts that firing rules produce."
@@ -18,9 +18,9 @@
     {
      "text": "What does Alertmanager do?",
      "options": [
-      "Evaluates alert rules",
-      "Stores metrics",
-      "Scrapes targets",
+      "Evaluates the alerting rules on the metrics that it reads from the TSDB",
+      "Stores the metrics of the targets in blocks on its local disk for a while",
+      "Scrapes the targets that are listed in its configuration at every interval",
       "Deduplicates, groups, routes, silences and inhibits alerts, and sends notifications"
      ],
      "answer": 3,
@@ -29,10 +29,10 @@
     {
      "text": "What does `for: 5m` in an alerting rule mean?",
      "options": [
-      "The alert repeats every five minutes",
-      "The alert resolves after five minutes",
+      "The alert repeats every five minutes, until it is resolved or silenced",
+      "The alert resolves by itself after five minutes, even if it is still true",
       "The condition must stay true for five minutes before the alert fires",
-      "The rule is evaluated every five minutes"
+      "The rule is evaluated every five minutes instead of at the group interval"
      ],
      "answer": 2,
      "why": "In the meantime the alert is `pending`."
@@ -51,10 +51,10 @@
     {
      "text": "What does `group_by` do in an Alertmanager route?",
      "options": [
-      "Groups receivers",
+      "Groups receivers of the same type, so that they share a configuration",
       "Puts alerts with the same listed labels into one notification",
-      "Sorts the alerts",
-      "Groups silences"
+      "Sorts the alerts of a notification by the values of the listed labels",
+      "Groups the silences that match the same labels into a single entry"
      ],
      "answer": 1,
      "why": "It cuts down the number of notifications during a large outage."
@@ -63,9 +63,9 @@
      "text": "What is `group_wait`?",
      "options": [
       "How long Alertmanager waits to collect alerts of a new group before it sends the first notification",
-      "How long a silence lasts",
-      "The time between two notifications",
-      "The time to resolve an alert"
+      "How long a silence lasts after an operator has created it in the web UI",
+      "The time between two notifications that are sent for the same group of alerts",
+      "The time that Alertmanager needs to declare an alert as resolved again"
      ],
      "answer": 0,
      "why": "The default is 30 seconds."
@@ -73,9 +73,9 @@
     {
      "text": "What is `group_interval`?",
      "options": [
-      "How often alerts are evaluated",
-      "How long a group lives",
-      "The time to wait for the first notification",
+      "How often the alerts are evaluated by the Prometheus server for each group",
+      "How long a group lives in the memory of Alertmanager after its alerts end",
+      "The time to wait for the first notification about a group that is new",
       "How long to wait before sending a notification about new alerts in an existing group"
      ],
      "answer": 3,
@@ -84,10 +84,10 @@
     {
      "text": "What is `repeat_interval`?",
      "options": [
-      "The evaluation interval",
-      "The time of a silence",
+      "The evaluation interval of the rule group that the alert belongs to",
+      "The time for which a silence is active before it expires on its own",
       "How long to wait before sending a notification again for alerts that are still firing",
-      "The scrape interval"
+      "The scrape interval of the targets that the alert is based on"
      ],
      "answer": 2,
      "why": "The default is 4 hours."
@@ -95,10 +95,10 @@
     {
      "text": "What is an inhibition rule?",
      "options": [
-      "A rule that mutes alerts at night",
-      "A rule for slow queries",
+      "A rule that mutes the alerts of a team at night, when no one is on call",
+      "A rule for slow queries, which are stopped when they take too long to run",
       "A rule that mutes some alerts while another, more important alert is firing",
-      "A way to delete alerts"
+      "A way to delete alerts from Alertmanager once they are no longer needed"
      ],
      "answer": 2,
      "why": "For example, mute warnings of a host while the host is down."
@@ -106,10 +106,10 @@
     {
      "text": "What is a silence?",
      "options": [
-      "A deleted alert",
+      "A deleted alert that is kept as a record in the history of Alertmanager",
       "A temporary mute for alerts that match some matchers",
-      "A rule that never fires",
-      "A receiver setting"
+      "A rule that never fires, which is used to test the routing of a receiver",
+      "A receiver setting that stops the notifications of one channel for a while"
      ],
      "answer": 1,
      "why": "Silences are created in the UI or with `amtool` and expire."
@@ -118,9 +118,9 @@
      "text": "How does an alert end up in a route of the Alertmanager tree?",
      "options": [
       "The labels of the alert are matched against the route's matchers",
-      "By its name only",
-      "By the annotation text",
-      "By the severity only"
+      "By its name only, as the routes are matched against the alertname",
+      "By the text of its annotations, such as the summary and the description",
+      "By the severity label only, which is the one that all routes must have"
      ],
      "answer": 0,
      "why": "Routes are tried from top to bottom, and children refine their parents."
@@ -128,9 +128,9 @@
     {
      "text": "What does `continue: true` do on a route?",
      "options": [
-      "Retries the notification",
-      "Keeps the alert firing",
-      "Stops the tree",
+      "Retries the notification when the receiver has not accepted it at first",
+      "Keeps the alert firing after its condition has stopped to be true",
+      "Stops the tree, so that no later route is checked for this alert",
       "Lets the alert match sibling routes after this one as well"
      ],
      "answer": 3,
@@ -139,9 +139,9 @@
     {
      "text": "How does Prometheus work with several Alertmanagers in a highly available setup?",
      "options": [
-      "It sends each alert to one of them",
-      "It uses a leader election",
-      "They share the TSDB",
+      "It sends each alert to one of them, which is chosen by a hash of its labels",
+      "It uses a leader election, and sends all alerts to the one that wins it",
+      "They share the TSDB of the server, and so they all know the state of alerts",
       "It sends every alert to all of them, and they deduplicate with a gossip protocol"
      ],
      "answer": 3,
@@ -150,10 +150,10 @@
     {
      "text": "What is a Watchdog alert?",
      "options": [
-      "An alert for dead hosts",
-      "An alert about the Prometheus restart",
+      "An alert for dead hosts, which fires when a node has stopped to answer",
+      "An alert about the restart of Prometheus, which fires when the server starts",
       "An alert that always fires, to prove that the whole alerting pipeline works",
-      "A silence"
+      "A silence that is created for each of the alerts of a node while it is drained"
      ],
      "answer": 2,
      "why": "If it stops arriving, something in the chain is broken."
@@ -161,10 +161,10 @@
     {
      "text": "Where should the human-readable text of an alert go?",
      "options": [
-      "In labels",
+      "In labels, because they are shown in the notification of the receiver",
       "In annotations, such as `summary` and `description`",
-      "In the rule name",
-      "In the receiver"
+      "In the name of the rule, which is shown as the title of the notification",
+      "In the receiver, which has a field for the text that is sent out"
      ],
      "answer": 1,
      "why": "Labels identify the alert, and annotations describe it."
@@ -216,10 +216,10 @@
     {
      "text": "What is `$__rate_interval` in Grafana for?",
      "options": [
-      "Setting the refresh rate",
+      "Setting the refresh rate of the dashboard, so that it follows the scrape interval",
       "Choosing a rate window that fits the scrape interval and the dashboard's resolution",
-      "Setting the retention",
-      "Naming the panel"
+      "Setting the retention of the data source, based on the time range of a panel",
+      "Naming the panel after the rate that it shows, in the unit of the interval"
      ],
      "answer": 1,
      "why": "It avoids empty graphs when the window is shorter than a few scrapes."
@@ -227,10 +227,10 @@
     {
      "text": "What does `keep_firing_for` do on an alerting rule?",
      "options": [
-      "Delays the first notification",
+      "Delays the first notification until the rule has been true for that long",
       "Keeps the alert firing for that long after the condition stops being true",
-      "Repeats the notification",
-      "Silences the alert"
+      "Repeats the notification at that interval while the alert is still firing",
+      "Silences the alert for that long after it has fired for the first time"
      ],
      "answer": 1,
      "why": "It prevents alerts from flapping."
@@ -239,9 +239,9 @@
      "text": "What does a Grafana variable do on a dashboard?",
      "options": [
       "Lets users choose a value, such as an instance, that panels use in their queries",
-      "Stores the alert state",
-      "Sets the retention",
-      "Defines a data source type"
+      "Stores the alert state of a panel, so that it is shown after a reload of the page",
+      "Sets the retention of the data that a dashboard shows for each of its panels",
+      "Defines a data source type, which all of the panels of the dashboard then use"
      ],
      "answer": 0,
      "why": "One dashboard can then serve many services."
@@ -356,10 +356,10 @@
     {
      "text": "What does `resolve_timeout` in the Alertmanager configuration do?",
      "options": [
-      "It sets how long a silence lasts",
-      "It sets how often Prometheus evaluates the rules",
-      "It sets the time between two notifications",
-      "It sets how long Alertmanager waits to declare an alert resolved when the alert has no end time"
+      "It sets how long a silence lasts when no end time was given by its creator",
+      "It sets how often Prometheus evaluates the rules of its alerting groups",
+      "It sets the time between two notifications that are sent for a firing alert",
+      "It sets how long Alertmanager waits to declare an alert resolved when it has no end time"
      ],
      "answer": 3,
      "why": "Alerts from Prometheus carry their own end time, so it matters mostly for other clients."
@@ -367,10 +367,10 @@
     {
      "text": "What happens to an alert that is in the `pending` state when its condition stops being true?",
      "options": [
-      "It becomes `firing` anyway",
-      "It is sent as resolved",
+      "It becomes `firing` anyway, once the `for` time of the rule has passed",
+      "It is sent as resolved to the receiver, with the time of the last evaluation",
       "It goes back to inactive and is never sent",
-      "It stays pending until you delete it"
+      "It stays pending until you delete it, or until the rule is changed by hand"
      ],
      "answer": 2,
      "why": "An alert only fires when the condition holds for the full `for` duration."
@@ -390,9 +390,9 @@
      "text": "What does a `receiver` in Alertmanager define?",
      "options": [
       "Where and how a notification is sent, such as a webhook, email or Slack channel",
-      "Which alerts are sent to Prometheus",
-      "How an alert is evaluated",
-      "Which labels an alert gets"
+      "Which alerts are sent to Prometheus, and how they are grouped before that",
+      "How an alert is evaluated, and which expression is used to decide that",
+      "Which labels an alert gets when it is sent out, such as team and severity"
      ],
      "answer": 0,
      "why": "Routes choose a receiver for each alert."
@@ -411,10 +411,10 @@
     {
      "text": "What is the difference between `severity: warning` and `severity: critical` in an alert?",
      "options": [
-      "Prometheus sends critical alerts first",
-      "Critical alerts skip the `for` clause",
+      "Prometheus sends critical alerts first, and warnings are sent after them",
+      "Critical alerts skip the `for` clause and fire as soon as they are true",
       "Nothing to Prometheus, it's only a label that your routes can use",
-      "Warnings are never sent to Alertmanager"
+      "Warnings are never sent to Alertmanager, and are only shown in the web UI"
      ],
      "answer": 2,
      "why": "`severity` is a convention, not a feature of Prometheus."
@@ -422,10 +422,10 @@
     {
      "text": "What does a Grafana alert rule do that a Prometheus alerting rule doesn't?",
      "options": [
-      "It evaluates PromQL faster",
+      "It evaluates PromQL faster, since its engine is built for dashboards",
       "It can query many data sources and be managed in Grafana",
-      "It doesn't need notification policies",
-      "It works without a data source"
+      "It doesn't need notification policies, because each rule has its own receiver",
+      "It works without a data source, as it can store the values of its own"
      ],
      "answer": 1,
      "why": "Prometheus rules only use PromQL on the Prometheus server."
@@ -433,10 +433,10 @@
     {
      "text": "What should a good alert annotation like `runbook_url` contain?",
      "options": [
-      "A link to the steps that an on-call engineer follows",
-      "The PromQL expression of the alert",
-      "The password of the pager system",
-      "A copy of the Alertmanager configuration"
+      "A link to the steps that an on-call engineer follows to fix the problem",
+      "The PromQL expression of the alert, so that it can be run by the engineer",
+      "The password of the pager system, so that the engineer can acknowledge it",
+      "A copy of the Alertmanager configuration, which shows how the alert is routed"
      ],
      "answer": 0,
      "why": "A runbook turns an alert into an action."
@@ -444,9 +444,9 @@
     {
      "text": "Which of these is a good alert from the user's point of view?",
      "options": [
-      "CPU of one node above 70% for one minute",
-      "A Pod restarted once",
-      "Disk usage on a test node increased",
+      "The CPU of one node is above 70% for one minute, on a node of the cluster",
+      "A Pod restarted once, without any effect on the requests of users",
+      "Disk usage on a test node increased by a few percent during the last day",
       "The error ratio of the checkout service is above the SLO for ten minutes"
      ],
      "answer": 3,
@@ -472,9 +472,9 @@
     {
      "text": "What does the saturation signal tell you?",
      "options": [
-      "How fast requests are",
-      "How many errors occur",
-      "How many users are online",
+      "How fast requests are answered, measured at the 95th percentile of their duration",
+      "How many errors occur in a given time, as a share of all of the requests",
+      "How many users are online at a given time, as seen from the sessions that exist",
       "How full a resource is, for example the depth of a queue or the use of a disk"
      ],
      "answer": 3,
@@ -527,9 +527,9 @@
     {
      "text": "What is an SLI?",
      "options": [
-      "A promise to customers with penalties",
-      "A target for reliability",
-      "A kind of alert",
+      "A promise to customers with penalties, which is written into the contract of a service",
+      "A target for reliability that the team of the service sets for itself over a period",
+      "A kind of alert that fires when the reliability of a service goes below its target",
       "A measurement of the service level, such as the ratio of successful requests"
      ],
      "answer": 3,
@@ -538,10 +538,10 @@
     {
      "text": "What is an SLO?",
      "options": [
-      "The measurement itself",
-      "A contract with a refund clause",
+      "The measurement itself, such as the ratio of successful requests of a service",
+      "A contract with a refund clause that is signed with each of the customers",
       "A target value for an SLI over a period, such as 99.9% of requests succeed over 30 days",
-      "A monitoring tool"
+      "A monitoring tool that measures the reliability of a service and reports it"
      ],
      "answer": 2,
      "why": "SLOs are internal goals that guide engineering work."
@@ -549,10 +549,10 @@
     {
      "text": "What is an SLA?",
      "options": [
-      "An internal reliability target",
-      "A metric type",
+      "An internal reliability target that a team sets for its own service",
+      "A metric type that counts the requests which were answered in time",
       "An agreement with customers that usually has consequences if the target is missed",
-      "A kind of dashboard"
+      "A kind of dashboard that shows the reliability of a service for its customers"
      ],
      "answer": 2,
      "why": "SLAs are usually less strict than the SLOs behind them."
@@ -560,10 +560,10 @@
     {
      "text": "What is an error budget?",
      "options": [
-      "The money set aside for outages",
+      "The money that is set aside to pay for outages, such as the refunds for customers",
       "The amount of unreliability that an SLO allows, which is 100% minus the SLO",
-      "The number of alerts per week",
-      "The size of the log storage"
+      "The number of alerts per week that a team accepts before it must take action",
+      "The size of the log storage that is reserved for the errors of a service"
      ],
      "answer": 1,
      "why": "When the budget is used up, teams slow down releases to focus on reliability."
@@ -593,9 +593,9 @@
     {
      "text": "What does the USE method stand for?",
      "options": [
-      "Uptime, Speed, Efficiency",
-      "Users, Sessions, Events",
-      "Usage, Scale, Errors",
+      "Uptime, Speed, Efficiency, which are the measures of the health of a server",
+      "Users, Sessions, Events, which are the measures of the load on a service",
+      "Usage, Scale, Errors, which are the measures of the growth of a system",
       "Utilization, Saturation, Errors"
      ],
      "answer": 3,
@@ -615,10 +615,10 @@
     {
      "text": "Why can the average latency be misleading?",
      "options": [
-      "Averages are too expensive to compute",
+      "Averages are too expensive to compute, as all samples have to be read for them",
       "A few very slow requests can hide behind many fast ones, so percentiles are better",
-      "Averages can't be stored in Prometheus",
-      "Latency can't be averaged"
+      "Averages can't be stored in Prometheus, because it only keeps counters and gauges",
+      "Latency can't be averaged, since each request has its own unit of time"
      ],
      "answer": 1,
      "why": "A 99th percentile shows what the slowest users see."
@@ -627,9 +627,9 @@
      "text": "What is the difference between whitebox and blackbox monitoring?",
      "options": [
       "Whitebox uses data from inside the system, blackbox tests it from the outside",
-      "Whitebox is for hardware, blackbox for software",
-      "Blackbox needs agents, whitebox doesn't",
-      "They are the same"
+      "Whitebox is for hardware such as disks and fans, and blackbox is for software",
+      "Blackbox needs agents on each host, and whitebox needs none to collect its data",
+      "They are the same, as both of them read the metrics that the system exposes"
      ],
      "answer": 0,
      "why": "Probing a URL is blackbox, and exposed application metrics are whitebox."
@@ -638,9 +638,9 @@
      "text": "What is cardinality of a metric?",
      "options": [
       "The number of unique label combinations, which means the number of time series",
-      "The number of samples per second",
-      "The length of the metric name",
-      "The number of scrapes"
+      "The number of samples per second that are written for the metric by its targets",
+      "The length of the metric name, which counts towards the limit of the exposition",
+      "The number of scrapes that have a value for the metric in the last hour"
      ],
      "answer": 0,
      "why": "Every unique combination of labels creates a new series."
@@ -648,9 +648,9 @@
     {
      "text": "Why shouldn't you use a user ID as a label value?",
      "options": [
-      "Labels can't contain numbers",
-      "Prometheus rejects it",
-      "It makes the metric a gauge",
+      "Labels can't contain numbers, because a number would be read as a sample value",
+      "Prometheus rejects it, as the label name user_id is reserved for its own use",
+      "It makes the metric a gauge, since the user ID is not a monotonic value",
       "It creates a huge number of series and strains memory and storage"
      ],
      "answer": 3,
@@ -659,10 +659,10 @@
     {
      "text": "What is OpenTelemetry?",
      "options": [
-      "A Prometheus alternative database",
-      "A dashboard tool",
+      "A Prometheus alternative database that stores metrics, logs and traces together",
+      "A dashboard tool that shows traces and metrics of many services in one place",
       "A vendor-neutral set of APIs, SDKs and tools for creating and exporting telemetry",
-      "A log storage engine"
+      "A log storage engine that indexes the lines of logs and the fields in them"
      ],
      "answer": 2,
      "why": "It covers metrics, logs and traces."
@@ -670,10 +670,10 @@
     {
      "text": "What is a span in a trace?",
      "options": [
-      "The time range of a dashboard",
+      "The time range of a dashboard, which is set in the picker of the top right corner",
       "A single operation with a start time and a duration, such as one service call",
-      "A group of alerts",
-      "A set of labels"
+      "A group of alerts that fire for the same service at about the same time",
+      "A set of labels that is attached to a metric by the library of the client"
      ],
      "answer": 1,
      "why": "Spans form a tree and share a trace ID."
@@ -681,10 +681,10 @@
     {
      "text": "What does symptom-based alerting mean?",
      "options": [
-      "Alerting on every CPU spike",
-      "Alerting on what users experience, such as errors and latency, rather than on every possible cause",
-      "Alerting only on hardware",
-      "Alerting only once a day"
+      "Alerting on every CPU spike, so that the cause of a problem is found early",
+      "Alerting on what users experience, such as errors and latency, not on every cause",
+      "Alerting only on hardware, such as the disks and the fans of each of the servers",
+      "Alerting only once a day, in a summary mail that lists all of the symptoms"
      ],
      "answer": 1,
      "why": "Cause-based alerts are noisy and often fire without a user impact."
@@ -693,9 +693,9 @@
      "text": "What is alert fatigue?",
      "options": [
       "People start to ignore alerts because there are too many or too noisy",
-      "The time that an alert needs to fire",
-      "A limit in Alertmanager",
-      "Fatigue of the servers"
+      "The time that an alert needs to fire, after its condition has been true for a while",
+      "A limit in Alertmanager that stops it from sending more than a set number of alerts",
+      "Fatigue of the servers that evaluate the rules, which then become slower and slower"
      ],
      "answer": 0,
      "why": "It makes real incidents easier to miss."
@@ -703,9 +703,9 @@
     {
      "text": "What is a burn rate?",
      "options": [
-      "The speed of a deployment",
-      "The CPU load of a node",
-      "The rate of scrapes",
+      "The speed of a deployment, such as the number of Pods that start in a minute",
+      "The CPU load of a node when it evaluates the rules of its alerting groups",
+      "The rate of scrapes that a server makes, compared with the one that was planned",
       "How fast the error budget is used up compared with a steady, allowed pace"
      ],
      "answer": 3,
@@ -714,10 +714,10 @@
     {
      "text": "How is observability different from monitoring?",
      "options": [
-      "They are the same",
-      "Monitoring uses traces, observability uses logs",
-      "Observability is the ability to ask new questions about a system from its outputs, monitoring watches known conditions",
-      "Observability needs no data"
+      "They are the same, as both words describe the collection of metrics",
+      "Monitoring uses traces, and observability uses logs, to find the cause of a problem",
+      "Observability lets you ask new questions of a system's outputs, monitoring watches known conditions",
+      "Observability needs no data of its own, as it reads what monitoring has collected"
      ],
      "answer": 2,
      "why": "Good telemetry lets you debug problems that you didn't predict."
@@ -830,10 +830,10 @@
     {
      "text": "What is a trace ID used for?",
      "options": [
-      "To identify a metric",
+      "To identify a metric in the TSDB, with the name and the labels that it has",
       "To join the spans and log lines of one request across services",
-      "To sign a log line",
-      "To identify the user's session in the browser"
+      "To sign a log line, so that it can be shown that it has not been changed",
+      "To identify the session of a user in the browser, over several of its requests"
      ],
      "answer": 1,
      "why": "Putting the trace ID in logs links logs and traces."
@@ -842,9 +842,9 @@
      "text": "What is a service level indicator in practice?",
      "options": [
       "A measured ratio such as good requests divided by all requests",
-      "The contract with a customer",
-      "A time limit to answer a ticket",
-      "The number of servers in a cluster"
+      "The contract with a customer that sets the reliability that must be reached",
+      "A time limit to answer a ticket, which is agreed with the users of a service",
+      "The number of servers in a cluster that serve the traffic of a given service"
      ],
      "answer": 0,
      "why": "An SLO then sets a target for the SLI."
@@ -863,10 +863,10 @@
     {
      "text": "What is the main benefit of burn-rate alerts?",
      "options": [
-      "They need no SLO",
-      "They fire on every single error",
+      "They need no SLO, since they compare the errors with a fixed threshold",
+      "They fire on every single error, so that no failed request is missed by the team",
       "They alert based on how fast the error budget is used",
-      "They only work on logs"
+      "They only work on logs, as the error budget is read from the lines of the logs"
      ],
      "answer": 2,
      "why": "A high burn rate means the budget will be gone long before the window ends."
@@ -874,10 +874,10 @@
     {
      "text": "Why is a high-cardinality label dangerous in Prometheus?",
      "options": [
-      "It stops the scrape",
+      "It stops the scrape of the target, because the response is too large to read",
       "Every unique value creates a new series, and memory and storage grow",
-      "It changes the metric type",
-      "It makes Alertmanager send duplicate alerts"
+      "It changes the metric type, as the series are counted by the server as gauges",
+      "It makes Alertmanager send duplicate alerts, one for each value of the label"
      ],
      "answer": 1,
      "why": "Use logs or traces for unique values like request IDs."
@@ -886,9 +886,9 @@
      "text": "What is a black-box probe good at?",
      "options": [
       "Testing the system from the outside, as a user sees it",
-      "Finding the cause inside a function",
-      "Counting memory allocations",
-      "Reading private variables"
+      "Finding the cause inside of a function, with the values of its variables",
+      "Counting the memory allocations of a program while it runs in production",
+      "Reading the private variables of a process, from the outside of the system"
      ],
      "answer": 0,
      "why": "The blackbox exporter does this for HTTP, TCP, ICMP and DNS."
@@ -914,9 +914,9 @@
      "text": "What does `scrape_timeout` define?",
      "options": [
       "The longest time a single scrape may take before it counts as failed",
-      "The time between scrapes",
-      "The age of samples that are kept",
-      "The time to reload the configuration"
+      "The time between two scrapes of a target, which is also the evaluation interval",
+      "The age of the samples that are kept in the head block before they are flushed",
+      "The time that the server needs to reload its configuration when it is changed"
      ],
      "answer": 0,
      "why": "It can't be larger than the scrape interval."
@@ -957,10 +957,10 @@
     {
      "text": "What is the Pushgateway for?",
      "options": [
-      "Replacing scraping for all targets",
+      "Replacing scraping for all targets, so that they push their metrics instead",
       "Letting short-lived batch jobs push metrics that Prometheus then scrapes",
-      "Sending alerts",
-      "Storing logs"
+      "Sending alerts to Alertmanager when a batch job has not pushed its metrics in time",
+      "Storing logs of the jobs that push their metrics, so that they can be searched"
      ],
      "answer": 1,
      "why": "It's meant for jobs that finish before they can be scraped."
@@ -969,9 +969,9 @@
      "text": "What does the `up` metric tell you?",
      "options": [
       "Whether the last scrape of a target succeeded (1) or failed (0)",
-      "How long the target has been running",
-      "Whether the node has power",
-      "The number of series"
+      "How long the target has been running since its last restart, in seconds",
+      "Whether the node has power, which the server finds out from its network card",
+      "The number of series that the target exposed in its last scrape of the server"
      ],
      "answer": 0,
      "why": "It's created by Prometheus for every target."
@@ -1012,10 +1012,10 @@
     {
      "text": "What does a histogram store?",
      "options": [
-      "Quantiles calculated by the client",
+      "Quantiles that were calculated by the client, with the window that it uses",
       "Cumulative bucket counters, plus a sum and a count",
-      "Only the maximum value",
-      "The raw samples"
+      "Only the maximum value that was seen, together with the time when it was seen",
+      "The raw samples of each observation, which are then sorted by the server"
      ],
      "answer": 1,
      "why": "The `_bucket`, `_sum` and `_count` series are created for each histogram."
@@ -1024,9 +1024,9 @@
      "text": "What is the main difference between a histogram and a summary?",
      "options": [
       "A histogram's quantiles are computed on the server from buckets, a summary's by the client",
-      "A summary has buckets",
-      "A histogram can't be aggregated",
-      "There is none"
+      "A summary has buckets that count the observations, and a histogram has quantiles",
+      "A histogram can't be aggregated across instances, but a summary can be added up",
+      "There is none, since both types store the same values with two different names"
      ],
      "answer": 0,
      "why": "Histograms can be aggregated across instances."
@@ -1056,10 +1056,10 @@
     {
      "text": "What are recording rules for?",
      "options": [
-      "Recording the screen",
-      "Sending alerts",
+      "Recording the screen of a dashboard, so that the panels can be replayed later",
+      "Sending alerts to Alertmanager when the result of an expression is not empty",
       "Precomputing an expensive expression and saving the result as a new series",
-      "Backing up data"
+      "Backing up the data of the TSDB to a bucket, at the interval of the group"
      ],
      "answer": 2,
      "why": "Dashboards then query the cheap precomputed series."
@@ -1067,10 +1067,10 @@
     {
      "text": "How can you reload the configuration without a restart?",
      "options": [
-      "Delete the TSDB",
+      "Delete the TSDB, so that the server reads the new configuration when it starts",
       "Send SIGHUP, or POST to `/-/reload` when the lifecycle API is enabled",
-      "Use `promtool reload`",
-      "It always reloads automatically"
+      "Use `promtool reload`, which tells the running server to read its configuration",
+      "It always reloads automatically, as soon as the file on the disk has been changed"
      ],
      "answer": 1,
      "why": "`--web.enable-lifecycle` turns on the HTTP endpoint."
@@ -1079,9 +1079,9 @@
      "text": "What identifies a time series?",
      "options": [
       "The metric name plus its set of labels",
-      "Only the metric name",
-      "The target address",
-      "A numeric ID chosen by the user"
+      "Only the metric name, as the labels are stored as metadata of the series",
+      "The target address, which is made of the host and the port of the exporter",
+      "A numeric ID chosen by the user, which is set when the series is created"
      ],
      "answer": 0,
      "why": "Change a single label value and you have a different series."
@@ -1090,9 +1090,9 @@
      "text": "What is stored in a sample?",
      "options": [
       "A float value and a timestamp",
-      "A string and a label set",
-      "Only a count",
-      "A JSON document"
+      "A string and a label set, which are written together by the scrape",
+      "Only a count of the scrapes, together with the time of the last one",
+      "A JSON document with the name of the metric and the labels of the series"
      ],
      "answer": 0,
      "why": "Samples are 64-bit floats with millisecond timestamps."
@@ -1100,9 +1100,9 @@
     {
      "text": "What is federation?",
      "options": [
-      "Sending data to a cloud provider",
-      "Merging two TSDBs",
-      "Replicating alerts",
+      "Sending data to a cloud provider, so that it can be stored for a long time",
+      "Merging two TSDBs into one, so that their blocks can be queried together",
+      "Replicating alerts between two servers, so that both of them know their state",
       "A Prometheus server scraping selected series from another Prometheus"
      ],
      "answer": 3,
@@ -1111,10 +1111,10 @@
     {
      "text": "What is remote write for?",
      "options": [
-      "Pushing alerts",
-      "Writing rules to disk",
+      "Pushing alerts to Alertmanager when the server has not enough local storage",
+      "Writing the rules of a server to disk, so that they survive its restart",
       "Sending samples to a long-term or central storage system",
-      "Reading logs"
+      "Reading logs of the targets, and storing them next to the metrics of the server"
      ],
      "answer": 2,
      "why": "Storage such as Thanos, Mimir or Cortex can receive it."
@@ -1122,10 +1122,10 @@
     {
      "text": "What does relabeling do?",
      "options": [
-      "Renames metrics in dashboards",
+      "Renames metrics in dashboards, so that panels show the labels that you chose",
       "Changes target labels or drops targets, before a scrape",
-      "Changes alert names",
-      "Moves data to another disk"
+      "Changes the names of alerts before they are sent to the receivers of a route",
+      "Moves data to another disk when the first one is full, and keeps the order"
      ],
      "answer": 1,
      "why": "`relabel_configs` works on targets, and `metric_relabel_configs` on scraped series."
@@ -1133,10 +1133,10 @@
     {
      "text": "When do `metric_relabel_configs` run?",
      "options": [
-      "Before service discovery",
+      "Before service discovery, on the list of targets that a source returned",
       "After a scrape, before samples are stored",
-      "Before a scrape",
-      "When a query is run"
+      "Before a scrape, on the labels of each target in the discovered list",
+      "When a query is run, on the series that the selectors of the query returned"
      ],
      "answer": 1,
      "why": "They can drop expensive series or rename labels."
@@ -1145,9 +1145,9 @@
      "text": "What are `external_labels` for?",
      "options": [
       "Labels attached when data leaves the server: federation, remote write and alerts",
-      "Labels for the targets",
-      "Labels for dashboards",
-      "Labels of Kubernetes"
+      "Labels for the targets that the server scrapes, which are set by its configuration",
+      "Labels for dashboards, which Grafana shows in the title of each panel",
+      "Labels of Kubernetes objects, which the server copies from the Pods that it finds"
      ],
      "answer": 0,
      "why": "They identify which Prometheus created the data."
@@ -1252,9 +1252,9 @@
      "text": "What does Prometheus do with a target that doesn't answer a scrape?",
      "options": [
       "It sets `up` to 0 for it and records no samples of its metrics",
-      "It removes the target from the configuration",
-      "It stops all other scrapes",
-      "It sets all its metrics to zero"
+      "It removes the target from the configuration until the next reload of it",
+      "It stops all other scrapes of the same job until the target answers again",
+      "It sets all of its metrics to zero, so that dashboards show an outage"
      ],
      "answer": 0,
      "why": "Alert on `up == 0` to find broken targets."
@@ -1273,10 +1273,10 @@
     {
      "text": "What is a `job` in the Prometheus scrape configuration?",
      "options": [
-      "A task that runs once",
-      "A rule that fires an alert",
+      "A task that runs once, such as a batch job which pushes its metrics to a gateway",
+      "A rule that fires an alert when the scrapes of its targets have failed",
       "A group of targets with the same purpose and the same scrape settings",
-      "A type of metric"
+      "A type of metric that counts the scrapes that were made for a group of targets"
      ],
      "answer": 2,
      "why": "The job name becomes the `job` label of the series."
@@ -1284,10 +1284,10 @@
     {
      "text": "What does the `instance` label identify?",
      "options": [
-      "The Prometheus server",
+      "The Prometheus server that scraped the target, as set by its external labels",
       "A single target, usually as `host:port`",
-      "The version of the application",
-      "The Kubernetes namespace"
+      "The version of the application that the target runs, as read from its metrics",
+      "The Kubernetes namespace of the Pod, which is added by the service discovery"
      ],
      "answer": 1,
      "why": "It is set from the address of the target."
@@ -1296,9 +1296,9 @@
      "text": "What is `honor_labels: true` for?",
      "options": [
       "It keeps the labels of the scraped data when they conflict with the server's labels",
-      "It signs the labels",
-      "It sorts the labels",
-      "It deletes unused labels"
+      "It signs the labels of the scraped data, so that they can't be changed later",
+      "It sorts the labels of each series alphabetically, before it is stored",
+      "It deletes the labels that are not used by any of the rules of the server"
      ],
      "answer": 0,
      "why": "It is common for the Pushgateway and for federation."
@@ -1306,9 +1306,9 @@
     {
      "text": "What kind of storage does Prometheus use for its data?",
      "options": [
-      "A cluster of SQL servers",
-      "Object storage only",
-      "A distributed log",
+      "A cluster of SQL servers, which are used by all of the Prometheus replicas",
+      "Object storage only, as the blocks are written to a bucket by the server",
+      "A distributed log that all of the servers of a cluster write their samples to",
       "A local time series database on disk"
      ],
      "answer": 3,
@@ -1317,10 +1317,10 @@
     {
      "text": "What is the purpose of the `--storage.tsdb.retention.size` flag?",
      "options": [
-      "It limits the size of one scrape",
-      "It limits the memory of queries",
+      "It limits the size of one scrape, and larger responses are dropped from it",
+      "It limits the memory that queries may use, and larger ones are stopped",
       "It limits the size of stored data, and old blocks are removed beyond it",
-      "It sets the size of a sample"
+      "It sets the size of a sample in bytes, which is used when blocks are compacted"
      ],
      "answer": 2,
      "why": "Time and size limits can be used together."
@@ -1328,10 +1328,10 @@
     {
      "text": "What does service discovery do in Prometheus?",
      "options": [
-      "It finds metrics in the database",
+      "It finds metrics in the database, so that they can be used in the queries",
       "It finds targets from a source such as Kubernetes or DNS, so you don't list them by hand",
-      "It discovers PromQL functions",
-      "It discovers Alertmanager rules"
+      "It discovers PromQL functions, which are then offered in the editor of the UI",
+      "It discovers the rules of Alertmanager, which the server then loads at start"
      ],
      "answer": 1,
      "why": "Examples are `kubernetes_sd_configs`, `consul_sd_configs` and `file_sd_configs`."
@@ -1340,9 +1340,9 @@
      "text": "When do `relabel_configs` run?",
      "options": [
       "Before the scrape, on the labels of the target",
-      "After the data is stored",
-      "When a query runs",
-      "When an alert fires"
+      "After the data is stored, so that the series in the TSDB get their final labels",
+      "When a query runs, on the series that are returned from the TSDB",
+      "When an alert fires, on the labels that the notification is sent with"
      ],
      "answer": 0,
      "why": "`metric_relabel_configs` run after the scrape, on the samples."
@@ -1350,9 +1350,9 @@
     {
      "text": "What does the `__address__` label hold during relabeling?",
      "options": [
-      "The address of Alertmanager",
-      "The address of the user",
-      "The IP of the Grafana server",
+      "The address of Alertmanager, which the alerts of the server are sent to",
+      "The address of the user who made the request, as set by the proxy of the UI",
+      "The IP of the Grafana server that reads the data of the Prometheus API",
       "The address that Prometheus scrapes"
      ],
      "answer": 3,
@@ -1411,10 +1411,10 @@
     {
      "text": "What do the lines starting with `# HELP` and `# TYPE` do?",
      "options": [
-      "Disable the metric",
+      "Disable the metric, so that it is no longer exposed in the output of the target",
       "Describe the metric and declare its type in the exposition format",
-      "Mark comments for humans only",
-      "Set the scrape interval"
+      "Mark comments for humans only, which the parser of the server skips on a scrape",
+      "Set the scrape interval of the metric, which the server then uses for the target"
      ],
      "answer": 1,
      "why": "They're part of the text format, and are read by Prometheus."
@@ -1423,9 +1423,9 @@
      "text": "What does node_exporter expose?",
      "options": [
       "Metrics about the host, such as CPU, memory, disks and network",
-      "Metrics of Kubernetes objects",
-      "Application traces",
-      "Logs"
+      "Metrics of Kubernetes objects, such as the Deployments and the Pods of a cluster",
+      "Application traces of the processes that run on the host, with their spans",
+      "Logs of the host, which are sent to the server in the exposition format"
      ],
      "answer": 0,
      "why": "It listens on port 9100."
@@ -1433,9 +1433,9 @@
     {
      "text": "What does the blackbox exporter do?",
      "options": [
-      "Reads logs from containers",
-      "Collects JVM metrics",
-      "Exposes Kubernetes objects",
+      "Reads logs from containers, and turns the lines into metrics for the server",
+      "Collects JVM metrics of the applications that run on the host in a container",
+      "Exposes Kubernetes objects as metrics, such as the Pods and the Deployments",
       "Probes endpoints over HTTP, TCP, ICMP or DNS from the outside"
      ],
      "answer": 3,
@@ -1444,10 +1444,10 @@
     {
      "text": "What does kube-state-metrics expose?",
      "options": [
-      "CPU use of containers",
-      "Node hardware metrics",
+      "The CPU use of containers, which it reads from the cgroups of the node",
+      "Node hardware metrics, such as the temperature of the CPU and the fan speed",
       "The state of Kubernetes objects, such as Deployments and Pods",
-      "Application metrics"
+      "Application metrics, which the code of each service exposes on its own port"
      ],
      "answer": 2,
      "why": "Resource usage comes from the kubelet and cAdvisor."
@@ -1455,10 +1455,10 @@
     {
      "text": "What does cAdvisor provide?",
      "options": [
-      "The state of Kubernetes objects",
-      "Network probing",
+      "The state of Kubernetes objects, such as the Deployments and the Pods",
+      "Network probing of the endpoints of a service, from the outside of the cluster",
       "Resource usage metrics of containers",
-      "Alert routing"
+      "Alert routing for the containers of a node, based on their labels"
      ],
      "answer": 2,
      "why": "It's built into the kubelet."
@@ -1466,10 +1466,10 @@
     {
      "text": "Which problem comes with the Pushgateway?",
      "options": [
-      "It can't store counters",
+      "It can't store counters, because their values would be reset by each push",
       "It keeps metrics until they are deleted, and can hide that a job stopped",
-      "It needs Alertmanager",
-      "It only accepts gauges"
+      "It needs Alertmanager, which has to be set up in front of it for the pushes",
+      "It only accepts gauges, as the other types are rejected when they are pushed"
      ],
      "answer": 1,
      "why": "That's why it's only for batch jobs, not for general use."
@@ -1478,9 +1478,9 @@
      "text": "What is the textfile collector of node_exporter for?",
      "options": [
       "Exposing metrics that a script wrote to `.prom` files",
-      "Reading logs",
-      "Storing metrics in text files for backup",
-      "Exposing configuration files"
+      "Reading logs of the host, and exposing the lines as metrics of a counter",
+      "Storing metrics in text files for backup, so that they can be restored later",
+      "Exposing configuration files of the host as metrics, with their content as labels"
      ],
      "answer": 0,
      "why": "It's a simple way to expose custom host metrics, for example from cron jobs."
@@ -1544,9 +1544,9 @@
      "text": "How should you choose the buckets of a histogram?",
      "options": [
       "Around the values that matter, such as your SLO thresholds",
-      "As many as possible",
-      "Only powers of ten",
-      "Randomly"
+      "As many as possible, so that each value has a bucket of its own",
+      "Only powers of ten, since they are easy to read in a dashboard",
+      "Randomly, as the distribution of the values is not known in advance"
      ],
      "answer": 0,
      "why": "Each bucket adds a series for every label combination."
@@ -1554,9 +1554,9 @@
     {
      "text": "What do the default Go and Python clients expose in addition to your own metrics?",
      "options": [
-      "Nothing",
-      "Kubernetes metrics",
-      "Logs",
+      "Nothing, as only the metrics that you create yourself are exposed",
+      "Kubernetes metrics, such as the Pods that run on the node of the process",
+      "Logs of the process, as lines that are exposed next to the metrics",
       "Runtime and process metrics, such as `go_*` and `process_*`"
      ],
      "answer": 3,
@@ -1565,10 +1565,10 @@
     {
      "text": "What is an info metric?",
      "options": [
-      "A counter of log lines",
-      "A histogram of build times",
+      "A counter of log lines, which is labelled with the level of each line",
+      "A histogram of build times, with the buckets for each of the stages",
       "A gauge with the value 1 whose labels carry metadata such as the version",
-      "A text metric"
+      "A text metric that holds a string, such as the version of the build"
      ],
      "answer": 2,
      "why": "The convention is a name ending in `_info`, for example `build_info`."
@@ -1576,10 +1576,10 @@
     {
      "text": "What are exemplars?",
      "options": [
-      "Example queries",
+      "Example queries that are stored next to the metric, to show how it is used",
       "Sample trace IDs attached to a metric value, which link metrics to traces",
-      "Recorded alerts",
-      "Test data"
+      "Recorded alerts that were fired for the metric, with the time of each of them",
+      "Test data that is added to a metric to check that it is scraped by the server"
      ],
      "answer": 1,
      "why": "They're supported by the OpenMetrics format."
@@ -1587,10 +1587,10 @@
     {
      "text": "How does the Prometheus Operator find targets?",
      "options": [
-      "With a static file only",
+      "With a static file only, which the operator writes for each of the targets",
       "With `ServiceMonitor` and `PodMonitor` objects",
-      "By scanning all ports",
-      "With Alertmanager"
+      "By scanning all of the ports of the nodes for ones that answer with metrics",
+      "With Alertmanager, which hands the list of the targets to the operator"
      ],
      "answer": 1,
      "why": "The operator generates the scrape configuration from them."
@@ -1599,9 +1599,9 @@
      "text": "What is a custom exporter?",
      "options": [
       "A program that translates metrics of another system into the Prometheus format",
-      "A plugin that exports alerts",
-      "A backup tool",
-      "A remote write endpoint"
+      "A plugin that exports the alerts of a server to the receivers of a team",
+      "A backup tool that exports the blocks of the TSDB to a bucket on a schedule",
+      "A remote write endpoint that receives the samples of another server over HTTP"
      ],
      "answer": 0,
      "why": "It's used when the system can't expose `/metrics` itself."
@@ -1705,9 +1705,9 @@
     {
      "text": "What does the `le` label of a histogram mean?",
      "options": [
-      "The length of the label",
-      "The last error",
-      "The latest event",
+      "The length of the label, which is checked against the limit of the server",
+      "The last error of the scrape, which the target adds to each of its buckets",
+      "The latest event that was observed, which is stored with the bucket count",
       "The upper bound of a bucket, as in less than or equal to"
      ],
      "answer": 3,
@@ -1739,9 +1739,9 @@
      "text": "What is the problem of calling `.labels(user_id)` with a different value for every user?",
      "options": [
       "It creates a series for each user, which adds too much cardinality",
-      "It makes the metric a gauge",
-      "It stops the counter from increasing",
-      "It changes the metric name"
+      "It makes the metric a gauge, since its values are no longer always increasing",
+      "It stops the counter from increasing, because each user has its own counter",
+      "It changes the metric name, so that the user ID becomes a part of the name"
      ],
      "answer": 0,
      "why": "Keep label values to a small, bounded set."
@@ -1749,9 +1749,9 @@
     {
      "text": "Which format do the Prometheus clients use to expose metrics by default?",
      "options": [
-      "Protobuf only",
-      "Binary Avro files",
-      "JSON with a schema",
+      "Protobuf only, which the server asks for in the header of each scrape",
+      "Binary Avro files, which are written by the client and read by the server",
+      "JSON with a schema, which the target serves on the path `/metrics` of the host",
       "Plain text with one sample per line"
      ],
      "answer": 3,
@@ -1760,10 +1760,10 @@
     {
      "text": "What does the `process_cpu_seconds_total` metric of the client libraries tell you?",
      "options": [
-      "The CPU load of the node",
-      "The number of cores",
+      "The CPU load of the node, as the average of the last one, five and fifteen minutes",
+      "The number of cores of the node that the process was started on",
       "The total CPU time that the process used",
-      "The CPU temperature"
+      "The CPU temperature of the node that the process runs on, as read from its sensors"
      ],
      "answer": 2,
      "why": "It is a counter, so you use `rate()` for the usage in cores."
@@ -1771,10 +1771,10 @@
     {
      "text": "Why is a gauge for the temperature a better fit than a counter?",
      "options": [
-      "It uses less memory",
+      "It uses less memory, since a gauge keeps only the last value of the series",
       "The value can go down as well as up",
-      "It has no labels",
-      "It needs no unit"
+      "It has no labels, so that the series of each of the sensors are joined",
+      "It needs no unit, because the value is always a temperature in degrees"
      ],
      "answer": 1,
      "why": "Counters must only increase."
@@ -1783,9 +1783,9 @@
      "text": "What is a sidecar exporter?",
      "options": [
       "A container that runs next to an application and exposes its metrics for Prometheus",
-      "A backup of Prometheus",
-      "A plugin of Grafana",
-      "A Kubernetes admission webhook"
+      "A backup of Prometheus that runs next to it in the same Pod and copies its blocks",
+      "A plugin of Grafana that runs next to a panel and exports its data as metrics",
+      "A Kubernetes admission webhook that adds the exporter to the Pods that it admits"
      ],
      "answer": 0,
      "why": "It is useful for software that has no metrics endpoint."
@@ -1793,9 +1793,9 @@
     {
      "text": "When is the Pushgateway the right tool?",
      "options": [
-      "For every web service",
-      "For scraping Kubernetes Pods",
-      "For storing long-term data",
+      "For every web service, as its metrics are collected in a single place",
+      "For scraping Kubernetes Pods that are too short-lived for service discovery",
+      "For storing long-term data of the server, as it keeps pushed samples for years",
       "For batch jobs that don't live long enough to be scraped"
      ],
      "answer": 3,
@@ -1822,9 +1822,9 @@
      "text": "Is `sum(rate(requests_total[5m])) by (job)` valid PromQL?",
      "options": [
       "Yes, the `by` clause can come before or after the expression",
-      "No, `by` must come first",
-      "No, `rate` can't be nested",
-      "Only in recording rules"
+      "No, `by` must come first, and the aggregation operator after it",
+      "No, `rate` can't be nested in an aggregation, as it returns a range vector",
+      "Only in recording rules, where the expression is parsed by a separate engine"
      ],
      "answer": 0,
      "why": "Both `sum by (job) (...)` and `sum (...) by (job)` are accepted."
@@ -1855,10 +1855,10 @@
     {
      "text": "What does `rate()` calculate?",
      "options": [
-      "The total increase of a counter",
+      "The total increase of a counter since the target was started for the last time",
       "The per-second average increase of a counter over the range",
-      "The current value of a gauge",
-      "The change of a gauge"
+      "The current value of a gauge, which is read from the newest sample of the series",
+      "The change of a gauge over the range, as the last value minus the first one"
      ],
      "answer": 1,
      "why": "It handles counter resets."
@@ -1866,10 +1866,10 @@
     {
      "text": "How does `irate()` differ from `rate()`?",
      "options": [
-      "It works on gauges",
+      "It works on gauges, and `rate` works on counters only in a given range",
       "It uses only the last two samples, so it reacts faster but is noisier",
-      "It returns totals",
-      "It averages over a day"
+      "It returns totals of a counter for the range, and not a rate per second",
+      "It averages over a day, which makes the result smoother than that of `rate`"
      ],
      "answer": 1,
      "why": "Use `rate()` for alerts and slow dashboards."
@@ -1878,9 +1878,9 @@
      "text": "Why do you apply `rate()` before `sum()`, and not the other way round?",
      "options": [
       "Summing counters first hides the resets of single series",
-      "`sum()` can't take range vectors",
-      "It is faster",
-      "It makes no difference"
+      "`sum()` can't take range vectors, only instant vectors with a single value each",
+      "It is faster, since fewer series are read from the TSDB by the query",
+      "It makes no difference, as both orders return the same value for each series"
      ],
      "answer": 0,
      "why": "Counter resets must be detected per series."
@@ -1899,10 +1899,10 @@
     {
      "text": "What does `by (job)` do in an aggregation?",
      "options": [
-      "Removes the `job` label",
-      "Filters out the `job`",
+      "Removes the `job` label from the result, and sums all of the series together",
+      "Filters out the `job`, so that its series are not part of the aggregation",
       "Keeps only the `job` label in the result",
-      "Sorts by `job`"
+      "Sorts the result by `job`, so that the series of a job are next to each other"
      ],
      "answer": 2,
      "why": "`without (job)` does the opposite."
@@ -1910,10 +1910,10 @@
     {
      "text": "What does the matcher `=~` do?",
      "options": [
-      "Tests for approximate equality",
-      "Matches a prefix",
+      "Tests for approximate equality of the value of a label, with some tolerance",
+      "Matches a prefix of the value of a label, as given on the right side",
       "Matches a label against a regular expression",
-      "Negates a match"
+      "Negates a match, so that series with the given value of the label are dropped"
      ],
      "answer": 2,
      "why": "`!~` is the negated form."
@@ -1921,10 +1921,10 @@
     {
      "text": "What does `offset 1h` do?",
      "options": [
-      "Delays the query by one hour",
+      "Delays the query by one hour, so that the result is shown with that lag",
       "Evaluates the selector as it was one hour ago",
-      "Looks one hour ahead",
-      "Skips the last hour"
+      "Looks one hour ahead, and predicts the value that the selector will have",
+      "Skips the last hour of data, and evaluates the selector on all older samples"
      ],
      "answer": 1,
      "why": "It's useful to compare a value with the same time yesterday."
@@ -1933,9 +1933,9 @@
      "text": "What does `absent(up{job=\"db\"})` return?",
      "options": [
       "A series with value 1 if no matching series exists, and nothing otherwise",
-      "0 if the series is missing",
-      "The last known value",
-      "An error if it is missing"
+      "0 if the series is missing, and 1 if the series exists in the TSDB",
+      "The last known value of the series, even when it is missing at this time",
+      "An error if the series is missing, which is shown in the UI of the server"
      ],
      "answer": 0,
      "why": "It's used to alert when a target vanishes completely."
@@ -1954,9 +1954,9 @@
     {
      "text": "When do you need `group_left` in a binary operation?",
      "options": [
-      "When both sides have the same labels",
-      "When the right side is a scalar",
-      "When you use `and`",
+      "When both sides have the same labels, and you want to keep all of them",
+      "When the right side is a scalar, and each series is compared with its value",
+      "When you use `and`, to keep the labels of the right side in the result",
       "When many series on the left match one on the right"
      ],
      "answer": 3,
@@ -1988,9 +1988,9 @@
      "text": "What does the `bool` modifier do on a comparison?",
      "options": [
       "Returns 0 or 1 for each series instead of filtering",
-      "Converts values to text",
-      "Inverts the result",
-      "Counts true values"
+      "Converts the values to text, which can then be used in the labels of series",
+      "Inverts the result of the comparison, so that false values are kept",
+      "Counts the true values of the comparison, and returns their number"
      ],
      "answer": 0,
      "why": "`up == bool 1` keeps all series, with 1 or 0 as the value."
@@ -2166,10 +2166,10 @@
     {
      "text": "What does `increase(requests_total[1h])` return?",
      "options": [
-      "The rate per second",
-      "The sum of all series",
+      "The rate per second, which is calculated from the first and last sample",
+      "The sum of all series of the counter, over the last hour of its samples",
       "The growth of the counter over the last hour",
-      "The value one hour ago"
+      "The value of the counter one hour ago, taken from the sample at that time"
      ],
      "answer": 2,
      "why": "It is `rate()` times the number of seconds in the range."
@@ -2189,9 +2189,9 @@
      "text": "What does `avg_over_time(up[10m])` return?",
      "options": [
       "The average of the values of each series in the last ten minutes",
-      "The average across all series right now",
-      "The rate of `up`",
-      "The last value of `up`"
+      "The average across all series right now, taken from the newest sample of each",
+      "The rate of `up`, which is the number of scrapes that succeeded per second",
+      "The last value of `up`, which is taken from the newest sample of each series"
      ],
      "answer": 0,
      "why": "`_over_time` functions work along time, aggregations work across series."
@@ -2210,10 +2210,10 @@
     {
      "text": "What does `topk(5, rate(http_requests_total[5m]))` return?",
      "options": [
-      "The five lowest series",
-      "The average of five series",
+      "The five lowest series of the selector, ordered by the value of their rate",
+      "The average of five series, which are picked at random by the engine",
       "The five series with the highest rate",
-      "The rate over five minutes"
+      "The rate over five minutes, for all of the series that the selector returned"
      ],
      "answer": 2,
      "why": "`bottomk` returns the lowest."
@@ -2221,10 +2221,10 @@
     {
      "text": "How do you calculate the 95th percentile from histogram buckets?",
      "options": [
-      "`quantile(0.95, x_bucket)`",
+      "`quantile(0.95, x_bucket)`, which takes the 95th percentile across the series",
       "`histogram_quantile(0.95, sum(rate(x_bucket[5m])) by (le))`",
-      "`percentile(0.95, rate(x_bucket[5m]))`",
-      "`histogram_quantile(95, x_bucket)`"
+      "`percentile(0.95, rate(x_bucket[5m]))`, which takes it from the rates of the buckets",
+      "`histogram_quantile(95, x_bucket)`, which uses the percent instead of the fraction"
      ],
      "answer": 1,
      "why": "You must keep the `le` label when you aggregate."
@@ -2233,9 +2233,9 @@
      "text": "What does `up == 0` return?",
      "options": [
       "The series of the targets that are down",
-      "All targets",
-      "Nothing, since `up` is never 0",
-      "A boolean for every target"
+      "All targets, whether they are up or down at the time of the query",
+      "Nothing, since `up` is never 0 for a target that has been scraped once",
+      "A boolean for every target, which says whether its last scrape has failed"
      ],
      "answer": 0,
      "why": "A comparison filters series, unless you add `bool`."
@@ -2243,9 +2243,9 @@
     {
      "text": "What is the result of `sum(up)`?",
      "options": [
-      "A list of all targets",
-      "The sum of the targets' ports",
-      "The time the targets were up",
+      "A list of all targets that are known to the server, with their labels",
+      "The sum of the targets' ports, as read from their `__address__` labels",
+      "The time that the targets were up, summed over the last scrape interval",
       "The number of targets that are up, as a single value"
      ],
      "answer": 3,
@@ -2254,10 +2254,10 @@
     {
      "text": "What does `label_replace` do?",
      "options": [
-      "Renames a metric in the database",
-      "Deletes a label from the database",
+      "Renames a metric in the database, for all of the series that have its name",
+      "Deletes a label from the database, for all of the series that carry it",
       "Creates or changes a label with a regular expression, in the query result",
-      "Sorts the labels"
+      "Sorts the labels of the series in the query result in alphabetical order"
      ],
      "answer": 2,
      "why": "It changes only the result of the query."
@@ -2265,10 +2265,10 @@
     {
      "text": "What does `rate(x[1m])` need to give a usable result with a 30 second scrape interval?",
      "options": [
-      "A window of one second",
+      "A window of one second, as a shorter one gives the most recent value",
       "At least two samples in the window, which one minute provides",
-      "A scrape interval of one second",
-      "A gauge"
+      "A scrape interval of one second, so that the window has enough samples",
+      "A gauge, since a counter does not change fast enough for such a window"
      ],
      "answer": 1,
      "why": "Two samples is the minimum, and a window of four scrape intervals is safer."

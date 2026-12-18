@@ -1,6 +1,1 @@
-A taint keeps Pods away unless they tolerate it.
-
-```text
-kubectl taint node NODE key=value:EFFECT
-EFFECT: NoSchedule | PreferNoSchedule | NoExecute
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

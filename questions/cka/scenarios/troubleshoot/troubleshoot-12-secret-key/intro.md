@@ -1,7 +1,1 @@
-A Secret can exist and still not contain what a Pod asks it for.
-
-### What you will practice
-
-- Reading Pod events
-- Secret keys
-- Fixing references
+Read the task carefully, investigate before you change anything, and check the result before you submit.

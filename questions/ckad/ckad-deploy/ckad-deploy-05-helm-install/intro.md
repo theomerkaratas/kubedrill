@@ -1,1 +1,1 @@
-**Helm** installs a chart as a *release*. Values in the chart's `values.yaml` are defaults, which `--set` or `-f` override for one installation.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

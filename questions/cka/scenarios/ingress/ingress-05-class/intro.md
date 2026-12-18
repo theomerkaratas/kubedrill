@@ -1,7 +1,1 @@
-A cluster can run several ingress controllers. An **IngressClass** names one, and an Ingress picks it:
-
-```text
-IngressClass internal  ──  controller: example.com/internal
-        ▲
-Ingress  ingressClassName: internal
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

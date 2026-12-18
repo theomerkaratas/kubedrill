@@ -1,5 +1,1 @@
-Since Kubernetes 1.35 **in-place Pod resize** is stable. Resources are changed through the `resize` subresource, and the Pod is not recreated:
-
-```text
-kubectl patch pod app --subresource resize -p '{"spec":{"containers":[{"name":"app","resources":{...}}]}}'
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

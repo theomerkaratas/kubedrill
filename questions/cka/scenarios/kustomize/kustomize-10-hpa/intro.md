@@ -1,7 +1,1 @@
-An HPA belongs in the base, but its limits usually differ per environment.
-
-### What you will practice
-
-- Adding a resource to a base
-- autoscaling/v2
-- Patching per overlay
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

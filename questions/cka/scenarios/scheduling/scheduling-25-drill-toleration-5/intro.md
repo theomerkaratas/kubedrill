@@ -1,7 +1,1 @@
-A toleration lets a Pod onto a node with a matching taint.
-
-```text
-spec:
-  tolerations:
-  - {key: k, operator: Equal, value: v, effect: NoSchedule}
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

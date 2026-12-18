@@ -1,6 +1,6 @@
 # 0/1 Running
 
-Deployment `feed` in Namespace `ts-news` shows `Running`, but it never becomes `Ready`. The app is a default nginx, which only serves the path `/`.
+Deployment `feed` in Namespace `ts-news` shows `Running`, but it never becomes `Ready`. The app is a default nginx.
 
 Fix the Deployment. It must keep a readiness probe.
 

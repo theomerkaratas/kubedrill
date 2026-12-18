@@ -1,1 +1,1 @@
-`targetPort` can be a name. Then a container port with exactly that name has to exist.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

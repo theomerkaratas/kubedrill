@@ -1,1 +1,1 @@
-A certificate and its key share the same public key.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

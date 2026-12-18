@@ -1,7 +1,1 @@
-By default every Pod accepts traffic from everywhere. A default-deny policy is where locking down starts.
-
-### What you will practice
-
-- Empty Pod selectors
-- Ingress policy type
-- Ingress vs. egress
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

@@ -1,7 +1,1 @@
-Egress rules limit what a Pod can reach. Forget DNS and everything appears broken.
-
-### What you will practice
-
-- Egress policies
-- Allowing DNS
-- Scoping a policy to some Pods
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

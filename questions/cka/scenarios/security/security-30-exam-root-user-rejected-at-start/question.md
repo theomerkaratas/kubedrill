@@ -1,4 +1,4 @@
-# Root user rejected at start
+# Pod doesn't start
 
 Pod `calc` in Namespace `hx-root` doesn't start. It must keep `runAsNonRoot: true`. Make it run as user `10001`. You may recreate the Pod.
 

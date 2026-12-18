@@ -1,9 +1,9 @@
 You need resources in two AWS regions in one configuration. What do you use?
 
-- [ ] Two separate state files in one directory
-- [x] Two `provider "aws"` blocks, one with an `alias`, and `provider = aws.<alias>` on the resources that need it
-- [ ] A `region` list in the `terraform` block
-- [ ] A `for_each` on the provider block
+- [ ] Two separate state files in one directory, one for each region
+- [x] Two `provider "aws"` blocks, one with an `alias`, and `provider = aws.<alias>`
+- [ ] A `region` list in the `terraform` block, used by every resource
+- [ ] A `for_each` on the provider block, with one entry per region
 
 ---
 

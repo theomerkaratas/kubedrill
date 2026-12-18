@@ -1,1 +1,1 @@
-`openssl req -x509` makes the key and the certificate in one go.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

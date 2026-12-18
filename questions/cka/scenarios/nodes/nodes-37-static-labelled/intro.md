@@ -1,1 +1,1 @@
-Drop a manifest into the directory and the kubelet does the rest.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

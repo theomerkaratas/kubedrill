@@ -1,1 +1,1 @@
-`runAsNonRoot: true` is a **check**, not a setting. If the image would run as root, the kubelet refuses to start the container. You still have to choose a user.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

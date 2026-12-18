@@ -1,4 +1,4 @@
-# Deleting from Git is not deleting from the cluster
+# Remove the banner
 
 `/course/k50` is deployed in Namespace `k50` with two ConfigMaps: `menu` and `christmas-banner`. Christmas is over.
 

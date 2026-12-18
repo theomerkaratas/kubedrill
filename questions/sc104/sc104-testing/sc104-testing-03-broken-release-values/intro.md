@@ -1,1 +1,1 @@
-When a release is installed but its Pods are unhealthy, compare what Kubernetes reports with what Helm was told: `helm get values` for the user's input, `helm get manifest` for the result.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

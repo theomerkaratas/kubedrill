@@ -1,1 +1,1 @@
-A packaged chart is a `.tgz` archive. `helm show chart`, `helm show values` and `helm show readme` read it directly, which is useful to look at a chart you downloaded before installing it.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

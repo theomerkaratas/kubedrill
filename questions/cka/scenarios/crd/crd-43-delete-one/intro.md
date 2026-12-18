@@ -1,1 +1,1 @@
-Deleting a CRD deletes all of its objects. Deleting an object deletes only that object.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

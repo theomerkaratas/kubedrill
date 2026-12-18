@@ -1,5 +1,1 @@
-You do not need etcdctl installed on the node. The etcd Pod has it:
-
-```text
-kubectl -n kube-system exec etcd-cka-control-plane -- etcdctl <flags> endpoint health
-```
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

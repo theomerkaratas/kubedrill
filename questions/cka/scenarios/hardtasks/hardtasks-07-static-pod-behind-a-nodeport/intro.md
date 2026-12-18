@@ -1,1 +1,1 @@
-A static Pod is defined by a file on the node. The API only sees a mirror of it, named `<name>-<node>`, but a Service selects it by label like any other Pod.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

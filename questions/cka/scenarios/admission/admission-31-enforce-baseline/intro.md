@@ -1,1 +1,1 @@
-Pod Security Admission is configured with labels on the Namespace.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

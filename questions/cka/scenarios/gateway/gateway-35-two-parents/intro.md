@@ -1,1 +1,1 @@
-`parentRefs` is a list too. A route can be served by several Gateways at once.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

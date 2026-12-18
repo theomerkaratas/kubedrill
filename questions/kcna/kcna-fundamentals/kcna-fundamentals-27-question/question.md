@@ -1,9 +1,9 @@
 Which command rolls a Deployment back to its previous revision?
 
-- [ ] kubectl rollback deployment/web
+- [ ] kubectl rollback deployment/web --previous
 - [x] kubectl rollout undo deployment/web
-- [ ] kubectl revert deployment/web
-- [ ] kubectl delete rollout web
+- [ ] kubectl revert deployment/web --last
+- [ ] kubectl delete rollout deployment/web
 
 ---
 

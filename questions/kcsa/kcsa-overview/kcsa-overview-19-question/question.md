@@ -1,9 +1,9 @@
 How does the immutable container approach help security?
 
-- [ ] Containers cannot be started by attackers
-- [x] A changed or vulnerable container is replaced by a new one from a rebuilt image, not patched in place, which keeps running systems uniform and traceable
-- [ ] It encrypts the container file system
-- [ ] It blocks all network traffic
+- [ ] Containers cannot be started by attackers, as they are signed and read-only
+- [x] A changed or vulnerable container is replaced by one from a rebuilt image, not patched in place
+- [ ] It encrypts the container file system, so that its files can't be read on the host
+- [ ] It blocks all network traffic of the container, apart from the calls to its own Service
 
 ---
 

@@ -1,9 +1,9 @@
 What makes it possible for Terraform to manage AWS, Azure, GCP and SaaS services with the same workflow?
 
 - [x] Providers, which are plugins that talk to each platform's API
-- [ ] A separate Terraform binary for every cloud
-- [ ] The state file, which contains the API clients
-- [ ] Modules, which are compiled into the binary
+- [ ] A separate Terraform binary that you install for every cloud platform
+- [ ] The state file, which contains the API clients for each platform
+- [ ] Modules, which are compiled into the Terraform binary itself
 
 ---
 

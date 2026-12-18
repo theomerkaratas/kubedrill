@@ -1,9 +1,9 @@
 A web server is slow. What is a good first step in troubleshooting?
 
-- [x] Check the load, memory, disk and network usage, and read the logs, to find which resource is the limit
-- [ ] Reinstall the operating system
-- [ ] Add more servers right away
-- [ ] Restart the server every hour
+- [x] Check the load, memory, disk and network, and read the logs, to find the limit
+- [ ] Reinstall the operating system, to start again from a clean state
+- [ ] Add more servers right away, before you know what the cause is
+- [ ] Restart the server every hour, so that it can never get slow again
 
 ---
 

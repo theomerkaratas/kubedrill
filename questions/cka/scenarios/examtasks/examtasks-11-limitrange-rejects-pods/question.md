@@ -1,4 +1,4 @@
-# Pods rejected by a LimitRange
+# Deployment creates no Pods
 
 Deployment `trainer` in Namespace `ml-batch` creates no Pods.
 

@@ -1,7 +1,1 @@
-Sidecars are a classic use of a patch: add a container in one environment only.
-
-### What you will practice
-
-- Strategic merge on container lists
-- Adding a container
-- Environment-specific changes
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

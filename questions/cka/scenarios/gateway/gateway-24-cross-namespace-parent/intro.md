@@ -1,7 +1,1 @@
-If the Gateway lives in another Namespace, the parentRef has to say so:
-
-```text
-parentRefs:
-- name: company
-  namespace: infra
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

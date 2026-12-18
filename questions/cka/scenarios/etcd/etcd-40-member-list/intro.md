@@ -1,1 +1,1 @@
-`member list` is the first command when an etcd cluster misbehaves.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

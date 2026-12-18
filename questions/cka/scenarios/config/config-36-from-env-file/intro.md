@@ -1,1 +1,1 @@
---from-file makes one key from the whole file. --from-env-file makes one key per line.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

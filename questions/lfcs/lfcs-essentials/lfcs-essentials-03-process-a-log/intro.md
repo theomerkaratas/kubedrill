@@ -1,1 +1,1 @@
-A log is a text file, and the standard tools answer most questions about it. In this log the first field is the client address and the ninth is the HTTP status.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

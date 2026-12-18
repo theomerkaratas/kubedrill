@@ -1,5 +1,1 @@
-Adding tls=SECRET to the rule creates the tls section.
-
-```text
-kubectl create ingress NAME --rule="HOST/*=SVC:PORT,tls=SECRET"
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

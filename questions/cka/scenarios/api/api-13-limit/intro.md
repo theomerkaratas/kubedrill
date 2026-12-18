@@ -1,6 +1,1 @@
-Large lists are fetched in pages:
-
-```text
-?limit=2              the first 2 items, plus metadata.continue
-?limit=2&continue=...  the next 2
-```
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

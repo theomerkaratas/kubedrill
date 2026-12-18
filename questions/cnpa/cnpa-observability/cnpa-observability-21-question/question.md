@@ -1,9 +1,9 @@
 What is eBPF used for in cloud native observability and security tools?
 
-- [x] Running sandboxed programs in the Linux kernel to observe or filter events such as network and system calls
-- [ ] Building container images
-- [ ] Storing logs in the cloud
-- [ ] Scheduling Pods
+- [x] Running sandboxed programs in the Linux kernel to observe or filter events
+- [ ] Building container images from the source of an application in a safe sandbox
+- [ ] Storing logs in the cloud, in a format that the kernel writes by itself
+- [ ] Scheduling Pods onto the nodes, based on the events that the kernel reports
 
 ---
 

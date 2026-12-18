@@ -1,1 +1,1 @@
-Files in `templates/` that start with `_` render no object. They hold named templates: `{{ define "x" }}` declares one and `{{ include "x" . }}` calls it. `nindent` puts the result at the right depth.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

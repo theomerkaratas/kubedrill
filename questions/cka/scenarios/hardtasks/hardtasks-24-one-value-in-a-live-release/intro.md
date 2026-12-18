@@ -1,1 +1,1 @@
-`helm upgrade` without `--reuse-values` goes back to the chart defaults for everything you do not pass. On a release other people configured, that is how settings silently disappear.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

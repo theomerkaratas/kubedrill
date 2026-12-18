@@ -1,4 +1,4 @@
-# Roll back and annotate
+# A failed update
 
 The last update of Deployment `shop` in Namespace `examtasks-39` never became ready. Return it to the working version, then scale it to `3` replicas.
 

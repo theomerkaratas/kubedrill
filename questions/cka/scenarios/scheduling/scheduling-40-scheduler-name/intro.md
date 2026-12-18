@@ -1,1 +1,1 @@
-No events from the scheduler at all often means no scheduler considers itself responsible.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

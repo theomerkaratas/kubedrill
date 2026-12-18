@@ -1,1 +1,1 @@
-Quotas and LimitRanges reject Pods at creation time.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

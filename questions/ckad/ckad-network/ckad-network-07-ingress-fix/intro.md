@@ -1,1 +1,1 @@
-An Ingress backend is a Service **name** and **port**. If either does not match an existing Service, the controller has nothing to route to and answers with an error (typically 503). `kubectl describe ingress` shows warnings for missing backends.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

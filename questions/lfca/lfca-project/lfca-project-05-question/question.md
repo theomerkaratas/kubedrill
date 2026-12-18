@@ -1,9 +1,9 @@
 Which is a *non-functional requirement*?
 
-- [ ] Users can export a report as PDF
+- [ ] Users can export a report as a PDF file from the main menu
 - [x] Pages must load in less than two seconds for 95% of the requests
-- [ ] An administrator can delete accounts
-- [ ] The system sends an email after an order
+- [ ] An administrator can delete the accounts of other users
+- [ ] The system sends a confirmation email to the user after every order
 
 ---
 

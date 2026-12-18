@@ -1,7 +1,1 @@
-Pods live in the core group under `/api/v1`. **Every other group** lives under `/apis/<group>/<version>`:
-
-```text
-/api/v1/namespaces/NS/pods
-/apis/apps/v1/namespaces/NS/deployments/web
-/apis/apps/v1/namespaces/NS/deployments/web/scale    ◀── subresource
-```
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

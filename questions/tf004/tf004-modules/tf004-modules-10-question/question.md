@@ -1,9 +1,9 @@
 What is the right way to publish a module in the public registry?
 
-- [ ] Upload a zip file with the web console of any cloud
-- [ ] Any repository, with a file `module.json`
-- [ ] Run `terraform publish`
-- [x] A public GitHub repository named `terraform-<provider>-<name>` with semantic version tags
+- [ ] Upload a zip file with the web console of any cloud platform, then tag it
+- [ ] Any repository, if it contains a file named `module.json` at its root
+- [ ] Run `terraform publish` in the directory of the module with a version tag
+- [x] A public GitHub repo named `terraform-<provider>-<name>` with version tags
 
 ---
 

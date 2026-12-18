@@ -1,7 +1,1 @@
-Kustomize can generate ConfigMaps and keep every reference to them up to date.
-
-### What you will practice
-
-- `configMapGenerator`
-- Hashed names
-- Injecting keys as environment variables
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

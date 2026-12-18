@@ -1,9 +1,9 @@
 What is Infrastructure as Code?
 
-- [x] Managing and provisioning infrastructure through machine-readable configuration files
-- [ ] Installing servers by hand from a written checklist
-- [ ] A cloud provider's web console for creating resources
-- [ ] A tool that only monitors existing infrastructure
+- [x] Managing and provisioning infrastructure with machine-readable configuration files
+- [ ] Installing servers by hand, following a written checklist, step by step, in order
+- [ ] A cloud provider's web console for creating and changing resources by hand
+- [ ] A tool that only monitors and reports on the existing infrastructure of a team
 
 ---
 

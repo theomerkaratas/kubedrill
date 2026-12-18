@@ -1,9 +1,9 @@
 What does `terraform apply -refresh-only` do?
 
-- [ ] It recreates all resources
-- [ ] It deletes the resources that drifted
-- [x] It updates the state to match the real infrastructure, without changing the infrastructure
-- [ ] It only refreshes the provider plugins
+- [ ] It recreates all the resources whose attributes have drifted in the cloud
+- [ ] It deletes the real resources that have drifted from the configuration
+- [x] Updates the state to match the real infrastructure, changing nothing real
+- [ ] It only refreshes the provider plugins to the latest versions that exist
 
 ---
 

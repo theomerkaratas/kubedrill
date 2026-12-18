@@ -1,7 +1,1 @@
-Larger patches are easier to read and review in a file of their own.
-
-### What you will practice
-
-- Patch files
-- Referencing them
-- Deployment rollout settings
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

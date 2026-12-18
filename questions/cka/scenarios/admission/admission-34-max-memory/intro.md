@@ -1,1 +1,1 @@
-LimitRanger is an admission plugin: it rejects the Pod before it exists.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

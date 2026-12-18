@@ -1,1 +1,1 @@
-kubectl puts content that is not valid UTF-8 under binaryData by itself.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,9 +1,9 @@
 What is an umbrella chart?
 
-- [ ] A chart with all CRDs of a cluster
-- [ ] A chart signed by many people
-- [x] A chart that has no big templates of its own, and installs several subcharts together
-- [ ] A chart for a single Pod
+- [ ] A chart that bundles all the CRDs of a whole cluster together
+- [ ] A chart that is signed by many people and verified together
+- [x] A chart with few templates of its own that installs several subcharts
+- [ ] A chart that is meant for a single Pod and nothing else
 
 ---
 

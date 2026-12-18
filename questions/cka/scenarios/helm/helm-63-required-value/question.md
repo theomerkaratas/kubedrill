@@ -1,4 +1,4 @@
-# A value you must provide
+# A chart that will not install
 
 A small chart is in `/course/hz63/chart`. Try to install it as release `app` in Namespace `hz63` and read the error. Then install it with whatever it asks for, using the value `platform`.
 

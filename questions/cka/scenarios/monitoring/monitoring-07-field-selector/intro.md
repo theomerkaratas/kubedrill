@@ -1,6 +1,1 @@
-Labels filter by what people wrote on objects. **Field selectors** filter by fields of the object itself:
-
-```text
-kubectl get pods --field-selector=status.phase=Pending
-kubectl get pods -A --field-selector=spec.nodeName=cka-worker
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

@@ -1,1 +1,1 @@
-The RESTARTS column, or --sort-by on the status field.
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

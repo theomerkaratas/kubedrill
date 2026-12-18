@@ -1,7 +1,1 @@
-etcd holds the entire state of the cluster. A backup is only useful if it can be restored.
-
-### What you will practice
-
-- Taking a snapshot
-- Verifying it
-- Restoring it
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

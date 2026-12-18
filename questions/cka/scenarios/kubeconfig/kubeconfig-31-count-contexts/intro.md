@@ -1,1 +1,1 @@
-kubectl config works on any file with --kubeconfig.
+Read the task carefully, use `kubectl config` and `kubectl`, and check the result before you submit.

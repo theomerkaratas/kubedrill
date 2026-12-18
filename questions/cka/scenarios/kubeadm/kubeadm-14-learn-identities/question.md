@@ -5,8 +5,6 @@ Find out who two components are.
 1. Extract the client certificate from `/etc/kubernetes/scheduler.conf` and read its subject. Write the **user name** (the CN) into `/course/ka14/scheduler.txt`
 2. Do the same for `/etc/kubernetes/controller-manager.conf`, into `/course/ka14/controller-manager.txt`
 
-Shortcut: every kubeconfig can also just tell you: `kubectl --kubeconfig FILE auth whoami`.
-
 <details>
 <summary>Hint 1</summary>
 

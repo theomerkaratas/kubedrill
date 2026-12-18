@@ -1,1 +1,1 @@
-For node-local storage, binding too early can pin the claim to the wrong node.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

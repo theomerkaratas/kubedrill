@@ -1,1 +1,1 @@
-`gatewayClassName` is just a string. A typo is accepted, and then **no controller ever looks at the object**. It sits there without an address.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

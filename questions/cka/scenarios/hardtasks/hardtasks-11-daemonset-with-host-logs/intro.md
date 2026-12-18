@@ -1,1 +1,1 @@
-A DaemonSet runs one Pod per eligible node. The control plane is not eligible until the Pod tolerates its taint.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

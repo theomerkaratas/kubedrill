@@ -1,5 +1,1 @@
-If an attacker cannot write files, a lot of attacks stop working.
-
-```text
-readOnlyRootFilesystem: true
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

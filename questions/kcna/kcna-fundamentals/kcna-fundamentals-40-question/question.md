@@ -1,9 +1,9 @@
 What does the Container Runtime Interface (CRI) define?
 
-- [x] How the kubelet talks to a container runtime such as containerd or CRI-O
-- [ ] The format of container images
-- [ ] How containers get network interfaces
-- [ ] How volumes are provisioned
+- [x] How the kubelet talks to a container runtime such as containerd
+- [ ] The format of container images and of the layers inside them
+- [ ] How containers get their network interfaces and IP addresses
+- [ ] How volumes are provisioned and attached to the containers
 
 ---
 

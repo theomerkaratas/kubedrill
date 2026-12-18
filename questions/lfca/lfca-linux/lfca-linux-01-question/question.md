@@ -1,9 +1,9 @@
 What is the role of the Linux kernel?
 
-- [x] It manages the hardware and provides the services that programs use, such as processes, memory and files
-- [ ] It is the graphical desktop of the system
-- [ ] It is the package manager
-- [ ] It is the program that interprets shell commands
+- [x] It manages the hardware and provides services such as processes and files
+- [ ] It is the graphical desktop that users see when they log in
+- [ ] It is the package manager that installs, updates and removes software
+- [ ] It is the program that reads and interprets the shell commands of users
 
 ---
 

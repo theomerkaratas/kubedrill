@@ -6,7 +6,6 @@ import { initEnvironment } from './environment.js';
 import { initExam, examRemaining } from './exam.js';
 import { initLimit, scenarioRemaining } from './limit.js';
 import { copyText } from './clipboard.js';
-import { initClusters } from './clusters.js';
 import { initSessions } from './sessions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -125,9 +124,8 @@ requireUser().then((user) => {
   initEnvironment();
   initExam();
   initLimit();
-  initClusters();
-  // The Clusters and Sessions lists open right under their buttons.
-  for (const [button, list] of [['clusters-button', 'clusters'], ['sessions-button', 'history']]) {
+  // The Sessions list opens right under its button.
+  for (const [button, list] of [['sessions-button', 'history']]) {
     document.getElementById(list).addEventListener('beforetoggle', (e) => {
       if (e.newState !== 'open') return;
       const r = document.getElementById(button).getBoundingClientRect();

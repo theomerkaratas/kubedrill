@@ -12,6 +12,7 @@ import time
 
 from aiohttp import WSMsgType, web
 
+import content
 from lifecycle import DELETED, Lifecycle, describe, explain_timeout, read_index, setup_progress
 from parallel import parallel_safe
 from paths import question_file
@@ -21,6 +22,9 @@ CONTROLPLANE = "cka-control-plane"
 NODE_IMAGE = os.environ["NODE_IMAGE"]
 SETUP_TIMEOUT = 600
 PARALLEL_SETUPS = 4
+# Every terminal is a `docker exec bash` in the control plane, so there is a ceiling.
+MAX_TERMINALS = 8
+open_terminals = 0
 # Lists the containers that were running when the cluster was stopped for being idle.
 # It lives in the Docker volume, so it survives a restart of this service.
 STOPPED_MARKER = "/var/lib/docker/kubedrill-stopped"
@@ -260,9 +264,16 @@ async def stop_returned_nodes():
         raise RuntimeError(out[-500:])
 
 
+def verify_content():
+    """Refuse questions that this lab can't run. Raises content.ContentError."""
+    manifest = content.verify("/questions", content.lab_version(), NODE_IMAGE)
+    life.step(f"Questions {manifest['contentVersion']} (format {manifest['format']})")
+
+
 async def boot():
     async with life.lock:
         try:
+            verify_content()
             for _ in range(60):
                 if (await run("docker", "info", timeout=10))[0] == 0:
                     break
@@ -459,6 +470,10 @@ async def terminal(request):
     if life.state != "ready":  # not while a setup is still changing the cluster
         await ws.close()
         return ws
+    global open_terminals
+    if open_terminals >= MAX_TERMINALS:
+        await ws.close(code=1013, message=b"Too many terminals are open")
+        return ws
 
     master, slave = pty.openpty()
     set_size(master, 80, 24)
@@ -488,6 +503,7 @@ async def terminal(request):
         await ws.close()
 
     pump_task = asyncio.create_task(pump())
+    open_terminals += 1  # no await since the check above, so the count can't be raced
     try:
         async for msg in ws:
             if msg.type == WSMsgType.BINARY:
@@ -509,6 +525,7 @@ async def terminal(request):
             proc.kill()
         await loop.run_in_executor(None, proc.wait)
         os.close(master)
+        open_terminals -= 1
     return ws
 
 

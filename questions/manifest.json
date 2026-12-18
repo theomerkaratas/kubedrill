@@ -1,0 +1,8 @@
+{
+  "contentVersion": "0.13.0",
+  "format": 1,
+  "requires": {
+    "lab": "0.13.0",
+    "nodeImages": ["kindest/node:v1.35.0"]
+  }
+}

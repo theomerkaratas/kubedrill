@@ -28,7 +28,8 @@ class Boot(unittest.IsolatedAsyncioTestCase):
 
         life = server.Lifecycle(stop_cluster=None, start_cluster=None, delete_cluster=None,
                                 create_spare=None, pause_spare=None, check_guard=None, log=lambda _: None)
-        for name, value in {**self.markers, "run": run, "life": life, "set_state": life.set_state}.items():
+        for name, value in {**self.markers, "run": run, "life": life, "set_state": life.set_state,
+                             "verify_content": lambda: None}.items():
             patcher = mock.patch.object(server, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -57,6 +58,15 @@ class Boot(unittest.IsolatedAsyncioTestCase):
         self.running = ["cka-control-plane"]
         await server.boot()
         self.assertEqual(len(self.stops()), 1)
+
+    async def test_questions_the_lab_cannot_run_stop_the_start(self):
+        def refuse():
+            raise server.content.ContentError("Questions 9.0.0 use format 2")
+        with mock.patch.object(server, "verify_content", refuse):
+            await server.boot()
+        self.assertEqual(server.life.state, "error")
+        self.assertIn("format 2", server.life.detail)
+        self.assertEqual(self.calls, [])
 
     async def test_nothing_to_do_when_the_nodes_stayed_off(self):
         self.mark("STOPPED_MARKER")

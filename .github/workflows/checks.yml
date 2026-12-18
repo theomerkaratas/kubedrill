@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Unit tests
+        run: cd backend && python3 -m unittest env/tests/test_*.py
+      - name: Questions pack
+        run: python3 backend/tools/lint_questions.py
+      - name: Compose files
+        run: |
+          for f in docker-compose.yml docker-compose.dev.yml install/docker-compose.yml; do
+            POSTGRES_PASSWORD=x docker compose -f "$f" config -q
+          done
+      # The questions image is published when questions/manifest.json changes, so a change to
+      # the questions without a new contentVersion would never reach anyone.
+      - name: Questions changes bump contentVersion
+        if: github.event_name == 'pull_request'
+        run: |
+          base="origin/${{ github.base_ref }}"
+          changed="$(git diff --name-only "$base"...HEAD -- questions)"
+          [ -z "$changed" ] && exit 0
+          if ! grep -qx questions/manifest.json <<<"$changed"; then
+            echo "::error::questions/ changed, but questions/manifest.json has the same contentVersion. Bump it."
+            exit 1
+          fi
+          old="$(git show "$base":questions/manifest.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["contentVersion"])')"
+          new="$(python3 -c 'import json;print(json.load(open("questions/manifest.json"))["contentVersion"])')"
+          [ "$old" != "$new" ] || { echo "::error::contentVersion is still $new. Bump it."; exit 1; }

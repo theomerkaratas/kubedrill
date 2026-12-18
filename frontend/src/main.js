@@ -7,6 +7,7 @@ import { initExam, examRemaining } from './exam.js';
 import { initLimit, scenarioRemaining } from './limit.js';
 import { copyText } from './clipboard.js';
 import { initClusters } from './clusters.js';
+import { initSessions } from './sessions.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -125,6 +126,7 @@ requireUser().then((user) => {
   initExam();
   initLimit();
   initClusters();
+  initSessions();
   // Last: it routes to the current URL, which notifies the modules above.
   initQuestions();
 });

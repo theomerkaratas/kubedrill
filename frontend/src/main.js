@@ -126,6 +126,16 @@ requireUser().then((user) => {
   initExam();
   initLimit();
   initClusters();
+  // The Clusters and Sessions lists open right under their buttons.
+  for (const [button, list] of [['clusters-button', 'clusters'], ['sessions-button', 'history']]) {
+    document.getElementById(list).addEventListener('beforetoggle', (e) => {
+      if (e.newState !== 'open') return;
+      const r = document.getElementById(button).getBoundingClientRect();
+      const box = e.target;
+      box.style.top = `${Math.round(r.bottom + 6)}px`;
+      box.style.left = `${Math.max(14, Math.min(Math.round(r.left), innerWidth - Math.min(560, innerWidth - 28) - 14))}px`;
+    });
+  }
   initSessions();
   // Last: it routes to the current URL, which notifies the modules above.
   initQuestions();

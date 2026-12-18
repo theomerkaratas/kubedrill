@@ -143,7 +143,7 @@ async function prepareTogether(todo, job, progress) {
   return new Set();
 }
 
-// Resolves to one boolean per question, or null if cancelled.
+// Resolves to one { passed, ok, total } per question (requirements done), or null if cancelled.
 export async function scoreExam(category, progress) {
   const job = examJob = {};
   updateButtons();
@@ -159,13 +159,16 @@ export async function scoreExam(category, progress) {
     for (const [i, q] of category.items.entries()) {
       progress(`Scoring question ${i + 1} of ${category.items.length}...`);
       let passed = false;
+      let part = null;
       try {
         const res = await fetch(`/api/check/${q.id}`, { method: 'POST' });
-        passed = Boolean((await res.json()).passed);
+        const body = await res.json();
+        passed = Boolean(body.passed);
+        part = scoreOf(body.checks);
       } catch { /* counts as not solved */ }
       if (examJob !== job) return null;
       if (passed) markSolved(q.id);
-      results.push(passed);
+      results.push({ passed, ok: part?.ok ?? 0, total: part?.total ?? 0 });
     }
   } finally {
     busy = false;
@@ -260,7 +263,15 @@ function prepareIfWanted() {
   if (joinable || (!busy && (state === 'ready' || (state === 'preparing' && jobId === q.id)))) prepare();
 }
 
-function showResult(kind, title, lines = [], output = '') {
+// Requirements are the checks of the task; a constraint is a "do not touch" rule.
+function scoreOf(checks = []) {
+  const needs = checks.filter((c) => c.kind !== 'constraint');
+  if (!needs.length) return null;
+  return { ok: needs.filter((c) => c.ok).length, total: needs.length,
+    broken: checks.filter((c) => c.kind === 'constraint' && !c.ok).length };
+}
+
+function showResult(kind, title, lines = [], output = '', score = null) {
   const box = $('result');
   box.hidden = false;
   box.className = `result ${kind}`;
@@ -269,11 +280,29 @@ function showResult(kind, title, lines = [], output = '') {
   const list = document.createElement('ul');
   list.append(...lines.map((c) => {
     const li = document.createElement('li');
-    li.className = c.ok ? 'ok' : 'bad';
-    li.textContent = `${c.ok ? '✓' : '✗'} ${c.message}`;
+    li.className = c.ok ? 'ok' : c.kind === 'constraint' ? 'bad rule' : 'bad';
+    li.textContent = `${c.ok ? '✓' : '✗'} ${c.kind === 'constraint' && !c.ok ? 'Rule broken: ' : ''}${c.message}`;
+    if (c.why && !c.ok) {
+      const why = document.createElement('span');
+      why.className = 'why';
+      why.textContent = c.why;
+      li.append(why);
+    }
     return li;
   }));
-  box.replaceChildren(heading, list);
+  box.replaceChildren(heading);
+  if (score) {
+    const line = document.createElement('p');
+    line.className = 'score';
+    line.textContent = `${score.ok} of ${score.total} requirements done (${Math.round((100 * score.ok) / score.total)}%)${score.broken ? ` · ${score.broken} rule${score.broken === 1 ? '' : 's'} broken` : ''}`;
+    const bar = document.createElement('div');
+    bar.className = 'score-bar';
+    const fill = document.createElement('i');
+    fill.style.width = `${(100 * score.ok) / score.total}%`;
+    bar.append(fill);
+    box.append(line, bar);
+  }
+  box.append(list);
   if (output) {
     const pre = document.createElement('pre');
     pre.textContent = output;
@@ -435,10 +464,11 @@ export function initEnvironment() {
     action(`/api/check/${id}`, 'Checking your answer...', (r) => {
       if (r.passed) {
         markSolved(id, { minutes: Math.max(1, Math.round((Date.now() - readyAt) / 60000)),
-          score: `${r.checks?.filter((c) => c.ok).length ?? 0} / ${r.checks?.length ?? 0} checks passed` });
+          score: `${r.checks?.length ?? 0} / ${r.checks?.length ?? 0} checks passed` });
         emit('solved', id);
       }
-      showResult(r.passed ? 'ok' : 'bad', r.passed ? 'Correct!' : 'Not correct yet', r.checks, r.error);
+      showResult(r.passed ? 'ok' : 'bad', r.passed ? 'Correct!' : 'Not correct yet', r.checks, r.error,
+        r.passed ? null : scoreOf(r.checks));
       if (r.passed) {
         $('result').append(solvedActions());
         $('result').scrollTop = $('result').scrollHeight;

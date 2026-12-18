@@ -9744,6 +9744,678 @@
      "why": "The command exits with an error when the rollout isn't finished in time."
     }
    ]
+  },
+  {
+   "slug": "extra",
+   "label": "Extra Topics",
+   "questions": [
+    {
+     "text": "A Pod uses `runtimeClassName: fast`, but no RuntimeClass `fast` exists. What happens?",
+     "options": [
+      "The Pod runs with the default handler and the missing name is ignored",
+      "The Pod stays in ContainerCreating and reports that the RuntimeClass was not found",
+      "The API server rejects the Pod when it is created with an error",
+      "The scheduler creates a RuntimeClass called fast with the default handler"
+     ],
+     "answer": 1,
+     "why": "The kubelet cannot find the class, so the sandbox is not created. The Pod starts once the RuntimeClass exists."
+    },
+    {
+     "text": "What does the `handler` of a RuntimeClass name?",
+     "options": [
+      "A runtime configuration that the CRI implementation on the node has set up",
+      "A Kubernetes controller that must be running in the cluster",
+      "A webhook which admits the Pods that use this class",
+      "A container image that is pulled before the Pod starts"
+     ],
+     "answer": 0,
+     "why": "The handler is looked up in the CRI configuration on the node, for example `runc` in containerd."
+    },
+    {
+     "text": "Which RuntimeClass field limits the nodes a Pod may run on?",
+     "options": [
+      "`handler.nodeSelector`",
+      "`overhead.nodeSelector`",
+      "`spec.nodeName`",
+      "`scheduling.nodeSelector`"
+     ],
+     "answer": 3,
+     "why": "A RuntimeClass can carry a nodeSelector and tolerations; they are merged into the Pod when it is created."
+    },
+    {
+     "text": "What is `overhead.podFixed` in a RuntimeClass used for?",
+     "options": [
+      "Limiting how many Pods can use the class on one node",
+      "Reserving a fixed set of CPUs for the container runtime",
+      "Accounting for the resources a sandbox needs besides the containers",
+      "Capping the memory of every container in the Pod"
+     ],
+     "answer": 2,
+     "why": "The overhead is added to the Pod's requests for scheduling and quota."
+    },
+    {
+     "text": "When is the scheduling section of a RuntimeClass merged into a Pod?",
+     "options": [
+      "Every time the scheduler tries to place the Pod",
+      "When the Pod is created, by an admission plugin",
+      "When the kubelet starts the sandbox on the node",
+      "When the RuntimeClass is created, for all existing Pods"
+     ],
+     "answer": 1,
+     "why": "A Pod that already exists is not changed when a RuntimeClass is added or edited."
+    },
+    {
+     "text": "A node is NotReady and `systemctl status kubelet` shows the service restarting. Where do you read why?",
+     "options": [
+      "`journalctl -u kubelet`",
+      "`kubectl logs kubelet -n kube-system`",
+      "`kubectl describe node` under Events only",
+      "`/var/log/pods` of the kube-system Namespace"
+     ],
+     "answer": 0,
+     "why": "The kubelet runs as a systemd service, so its logs are in the journal of the node."
+    },
+    {
+     "text": "The kubelet stops with a message about a cgroup driver that differs from the runtime. What fixes it?",
+     "options": [
+      "Raise the maximum number of Pods the kubelet may run",
+      "Delete the node object and let the kubelet register again",
+      "Add a taint to the node so that the kubelet is not used",
+      "Set the same cgroup driver in the kubelet configuration and in containerd"
+     ],
+     "answer": 3,
+     "why": "Both must use the same driver, usually systemd, otherwise the kubelet does not start."
+    },
+    {
+     "text": "Where does kubeadm keep the kubelet's configuration file on a node?",
+     "options": [
+      "`/etc/kubernetes/manifests/kubelet.yaml`",
+      "`/etc/kubelet/config.json`",
+      "`/var/lib/kubelet/config.yaml`",
+      "`/var/run/kubernetes/kubelet.conf`"
+     ],
+     "answer": 2,
+     "why": "The service points to it with `--config`; extra flags are in `/var/lib/kubelet/kubeadm-flags.env`."
+    },
+    {
+     "text": "After editing the kubelet configuration, what must you do to apply it?",
+     "options": [
+      "Run `kubectl apply` with the file",
+      "Restart the kubelet service",
+      "Delete the Pods of the node",
+      "Run `kubeadm upgrade node` on the node"
+     ],
+     "answer": 1,
+     "why": "The kubelet reads its configuration at start: `systemctl restart kubelet`."
+    },
+    {
+     "text": "A node is NotReady and the kubelet is running. Which part of `kubectl describe node` do you read first?",
+     "options": [
+      "The Ready condition and its message",
+      "The list of images on the node",
+      "The Capacity section only",
+      "The labels of the node"
+     ],
+     "answer": 0,
+     "why": "The message of the Ready condition says what the kubelet reports, such as an unready runtime or network."
+    },
+    {
+     "text": "Which statement about the three extension interfaces is true?",
+     "options": [
+      "CRI is for networking, CNI is for storage and CSI is for runtimes",
+      "CRI is for storage, CNI is for runtimes and CSI is for networking",
+      "All three are only used by the API server to talk to etcd",
+      "CRI is for runtimes, CNI is for networking and CSI is for storage"
+     ],
+     "answer": 3,
+     "why": "The kubelet talks to the runtime over CRI, the runtime calls CNI plugins for Pod networking, and CSI drivers handle volumes."
+    },
+    {
+     "text": "Where does a node normally keep the CNI configuration?",
+     "options": [
+      "`/etc/kubernetes/cni`",
+      "`/var/lib/cni/config`",
+      "`/etc/cni/net.d`",
+      "`/usr/share/cni/plugins`"
+     ],
+     "answer": 2,
+     "why": "The runtime reads the first file in that directory; the plugin binaries are in `/opt/cni/bin`."
+    },
+    {
+     "text": "Which object tells you which CSI drivers are registered in a cluster?",
+     "options": [
+      "StorageClass",
+      "CSIDriver",
+      "PersistentVolumeClaim",
+      "VolumeAttachment of the node only"
+     ],
+     "answer": 1,
+     "why": "`kubectl get csidrivers` lists the drivers; a StorageClass names one of them as provisioner."
+    },
+    {
+     "text": "What does the `provisioner` field of a StorageClass name?",
+     "options": [
+      "The driver that creates volumes for claims of that class",
+      "The node that stores the volumes",
+      "The user who may use the class",
+      "The Namespace in which the claims are created"
+     ],
+     "answer": 0,
+     "why": "For a CSI driver this is the driver name, for example `rancher.io/local-path` for the local path provisioner."
+    },
+    {
+     "text": "Which command lists the CRI containers on a node without using Kubernetes?",
+     "options": [
+      "`kubectl get containers`",
+      "`docker ps` on every node",
+      "`kubeadm containers list`",
+      "`crictl ps`"
+     ],
+     "answer": 3,
+     "why": "crictl talks to the runtime over the CRI socket, also when the API server is down."
+    },
+    {
+     "text": "Where is the CRI endpoint of the kubelet usually configured on a kubeadm node?",
+     "options": [
+      "The `--runtime` flag of kube-apiserver",
+      "A ConfigMap in kube-public",
+      "`containerRuntimeEndpoint` in the kubelet configuration",
+      "The labels of the node"
+     ],
+     "answer": 2,
+     "why": "kubeadm also records the socket on the Node as the annotation `kubeadm.alpha.kubernetes.io/cri-socket`."
+    },
+    {
+     "text": "What is an ephemeral container?",
+     "options": [
+      "A container that is deleted after every restart of the Pod",
+      "A temporary container added to a running Pod for debugging",
+      "An init container that never exits",
+      "A container without any resource requests"
+     ],
+     "answer": 1,
+     "why": "It is added with `kubectl debug` and cannot be removed or restarted; it shares the Pod's namespaces."
+    },
+    {
+     "text": "Which flag makes an ephemeral container see the processes of another container?",
+     "options": [
+      "`--target=<container>`",
+      "`--share-pid`",
+      "`--attach`",
+      "`--copy-to`"
+     ],
+     "answer": 0,
+     "why": "The target container's process namespace is shared, so `/proc` of that container's processes is visible."
+    },
+    {
+     "text": "Why use `kubectl debug` on a Pod whose image has no shell?",
+     "options": [
+      "The Pod would otherwise be recreated with a new name",
+      "`kubectl logs` only works with ephemeral containers",
+      "The API server blocks `exec` for every Pod without a shell",
+      "`exec` fails there, but a debug container can bring its own tools"
+     ],
+     "answer": 3,
+     "why": "An ephemeral container uses another image, such as busybox, and still shares the Pod."
+    },
+    {
+     "text": "Which command creates a debug copy of a Pod with a different image, leaving the original unchanged?",
+     "options": [
+      "`kubectl cp <pod> <name>`",
+      "`kubectl clone <pod> --image=<image>`",
+      "`kubectl debug <pod> --copy-to=<name> --image=<image>`",
+      "`kubectl run <pod> --copy`"
+     ],
+     "answer": 2,
+     "why": "`--copy-to` creates a new Pod from the old one, so the original keeps running."
+    },
+    {
+     "text": "A private image fails with ErrImagePull and `pull access denied`. What do you add?",
+     "options": [
+      "A NetworkPolicy which allows egress to the registry",
+      "An image pull Secret of type docker-registry for the Pod or its ServiceAccount",
+      "A ConfigMap with the registry address",
+      "A Role that lets the Pod read images"
+     ],
+     "answer": 1,
+     "why": "The kubelet uses the credentials of the imagePullSecrets when it pulls."
+    },
+    {
+     "text": "Which command creates credentials for a private registry?",
+     "options": [
+      "`kubectl create secret docker-registry`",
+      "`kubectl create secret generic --type=registry`",
+      "`kubectl create secret tls`",
+      "`kubectl create serviceaccount --registry`"
+     ],
+     "answer": 0,
+     "why": "It builds a Secret of type `kubernetes.io/dockerconfigjson`."
+    },
+    {
+     "text": "How can every Pod of a ServiceAccount get the pull Secret without editing the Pods?",
+     "options": [
+      "Give the Secret the same name as the ServiceAccount",
+      "Label the Secret with the name of the registry",
+      "Mount the Secret at `/root/.docker` in every Namespace",
+      "List the Secret in `imagePullSecrets` of the ServiceAccount"
+     ],
+     "answer": 3,
+     "why": "Pods get the ServiceAccount's pull secrets added when they are created."
+    },
+    {
+     "text": "You add an imagePullSecret to a ServiceAccount. Do running Pods use it?",
+     "options": [
+      "Yes, the kubelet reloads it for every running Pod",
+      "Yes, but only after the Pods are restarted by the kubelet",
+      "No, only Pods created after the change get it",
+      "No, a Secret can only be used by Pods in kube-system"
+     ],
+     "answer": 2,
+     "why": "It is added at creation time, so existing Pods keep what they had."
+    },
+    {
+     "text": "What does the Secret type `kubernetes.io/dockerconfigjson` hold?",
+     "options": [
+      "A TLS certificate and its key for the registry",
+      "The content of a Docker `config.json` with the registry credentials",
+      "A token for the Kubernetes API of the registry",
+      "An SSH key for pulling from git"
+     ],
+     "answer": 1,
+     "why": "The key is `.dockerconfigjson`; it is base64 encoded like every Secret value."
+    },
+    {
+     "text": "Which file of containerd sets the image used for the Pod sandbox?",
+     "options": [
+      "`/etc/containerd/config.toml`, the `sandbox_image` setting",
+      "`/etc/kubernetes/manifests/pause.yaml`",
+      "`/var/lib/kubelet/config.yaml`, the `sandboxImage` field",
+      "`/etc/crictl.yaml`"
+     ],
+     "answer": 0,
+     "why": "The sandbox (pause) container holds the Pod's namespaces."
+    },
+    {
+     "text": "Which setting in the containerd configuration chooses the systemd cgroup driver for runc?",
+     "options": [
+      "`cgroup_driver = \"systemd\"` under the CRI plugin",
+      "`cgroupfs = false`",
+      "`runtime_type = \"systemd\"`",
+      "`SystemdCgroup = true`"
+     ],
+     "answer": 3,
+     "why": "It sits in the runc options of the CRI plugin and must agree with the kubelet."
+    },
+    {
+     "text": "What does `crictl pods` list?",
+     "options": [
+      "All Pods of the cluster",
+      "Only the static Pods of the node",
+      "The Pod sandboxes the runtime runs on this node",
+      "The images of the node"
+     ],
+     "answer": 2,
+     "why": "It reads from the runtime, so it only knows the Pods on this node."
+    },
+    {
+     "text": "Which command pulls an image into containerd on the node, not into Docker?",
+     "options": [
+      "`docker pull <image>`",
+      "`crictl pull <image>`",
+      "`kubectl pull <image>`",
+      "`kubeadm images pull <image>`"
+     ],
+     "answer": 1,
+     "why": "Kubernetes nodes with containerd do not have Docker, so the image has to be pulled through the CRI."
+    },
+    {
+     "text": "What does `imagePullPolicy: IfNotPresent` change compared with `Always`?",
+     "options": [
+      "The image is only pulled when it is not on the node yet",
+      "The image is pulled once for the whole cluster",
+      "The image is never pulled, even when it is missing",
+      "The image is pulled again for every container restart"
+     ],
+     "answer": 0,
+     "why": "With IfNotPresent a tag that already exists on the node is reused."
+    }
+   ]
+  },
+  {
+   "slug": "harder",
+   "label": "Harder Exam Tasks",
+   "questions": [
+    {
+     "text": "A Deployment rollout hangs and `kubectl get rs` shows fewer Pods than wanted, with no Pod errors. What is the next place to look?",
+     "options": [
+      "The logs of the kube-scheduler",
+      "The events of the ReplicaSet, which may say a quota was exceeded",
+      "The labels of the nodes",
+      "The kubelet configuration of the control plane"
+     ],
+     "answer": 1,
+     "why": "A ResourceQuota that is used up shows as `forbidden: exceeded quota` in the ReplicaSet events."
+    },
+    {
+     "text": "A quota allows 1 CPU of requests in total, and each Pod requests 500m. How many Pods fit?",
+     "options": [
+      "2",
+      "1",
+      "3",
+      "4"
+     ],
+     "answer": 0,
+     "why": "Two Pods use 1000m. A third request is rejected."
+    },
+    {
+     "text": "A readiness probe returns 404, but the container runs. What is the effect?",
+     "options": [
+      "The container is restarted by the kubelet",
+      "The Pod is deleted by the ReplicaSet",
+      "Nothing, readiness only matters for Ingress",
+      "The Pod is not Ready and gets no traffic from Services"
+     ],
+     "answer": 3,
+     "why": "Only a liveness probe restarts a container. A failed readiness probe removes the Pod from the endpoints."
+    },
+    {
+     "text": "Which rollout setting means that a Pod is only removed after its replacement is ready?",
+     "options": [
+      "`maxUnavailable: 100%`",
+      "`maxSurge: 0` together with `maxUnavailable: 1`",
+      "`maxUnavailable: 0` together with `maxSurge: 1`",
+      "`minReadySeconds: 0`"
+     ],
+     "answer": 2,
+     "why": "No Pod may be unavailable, so the controller first adds a new Pod above the desired number."
+    },
+    {
+     "text": "A NetworkPolicy with `podSelector: {}` and `policyTypes: [Ingress, Egress]` and no rules does what?",
+     "options": [
+      "Allows all traffic for every Pod of the Namespace",
+      "Denies all ingress and egress for every Pod of the Namespace",
+      "Denies only traffic between Namespaces",
+      "Does nothing until a Pod is labelled"
+     ],
+     "answer": 1,
+     "why": "An empty selector selects every Pod, and no rule allows anything."
+    },
+    {
+     "text": "Pod A should call Pod B under a default-deny policy that covers both directions. What is needed?",
+     "options": [
+      "An egress rule for A and an ingress rule for B",
+      "Only an ingress rule for B",
+      "Only an egress rule for A",
+      "A rule on the Service of B"
+     ],
+     "answer": 0,
+     "why": "Both directions are denied, so each side needs its own rule."
+    },
+    {
+     "text": "Name resolution fails after you added an egress policy. Which egress rule is missing?",
+     "options": [
+      "TCP port 443 to the API server",
+      "TCP port 8080 to the Service",
+      "ICMP to the node",
+      "UDP and TCP port 53 to the DNS Pods in kube-system"
+     ],
+     "answer": 3,
+     "why": "DNS queries go to CoreDNS, which listens on port 53."
+    },
+    {
+     "text": "How do you select Pods of another Namespace in a NetworkPolicy?",
+     "options": [
+      "With a `podSelector` that has the Namespace name",
+      "With the field `namespace:` in the rule",
+      "With a `namespaceSelector` on its labels",
+      "With an annotation on the Pod"
+     ],
+     "answer": 2,
+     "why": "Every Namespace has the label `kubernetes.io/metadata.name`, which is handy for this."
+    },
+    {
+     "text": "Several NetworkPolicies select the same Pod. What is allowed?",
+     "options": [
+      "Only what every policy allows",
+      "The union of everything the policies allow",
+      "Only what the oldest policy allows",
+      "Only what the policy with the highest name allows"
+     ],
+     "answer": 1,
+     "why": "Policies only add allowed traffic, they never subtract."
+    },
+    {
+     "text": "A ServiceAccount must stop reading Secrets but keep everything else. What do you change?",
+     "options": [
+      "Remove `secrets` from the rules of its Role",
+      "Delete its RoleBinding and create a new one",
+      "Add a deny rule for `secrets` to the Role",
+      "Remove the ServiceAccount from the Namespace"
+     ],
+     "answer": 0,
+     "why": "RBAC has only allow rules, so the permission has to be taken out of the rule that grants it."
+    },
+    {
+     "text": "Which command shows what a ServiceAccount may do?",
+     "options": [
+      "`kubectl get serviceaccount <name> --permissions`",
+      "`kubectl describe role <name>` only",
+      "`kubectl rbac check <name>`",
+      "`kubectl auth can-i --as=system:serviceaccount:<ns>:<name>`"
+     ],
+     "answer": 3,
+     "why": "`--as` impersonates the account, and can-i answers yes or no."
+    },
+    {
+     "text": "A Role grants `verbs: [\"*\"]` on deployments. Which verb is included in `*` that a CI job should not have?",
+     "options": [
+      "`get`",
+      "`watch`",
+      "`delete`",
+      "`list`"
+     ],
+     "answer": 2,
+     "why": "The wildcard includes every verb, so list the needed ones instead."
+    },
+    {
+     "text": "Which resource must a Role name to allow reading Pod logs?",
+     "options": [
+      "`logs`",
+      "`pods/log`",
+      "`pods` with the verb `log`",
+      "`events`"
+     ],
+     "answer": 1,
+     "why": "Logs are a subresource of Pods."
+    },
+    {
+     "text": "What does `partition: 3` in the rolling update of a StatefulSet with 4 replicas mean?",
+     "options": [
+      "Only the Pod with ordinal 3 is updated",
+      "Only the Pods with ordinals 0 to 2 are updated",
+      "Three Pods are updated at the same time",
+      "The update waits for 3 minutes between Pods"
+     ],
+     "answer": 0,
+     "why": "Pods with an ordinal lower than the partition keep the old template."
+    },
+    {
+     "text": "How do you roll an update to the remaining Pods of a StatefulSet after a canary?",
+     "options": [
+      "Delete the StatefulSet and create it again",
+      "Scale the StatefulSet to 0 and back",
+      "Restart the Pod with the highest ordinal",
+      "Lower the `partition` to 0"
+     ],
+     "answer": 3,
+     "why": "The controller then updates the Pods from the highest ordinal down."
+    },
+    {
+     "text": "In which order does a StatefulSet update its Pods with RollingUpdate?",
+     "options": [
+      "From the lowest ordinal to the highest",
+      "All at once",
+      "From the highest ordinal to the lowest",
+      "In random order"
+     ],
+     "answer": 2,
+     "why": "It also waits for each Pod to be Ready first."
+    },
+    {
+     "text": "A Secret is changed. Do Pods that use it as an environment variable see the new value?",
+     "options": [
+      "Yes, within a minute",
+      "No, only after the container is restarted",
+      "Yes, but only for Pods in the same Namespace",
+      "No, the Secret cannot be changed once it is used"
+     ],
+     "answer": 1,
+     "why": "Environment variables are fixed when the container starts. Volumes are refreshed, with a delay."
+    },
+    {
+     "text": "Which command restarts all Pods of a Deployment through its rolling strategy?",
+     "options": [
+      "`kubectl rollout restart deployment <name>`",
+      "`kubectl delete pods --all`",
+      "`kubectl scale deployment <name> --replicas=0`",
+      "`kubectl replace --force deployment <name>`"
+     ],
+     "answer": 0,
+     "why": "It changes an annotation of the Pod template, so a normal rollout starts."
+    },
+    {
+     "text": "Which `concurrencyPolicy` of a CronJob makes it skip a run while the previous Job is still running?",
+     "options": [
+      "`Allow`",
+      "`Replace`",
+      "`Skip`",
+      "`Forbid`"
+     ],
+     "answer": 3,
+     "why": "Replace would stop the old Job and start a new one. Allow runs them together."
+    },
+    {
+     "text": "Which CronJob field keeps the last two finished Jobs that succeeded?",
+     "options": [
+      "`ttlSecondsAfterFinished: 2`",
+      "`backoffLimit: 2`",
+      "`successfulJobsHistoryLimit: 2`",
+      "`failedJobsHistoryLimit: 2`"
+     ],
+     "answer": 2,
+     "why": "failedJobsHistoryLimit does the same for failed Jobs."
+    },
+    {
+     "text": "Which field of a Job removes it and its Pods some time after it has finished?",
+     "options": [
+      "`activeDeadlineSeconds`",
+      "`ttlSecondsAfterFinished`",
+      "`backoffLimit`",
+      "`startingDeadlineSeconds`"
+     ],
+     "answer": 1,
+     "why": "The TTL controller deletes the Job after that many seconds."
+    },
+    {
+     "text": "What does `kubectl create job --from=cronjob/<name>` do?",
+     "options": [
+      "Starts a Job now from the template of the CronJob",
+      "Changes the schedule of the CronJob to run now",
+      "Suspends the CronJob and runs it once",
+      "Copies the CronJob into a new Namespace"
+     ],
+     "answer": 0,
+     "why": "It is the usual way to test a CronJob without waiting for its schedule."
+    },
+    {
+     "text": "A Pod is Pending: one node has an untolerated taint, the other does not match the nodeSelector. What is the fix when the nodes may not change?",
+     "options": [
+      "Remove the taint from the node",
+      "Delete the label from the node",
+      "Increase the replicas of the Deployment",
+      "Add a matching toleration and fix the nodeSelector of the Pod"
+     ],
+     "answer": 3,
+     "why": "The Pod has to be fixed so that it fits the node. Changing the nodes is not what the task asks."
+    },
+    {
+     "text": "A Pod requests more CPU than any node has. What does the scheduler do?",
+     "options": [
+      "Starts the Pod on the node with the most CPU",
+      "Lowers the request to fit the node",
+      "Leaves the Pod Pending with an Insufficient cpu event",
+      "Evicts other Pods until the request fits"
+     ],
+     "answer": 2,
+     "why": "Requests are never changed by the scheduler, and preemption only helps with priorities."
+    },
+    {
+     "text": "Which taint effect lets existing Pods keep running and only keeps new ones away?",
+     "options": [
+      "`NoExecute`",
+      "`NoSchedule`",
+      "`PreferNoSchedule`",
+      "`Evict`"
+     ],
+     "answer": 1,
+     "why": "NoExecute would also evict the Pods that do not tolerate it."
+    },
+    {
+     "text": "A toleration with `operator: Exists` and no key does what?",
+     "options": [
+      "Tolerates every taint",
+      "Tolerates only taints without a value",
+      "Tolerates no taint at all",
+      "Tolerates only the control plane taint"
+     ],
+     "answer": 0,
+     "why": "An empty key with Exists matches all keys."
+    },
+    {
+     "text": "A Deployment is rejected by the quota with `must specify requests.cpu`. What fixes it without changing the quota?",
+     "options": [
+      "Raise the pods limit of the quota",
+      "Create a ConfigMap with the requests",
+      "Add a label to the Namespace",
+      "Add resource requests to the containers"
+     ],
+     "answer": 3,
+     "why": "A quota on requests demands them on every container, unless a LimitRange provides defaults."
+    },
+    {
+     "text": "A rollout is stuck on a bad image. After you fix the image, what happens to the same Deployment?",
+     "options": [
+      "It must be deleted and created again",
+      "It stays stuck until the ReplicaSet is deleted",
+      "The rollout continues with the new Pod template",
+      "It waits for `kubectl rollout resume`"
+     ],
+     "answer": 2,
+     "why": "The Deployment keeps working towards the desired state, so a corrected template starts a new rollout."
+    },
+    {
+     "text": "You must change a Deployment, but the task says it may not be recreated. Which approach keeps it?",
+     "options": [
+      "`kubectl delete` and `kubectl apply` of a new file",
+      "`kubectl edit` or `kubectl patch` on the existing object",
+      "`kubectl replace --force`",
+      "`kubectl create` under a new name"
+     ],
+     "answer": 1,
+     "why": "Patching keeps the object, and with it its uid and history."
+    },
+    {
+     "text": "Where do you find the reasons why the scheduler could not place a Pod?",
+     "options": [
+      "In the events of `kubectl describe pod`",
+      "In the logs of the Pod",
+      "In the labels of the Pod",
+      "In `kubectl get nodes -o wide`"
+     ],
+     "answer": 0,
+     "why": "A Pending Pod has no logs. The FailedScheduling event lists every reason, one per node group."
+    }
+   ]
   }
  ]
 }

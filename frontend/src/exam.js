@@ -113,8 +113,8 @@ async function end() {
     if (p) p.textContent = text;
   });
   if (mine !== token || !results) return;
-  save(c, { status: 'ended', elapsed, results });
-  const correct = results.filter(Boolean).length;
+  save(c, { status: 'ended', elapsed, results: results.map((r) => r.passed), parts: results.map((r) => [r.ok, r.total]) });
+  const correct = results.filter((r) => r.passed).length;
   addExam({ examKey: c.exam.key, exam: c.exam.label, topic: `Simulator ${c.label.replace(/^.*\s/, '')}`, solved: correct,
     total: results.length, minutes: Math.max(1, Math.round(elapsed / 60000)), passed: Math.round((100 * correct) / results.length) >= PASSING });
   refreshSimNav();
@@ -172,10 +172,14 @@ function gate(s) {
     const correct = s.results.filter(Boolean).length;
     const percent = Math.round((100 * correct) / n);
     const passed = percent >= PASSING;
+    // Partial credit: every requirement of every task, passed or not, as a share of all of them.
+    const all = (s.parts ?? []).reduce((n, p) => n + p[1], 0);
     const minutes = Math.round(s.elapsed / 60000);
     const items = el('div', 'score-list');
     items.append(...category.items.map((q, i) => {
-      const b = button(`${s.results[i] ? '✓' : '✗'} Question ${i + 1}: ${q.name}`, () => {
+      const part = s.parts?.[i];
+      const partial = !s.results[i] && part?.[1] ? ` (${part[0]}/${part[1]} requirements)` : '';
+      const b = button(`${s.results[i] ? '✓' : '✗'} Question ${i + 1}: ${q.name}${partial}`, () => {
         show('review');
         openQuestion(q);
       });
@@ -185,6 +189,7 @@ function gate(s) {
     return card(passed ? 'Passed' : 'Not passed', [
       el('p', `exam-score ${passed ? 'ok' : 'bad'}`, `${correct} / ${n} tasks · ${percent}%`),
       el('p', '', `Pass mark ${PASSING}% · time used ${minutes} min. Open a task to see its checks and solution.`),
+      ...(all ? [el('p', '', `Requirements met, with partial credit: ${s.results.reduce((n, ok, i) => n + (ok ? s.parts[i][1] : s.parts[i][0]), 0)} of ${all} (${Math.round((100 * s.results.reduce((n, ok, i) => n + (ok ? s.parts[i][1] : s.parts[i][0]), 0)) / all)}%)`)] : []),
       items,
     ], [button('Review the tasks', () => show('review'), true), button('New attempt', newAttempt), exitLink()]);
   }

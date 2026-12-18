@@ -49,11 +49,11 @@ node --test frontend/test/*.test.mjs
    - `intro.md`: what the scenario covers, shown before the task
    - `question.md`: the task, hints and solution
    - `setup.sh`: prepares the cluster. It must work when run again on a used cluster
-   - `check.sh`: prints `PASS: ...` or `FAIL: ...` lines (helpers are in `backend/lib.sh`)
-2. Add it to `questions/index.json`, with `exam` set to `cka`, `ckad`, `cks`, `kcsa`, `pca`, `sc104`, `cnpa`, `kcna`, `tf004`, `lfcs` or `lfca`.
+   - `check.sh`: prints `PASS: ...` or `FAIL: ...` lines (helpers are in `backend/lib.sh`). A line `WHY: ...` right after a `FAIL:` explains what was found, and `KIND: constraint` marks a "do not touch" rule: the result shows them as "rule broken" and counts the other checks as the partial score. `eq`, `like`, `gone` and `frozen` in `_shared/` print these lines for you
+2. Add it to `questions/index.json`, with `exam` set to `cka`, `ckad`, `cks`, `kcsa`, `pca`, `sc104`, `cnpa`, `kcna`, `tf004`, `lfcs` or `lfca`. CKA scenarios also have a `difficulty` of `easy`, `medium` or `hard`, which the list can be filtered by.
 
 Ids must be unique across exams, so prefix the category for the other exams, for example `questions/ckad/ckad-probes/ckad-probes-01-liveness/`. A new category appears in the menu by itself.
 
 ## Release
 
-Change the version in `VERSION` and the default `LAB_VERSION` in `docker-compose.yml` in your PR. When the PR is merged to `main`, GitHub Actions publishes `kubedrill-frontend`, `kubedrill-env`, `kubedrill-checker` and `kubedrill-auth` to GHCR for amd64 and arm64. Then bump the default version in `lab/docker-compose.yml` in cka-prep.
+Change the version in `VERSION` and the default `LAB_VERSION` in `docker-compose.yml` and `install/docker-compose.yml` in your PR. When the PR is merged to `main`, GitHub Actions publishes `kubedrill-frontend`, `kubedrill-env`, `kubedrill-checker` and `kubedrill-auth` to GHCR for amd64 and arm64. Also bump the default `LAB_VERSION` in `install/docker-compose.yml`, which the installer downloads.

@@ -272,12 +272,17 @@ function iconTile(kind) {
   return tile;
 }
 
-function row({ href, tile, icon, title, description, meta, done, total, solvedMark }) {
+function row({ href, tile, icon, title, description, meta, done, total, solvedMark, difficulty }) {
   const node = el(href ? 'a' : 'div', href ? 'row' : 'row soon');
   if (href) node.href = href;
   if (solvedMark) node.classList.add('solved');
   const text = el('span', 'row-text');
-  text.append(el('span', 'row-title', title));
+  const heading = el('span', 'row-title', title);
+  if (difficulty) {
+    heading.append(el('span', `difficulty ${difficulty}`, difficulty));
+    node.dataset.difficulty = difficulty;
+  }
+  text.append(heading);
   if (description) text.append(el('span', 'row-desc', description));
   node.append(icon ? iconTile(icon) : el('span', 'row-tile', tile), text);
   if (meta) {
@@ -416,16 +421,46 @@ function renderSims(exam) {
     [{ grid: true, rows: exam.categories.filter((c) => c.sim).map(categoryRow) }]);
 }
 
+const LEVELS = ['easy', 'medium', 'hard'];
+
+// "Show: All / Easy / Medium / Hard" above a list of scenarios. The choice is kept per account.
+function levelFilter(items, rows) {
+  const key = userKey('difficulty');
+  const bar = el('div', 'levels');
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Difficulty');
+  const buttons = [];
+  const apply = (level) => {
+    try { localStorage.setItem(key, level); } catch {}
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
+    rows.forEach((r) => { r.hidden = level !== 'all' && r.dataset.difficulty !== level; });
+  };
+  for (const level of ['all', ...LEVELS]) {
+    const n = level === 'all' ? items.length : items.filter((q) => q.difficulty === level).length;
+    if (!n && level !== 'all') continue;
+    const b = el('button', 'level', `${level === 'all' ? 'All' : level[0].toUpperCase() + level.slice(1)} ${n}`);
+    b.type = 'button';
+    b.dataset.level = level;
+    b.onclick = () => apply(level);
+    buttons.push(b);
+    bar.append(b);
+  }
+  let saved = 'all';
+  try { saved = localStorage.getItem(key) || 'all'; } catch {}
+  apply(buttons.some((b) => b.dataset.level === saved) ? saved : 'all');
+  return bar;
+}
+
 function renderCategory(c) {
   const done = solved();
-  renderMenu(c.label, `${c.items.length} ${noun(c.items)} · ${progress(c.items)} solved`, [{
-    grid: 2,
-    rows: c.items.map((q, i) => {
-      const node = row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
-        title: q.name, description: q.description, solvedMark: done.has(q.id) });
-      return done.has(q.id) ? withResult(node, q.name, itemResult(q)) : node;
-    }),
-  }]);
+  const rows = c.items.map((q, i) => {
+    const node = row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
+      title: q.name, description: q.description, solvedMark: done.has(q.id), difficulty: q.difficulty });
+    return done.has(q.id) ? withResult(node, q.name, itemResult(q)) : node;
+  });
+  renderMenu(c.label, `${c.items.length} ${noun(c.items)} · ${progress(c.items)} solved`, [{ grid: 2, rows }]);
+  // Only lists of scenarios with levels get the filter.
+  if (c.items.some((q) => q.difficulty)) menu.querySelector('.menu-head').append(levelFilter(c.items, rows));
 }
 
 function setCrumbs(...parts) {

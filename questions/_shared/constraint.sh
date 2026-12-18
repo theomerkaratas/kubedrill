@@ -17,7 +17,17 @@ _frozen() {
 }
 
 # frozen "message" KEY resource namespace jsonpath     the fields are as they were after setup
-frozen() { local m=$1; shift; check "$m" _frozen "$@"; }
+frozen() {
+  local m=$1; shift
+  if _frozen "$@" </dev/null >/dev/null 2>&1; then
+    pass "$m"
+    echo "KIND: constraint"
+  else
+    fail "$m"
+    echo "KIND: constraint"
+    echo "WHY: this was changed, or deleted and created again, but the task says to leave it alone"
+  fi
+}
 
 # What identifies an untouched object: the same object, with no change to its spec
 SAME_SPEC='{.metadata.uid} {.metadata.generation}'

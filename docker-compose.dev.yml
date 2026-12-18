@@ -4,8 +4,15 @@
 #   docker compose -f docker-compose.dev.yml up -d --build
 name: kubedrill-dev
 
+# What the services that don't need more than their own process get.
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
 services:
   frontend:
+    <<: *hardened
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
     build:
       context: .
       dockerfile: frontend/Dockerfile
@@ -13,7 +20,7 @@ services:
       - "127.0.0.1:${LAB_PORT:-8081}:80"
     volumes:
       - ./questions:/questions:ro
-    networks: [default, clusters]
+    networks: [default, lab, clusters]
     depends_on: [env, checker, auth]
 
   env:
@@ -21,12 +28,14 @@ services:
       context: .
       dockerfile: backend/env/Dockerfile
     privileged: true
+    networks: [lab]
     volumes:
       - ./questions:/questions:ro
       - dind-socket:/run/dind
       - dind-data:/var/lib/docker
 
   checker:
+    <<: *hardened
     build:
       context: .
       dockerfile: backend/checker/Dockerfile
@@ -38,6 +47,7 @@ services:
   # Lists and stops the Kubernetes clusters on this machine, for the Clusters button.
   # It has the host's Docker socket, so it is on a network only the frontend shares.
   clusters:
+    <<: *hardened
     build:
       context: .
       dockerfile: backend/checker/Dockerfile
@@ -49,6 +59,7 @@ services:
     networks: [clusters]
 
   auth:
+    <<: *hardened
     build:
       context: .
       dockerfile: backend/auth/Dockerfile
@@ -62,6 +73,8 @@ services:
   # Only the auth service can reach the database. In particular the env service
   # can't, which matters because the lab terminal is a root shell inside it.
   db:
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: kubedrill
@@ -77,6 +90,9 @@ services:
       retries: 20
 
 networks:
+  # The only way to the env service. The lab terminal runs inside it, so it shares this
+  # network with nothing but the frontend.
+  lab:
   db:
     internal: true
   clusters:

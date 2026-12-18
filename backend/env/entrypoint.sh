@@ -3,6 +3,8 @@
 set -u
 rm -f /run/dind/docker.sock /var/run/docker.pid
 
+bash /lab/firewall.sh || { echo "Could not set the network rules; not starting." >&2; exit 1; }
+
 dockerd-entrypoint.sh dockerd --host="$DOCKER_HOST" >/var/log/dockerd.log 2>&1 &
 dockerd_pid=$!
 python3 /lab/server.py &

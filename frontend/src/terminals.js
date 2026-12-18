@@ -100,10 +100,13 @@ function createSession() {
     s.ws.binaryType = 'arraybuffer';
     s.ws.onopen = () => { term.reset(); sendSize(); };
     s.ws.onmessage = (e) => term.write(typeof e.data === 'string' ? e.data : new Uint8Array(e.data));
-    s.ws.onclose = () => {
+    s.ws.onclose = (e) => {
       if (s.closed) return;
       s.ws = null;
-      term.writeln('\x1b[33mNot connected to a lab environment.\x1b[0m');
+      // 1013: the lab refuses more terminals. Say so, instead of blaming the environment.
+      term.writeln(e.code === 1013
+        ? '\x1b[33mToo many terminals are open. Close one, then retry here.\x1b[0m'
+        : '\x1b[33mNot connected to a lab environment.\x1b[0m');
       term.writeln('\x1b[90mPress Enter to retry.\x1b[0m');
     };
   }

@@ -1,42 +1,85 @@
 # KubeDrill: hands-on Kubernetes exam practice. Start it with ./start.sh
-# Images and questions come from https://github.com/theomerkaratas/kubedrill
+# Images come from https://github.com/theomerkaratas/kubedrill. The questions are an image of their own
+# (LAB_VERSION is the lab, LAB_CONTENT the questions); update.sh brings both.
 name: kubedrill
+
+# What the services that don't need more than their own process get.
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
 
 services:
   frontend:
-    image: ghcr.io/theomerkaratas/kubedrill-frontend:${LAB_VERSION:-0.12.0}
+    <<: *hardened
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
+    image: ghcr.io/theomerkaratas/kubedrill-frontend:${LAB_VERSION:-0.13.0}
     ports:
       - "127.0.0.1:${LAB_PORT:-8080}:80"
-    networks: [default, clusters]
+    networks: [default, lab, clusters]
+    environment:
+      LAB_CONTENT: ${LAB_CONTENT:-0.13.0}
+    volumes:
+      - questions:/questions:ro
     depends_on:
-      - env
-      - checker
-      - auth
+      questions:
+        condition: service_completed_successfully
+      env:
+        condition: service_started
+      checker:
+        condition: service_started
+      auth:
+        condition: service_started
     restart: unless-stopped
+
+  # The questions and exams. Copies them into a volume when the lab starts, then exits.
+  # They come in their own image, so they can be updated without the rest: LAB_CONTENT.
+  questions:
+    <<: *hardened
+    image: ghcr.io/theomerkaratas/kubedrill-questions:${LAB_CONTENT:-0.13.0}
+    network_mode: none
+    read_only: true
+    volumes:
+      - questions:/target
+    restart: "no"
 
   # Owns the Kubernetes cluster (kind inside Docker-in-Docker) and serves the web terminal.
   env:
-    image: ghcr.io/theomerkaratas/kubedrill-env:${LAB_VERSION:-0.12.0}
+    image: ghcr.io/theomerkaratas/kubedrill-env:${LAB_VERSION:-0.13.0}
     privileged: true
+    networks: [lab]
+    environment:
+      LAB_CONTENT: ${LAB_CONTENT:-0.13.0}
     volumes:
+      - questions:/questions:ro
       - dind-socket:/run/dind
       - dind-data:/var/lib/docker
+    depends_on:
+      questions:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   # Checks your answers against the cluster.
   checker:
-    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.12.0}
+    <<: *hardened
+    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.13.0}
+    environment:
+      LAB_CONTENT: ${LAB_CONTENT:-0.13.0}
     volumes:
+      - questions:/questions:ro
       - dind-socket:/run/dind
     depends_on:
-      - env
+      questions:
+        condition: service_completed_successfully
+      env:
+        condition: service_started
     restart: unless-stopped
 
   # Lists and stops the Kubernetes clusters on this machine, for the Clusters button.
   # It has the host's Docker socket, so it is on a network only the frontend shares.
   # Delete this service if you don't want that; the button then disappears.
   clusters:
-    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.12.0}
+    <<: *hardened
+    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.13.0}
     command: ["python3", "/lab/clusters.py"]
     environment:
       DOCKER_HOST: unix:///var/run/docker.sock
@@ -47,7 +90,8 @@ services:
 
   # Sign up, sign in and sessions.
   auth:
-    image: ghcr.io/theomerkaratas/kubedrill-auth:${LAB_VERSION:-0.12.0}
+    <<: *hardened
+    image: ghcr.io/theomerkaratas/kubedrill-auth:${LAB_VERSION:-0.13.0}
     environment:
       DATABASE_URL: postgresql://kubedrill:${POSTGRES_PASSWORD:?start the lab with ./start.sh}@db:5432/kubedrill
     networks: [default, db]
@@ -58,6 +102,8 @@ services:
 
   # Only the auth service can reach the database. The lab terminal can't.
   db:
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: kubedrill
@@ -74,12 +120,16 @@ services:
     restart: unless-stopped
 
 networks:
+  # The only way to the env service. The lab terminal runs inside it, so it shares this
+  # network with nothing but the frontend.
+  lab:
   db:
     internal: true
   clusters:
     internal: true
 
 volumes:
+  questions:
   dind-socket:
   dind-data:
   db-data:

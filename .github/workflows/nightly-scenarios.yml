@@ -1,0 +1,85 @@
+name: Nightly scenario check
+
+# Checks that scenarios still work: 40 random CKA scenarios and every ckad, lfcs and sc104
+# one get their setup.sh run in a lab built from main, and their check.sh must fail on the
+# untouched state. Nothing is solved and nothing is changed. See backend/tools/nightly_scenarios.py.
+#
+# The result is the job summary, and one issue titled "Nightly scenario check", opened or
+# updated when something fails and closed when a run is clean.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Seed of the CKA sample (default today's date)"
+        required: false
+      sample:
+        description: How many CKA scenarios
+        default: "40"
+      only:
+        description: Comma-separated scenario ids to run instead of the sample
+        required: false
+      report_issue:
+        description: Open or update the issue
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nightly-scenarios
+  cancel-in-progress: false
+
+jobs:
+  scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the kind node image
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kubedrill-smoke/node.tar
+          key: kind-node-${{ hashFiles('questions/manifest.json') }}
+      - name: Check scenarios
+        id: run
+        env:
+          SEED: ${{ inputs.seed }}
+          SAMPLE: ${{ inputs.sample }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          export SMOKE_NODE_TAR="$HOME/.cache/kubedrill-smoke/node.tar"
+          args=(--sample "${SAMPLE:-40}" --budget-minutes 290)
+          [ -z "$SEED" ] || args+=(--seed "$SEED")
+          [ -z "$ONLY" ] || args+=(--only "$ONLY")
+          bash backend/tools/nightly_scenarios.sh "${args[@]}"
+      - name: Issue
+        if: always() && (github.event_name == 'schedule' || inputs.report_issue)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.run.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Nightly scenario check
+        run: |
+          if [ -s nightly-report.md ]; then
+            report=$(cat nightly-report.md)
+          else
+            report="## $TITLE"$'\n\n'"The run produced no report: the lab did not start, or the job was cut short."
+          fi
+          printf '%s\n\n[Run log](%s)\n' "$report" "$RUN_URL" > issue.md
+          number=$(gh issue list --state all --limit 100 --search "\"$TITLE\" in:title" \
+            --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [ "$OUTCOME" = success ]; then
+            if [ -n "$number" ] && [ "$(gh issue view "$number" --json state --jq .state)" = OPEN ]; then
+              gh issue comment "$number" --body-file issue.md
+              gh issue close "$number" --comment "The last run was clean."
+            fi
+          elif [ -n "$number" ]; then
+            gh issue edit "$number" --body-file issue.md
+            gh issue reopen "$number" 2>/dev/null || true
+          else
+            gh issue create --title "$TITLE" --body-file issue.md
+          fi

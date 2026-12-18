@@ -2,7 +2,7 @@
 
 Hands-on practice for the Kubernetes certifications, running on your own machine. Every scenario has a task, a real cluster with a web terminal, and an automatic check of your answer.
 
-Currently: **CKA** scenarios and twelve exam simulators (17 tasks each, on one screen), **CKAD** scenarios for the five domains of the curriculum, **SC104** (Developing Helm Charts) scenarios, and multiple-choice practice questions for **KCNA**, **PCA**, **CNPA** and **KCSA**, with a timed KCSA exam simulator. CKS and Terraform Associate (004) are planned.
+Currently: **CKA** scenarios and twelve exam simulators (17 tasks each, on one screen), **CKAD** scenarios for the five domains of the curriculum, **SC104** (Developing Helm Charts) scenarios, **LFCS** (Linux system administration) scenarios that you solve as root on the lab node, and multiple-choice practice questions for **KCNA**, **PCA**, **CNPA**, **KCSA**, **TF004** (Terraform Associate 004) and **LFCA**, with a timed KCSA exam simulator. CKS is planned.
 
 ## Use it
 

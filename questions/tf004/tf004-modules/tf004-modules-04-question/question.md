@@ -1,0 +1,10 @@
+How does the root module use a value from a child module?
+
+- [ ] Directly, with `<name>.<resource>.<attribute>`
+- [x] Through an output of the child module: `module.<name>.<output>`
+- [ ] Through a variable of the root module
+- [ ] The child module's resources are in the root namespace
+
+---
+
+A module hides its resources. Only outputs are visible from the outside.

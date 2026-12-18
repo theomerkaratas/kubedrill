@@ -29,10 +29,11 @@
       <ol class="env-log" id="env-details-log" aria-label="Steps"></ol>
       <button type="button" class="env-copy" id="env-details-copy" hidden>Copy logs</button>
     </div>
-    <button type="button" id="clusters-button" popovertarget="clusters" aria-haspopup="dialog" hidden>Clusters</button>
+    <button type="button" id="clusters-button" popovertarget="clusters" aria-haspopup="dialog">Clusters</button>
     <div class="popover clusters" id="clusters" popover role="dialog" aria-labelledby="clusters-title">
       <h2 id="clusters-title">Running clusters</h2>
       <ul id="clusters-list"></ul>
+      <p id="clusters-loading" role="status" hidden>Loading clusters...</p>
       <p id="clusters-empty" hidden>No clusters are running.</p>
       <p id="clusters-note" role="status"></p>
     </div>

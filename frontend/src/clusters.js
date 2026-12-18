@@ -1,6 +1,6 @@
 // "Clusters" in the top bar: the Kubernetes clusters running on this machine, with a way
-// to stop the ones that are only eating CPU. The button stays hidden where the backend
-// for it isn't running.
+// to stop the ones that are only eating CPU. The button is always there. The list is loaded
+// when it is opened, and says so while it does.
 const $ = (id) => document.getElementById(id);
 const stopping = new Set();
 let timer = null;
@@ -53,6 +53,7 @@ async function refresh() {
     if (mine !== request) return;
     note(`Could not load the clusters: ${err.message}`);
   }
+  $('clusters-loading').hidden = true;
   if ($('clusters').matches(':popover-open')) timer = setTimeout(refresh, 5000);
 }
 
@@ -73,15 +74,15 @@ async function stop(cluster, clusters) {
   refresh();
 }
 
-export async function initClusters() {
+export function initClusters() {
   $('clusters').addEventListener('toggle', (e) => {
     clearTimeout(timer);
     if (e.newState !== 'open') return;
+    // The button is always there. The list is fetched when it is opened, so say so while it loads.
     note('');
+    $('clusters-list').replaceChildren();
+    $('clusters-empty').hidden = true;
+    $('clusters-loading').hidden = false;
     refresh();
   });
-  try {
-    const res = await fetch('/api/clusters', { cache: 'no-store' });
-    $('clusters-button').hidden = !res.ok;
-  } catch { /* stays hidden */ }
 }

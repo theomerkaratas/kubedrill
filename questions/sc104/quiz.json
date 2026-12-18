@@ -343,6 +343,116 @@
      ],
      "answer": 2,
      "why": "The program reads the manifests on standard input and writes the result to standard output."
+    },
+    {
+     "text": "Which command shows the history of a release, with the chart version of every revision?",
+     "options": [
+      "`helm log <release>`",
+      "`helm history <release>`",
+      "`helm get history <release>`",
+      "`helm status --revisions <release>`"
+     ],
+     "answer": 1,
+     "why": "It lists each revision with its status, chart and description."
+    },
+    {
+     "text": "What does `helm get values <release> --all` print?",
+     "options": [
+      "The user-supplied values merged with the chart defaults",
+      "Only the values passed with `--set`",
+      "The values of every release in the namespace",
+      "The values of the chart as it is in the repository"
+     ],
+     "answer": 0,
+     "why": "Without `--all` you only get the values the user supplied."
+    },
+    {
+     "text": "You pass `-f a.yaml -f b.yaml`, and both set `replicas`. Which one wins?",
+     "options": [
+      "`a.yaml`, because the first file is read first",
+      "Neither, Helm stops with a conflict error",
+      "The one with the larger number",
+      "`b.yaml`, because later files override earlier ones"
+     ],
+     "answer": 3,
+     "why": "Files are merged in the order given, from left to right."
+    },
+    {
+     "text": "How do you set the key `app.kubernetes.io/name` with `--set`?",
+     "options": [
+      "`--set labels.app.kubernetes.io/name=web`",
+      "`--set labels[app.kubernetes.io/name]=web`",
+      "`--set 'labels.app\\.kubernetes\\.io/name=web'`",
+      "`--set labels:app.kubernetes.io/name=web`"
+     ],
+     "answer": 2,
+     "why": "Dots are path separators, so you escape them with a backslash."
+    },
+    {
+     "text": "How do you set the second item of a list called `hosts`?",
+     "options": [
+      "`--set hosts.1=example.org`",
+      "`--set hosts[1]=example.org`",
+      "`--set hosts(1)=example.org`",
+      "`--set hosts#1=example.org`"
+     ],
+     "answer": 1,
+     "why": "Lists are indexed from zero, so `[1]` is the second item."
+    },
+    {
+     "text": "What does the file `values.schema.json` do when a user runs `helm install`?",
+     "options": [
+      "Helm validates the final values against it and stops on a mismatch",
+      "It provides the default values of the chart",
+      "It lists the values that are shown in `helm show values`",
+      "It is rendered as a template"
+     ],
+     "answer": 0,
+     "why": "The same check also runs for `helm lint`, `helm template` and `helm upgrade`."
+    },
+    {
+     "text": "What does `helm upgrade --install web ./chart` do?",
+     "options": [
+      "Upgrades the release and then installs it a second time",
+      "Installs the chart under a new name every time",
+      "Fails if the release already exists",
+      "Installs the release if it doesn't exist, and upgrades it if it does"
+     ],
+     "answer": 3,
+     "why": "It is the usual command for pipelines that run again and again."
+    },
+    {
+     "text": "What does `helm upgrade --reset-then-reuse-values` do?",
+     "options": [
+      "Deletes all values of the release",
+      "Reuses only the values of the last release and ignores new chart defaults",
+      "Resets to the chart's new defaults, then reapplies the values of the last release and the ones on the command line",
+      "Resets the values but ignores the command line"
+     ],
+     "answer": 2,
+     "why": "It avoids the problem of `--reuse-values`, which ignores new defaults of the chart."
+    },
+    {
+     "text": "What happens when `--set replicas=3` and `-f values.yaml` with `replicas: 5` are both given?",
+     "options": [
+      "`replicas` is 5, because files win over flags",
+      "`replicas` is 3, because `--set` has the highest priority",
+      "`replicas` is 8, the two are added",
+      "Helm stops and asks which one to use"
+     ],
+     "answer": 1,
+     "why": "`--set` overrides every values file."
+    },
+    {
+     "text": "How do you write the value `true` as a string with `--set`?",
+     "options": [
+      "`--set-string enabled=true`",
+      "`--set enabled='true'`",
+      "`--set enabled=\"true\"`",
+      "`--set-text enabled=true`"
+     ],
+     "answer": 0,
+     "why": "Shell quotes disappear before Helm sees the value, so `--set` still parses it as a boolean."
     }
    ]
   },
@@ -689,6 +799,116 @@
      ],
      "answer": 2,
      "why": "`child` is the key in the subchart, `parent` the key in the parent's values."
+    },
+    {
+     "text": "Which file holds the `dependencies` list in a chart with `apiVersion: v1`?",
+     "options": [
+      "`requirements.yaml`",
+      "`Chart.lock`",
+      "`dependencies.yaml`",
+      "`values.yaml`"
+     ],
+     "answer": 0,
+     "why": "Charts with `apiVersion: v2` declare them in `Chart.yaml` instead."
+    },
+    {
+     "text": "Which field of a dependency sets its exact name in `charts/`?",
+     "options": [
+      "`alias`, which must match the chart",
+      "`release`, which must match the Helm release",
+      "`path`, which points to the folder",
+      "`name`, which must match the name of the chart"
+     ],
+     "answer": 3,
+     "why": "`alias` changes the name under which the chart is used, not the chart that is fetched."
+    },
+    {
+     "text": "A parent chart sets `mariadb.auth.rootPassword` in its `values.yaml`. Where does the value end up?",
+     "options": [
+      "In the `.Values.mariadb.auth.rootPassword` of the subchart",
+      "In the `.Values.global.auth.rootPassword` of every chart",
+      "In the `.Values.auth.rootPassword` of the `mariadb` subchart",
+      "Nowhere, a subchart can't be configured from the parent"
+     ],
+     "answer": 2,
+     "why": "The subchart sees the values below its own name as its top level."
+    },
+    {
+     "text": "What is the difference between `condition` and `tags` on a dependency?",
+     "options": [
+      "`tags` are checked first, and `condition` is never used then",
+      "`condition` reads one value path, `tags` switch groups of dependencies on and off",
+      "`condition` takes a list of values, `tags` takes a single value",
+      "They are the same, but `tags` only works in `Chart.lock`"
+     ],
+     "answer": 1,
+     "why": "Tags let one flag control several dependencies at once."
+    },
+    {
+     "text": "Which command rebuilds `charts/` exactly as `Chart.lock` says?",
+     "options": [
+      "`helm dependency build`",
+      "`helm dependency update`",
+      "`helm dependency lock`",
+      "`helm dependency pull`"
+     ],
+     "answer": 0,
+     "why": "`update` resolves the constraints again and rewrites the lock file."
+    },
+    {
+     "text": "What does `helm dependency list` show?",
+     "options": [
+      "Only the dependencies that are installed in the cluster",
+      "The charts that depend on the current chart",
+      "The versions that exist in the repository",
+      "The dependencies, their versions and whether they are present in `charts/`"
+     ],
+     "answer": 3,
+     "why": "A missing one is shown as `missing`, and an old one as `wrong version`."
+    },
+    {
+     "text": "A parent and a subchart both define a value called `global.region`. What does the subchart see?",
+     "options": [
+      "Its own value, because subcharts never read the parent",
+      "A merged list of both values",
+      "The value of the parent, because `global` is shared with all subcharts",
+      "An error, because the key is defined twice"
+     ],
+     "answer": 2,
+     "why": "`global` is the only top-level key that reaches every subchart."
+    },
+    {
+     "text": "What is the purpose of `export` in an `import-values` entry?",
+     "options": [
+      "It publishes the value to the Helm repository",
+      "It names the key in the child's `exports` that is copied into the parent",
+      "It exports the values to a file on disk",
+      "It marks the value as private to the child"
+     ],
+     "answer": 1,
+     "why": "A child can list the values that parents may import under `exports`."
+    },
+    {
+     "text": "Which version constraint matches `1.4.2`, `1.9.0` and `1.4.9`, but not `2.0.0`?",
+     "options": [
+      "`^1.4.0`",
+      "`~1.4.0`",
+      "`1.4.x`",
+      "`=1.4.0`"
+     ],
+     "answer": 0,
+     "why": "The caret allows changes that don't alter the left-most non-zero part."
+    },
+    {
+     "text": "What is wrong with `repository: https://charts.example.com` if you never ran `helm repo add` for it?",
+     "options": [
+      "The dependency can never be downloaded",
+      "The URL must be an `@alias`",
+      "It only works for OCI registries",
+      "Nothing: `helm dependency update` can fetch from a URL you haven't added"
+     ],
+     "answer": 3,
+     "why": "Only the `@alias` form needs the repository to be added first."
     }
    ]
   },
@@ -1035,6 +1255,116 @@
      ],
      "answer": 2,
      "why": "Jobs allow `Never` and `OnFailure`."
+    },
+    {
+     "text": "Which hook runs after all resources of an upgrade have been updated?",
+     "options": [
+      "`pre-upgrade`",
+      "`post-upgrade`",
+      "`post-install`",
+      "`post-rollback`"
+     ],
+     "answer": 1,
+     "why": "`post-upgrade` runs after the release has been upgraded."
+    },
+    {
+     "text": "Which hook runs when you run `helm rollback`, before anything is changed?",
+     "options": [
+      "`pre-rollback`",
+      "`pre-upgrade`",
+      "`post-rollback`",
+      "`pre-delete`"
+     ],
+     "answer": 0,
+     "why": "The `post-rollback` hook runs after the rollback has finished."
+    },
+    {
+     "text": "Which hook runs after a release has been deleted by `helm uninstall`?",
+     "options": [
+      "`pre-delete`",
+      "`post-uninstall`",
+      "`delete-succeeded`",
+      "`post-delete`"
+     ],
+     "answer": 3,
+     "why": "Helm names its hooks pre-/post- followed by install, upgrade, delete or rollback."
+    },
+    {
+     "text": "What sorts hooks that have different weights?",
+     "options": [
+      "Descending order of weight, so a higher number runs first",
+      "The alphabetical order of the template names",
+      "Ascending order of weight, so a lower number runs first",
+      "The order in which `kubectl` creates them"
+     ],
+     "answer": 2,
+     "why": "Weights can be negative, and hooks with an equal weight are sorted by kind and name."
+    },
+    {
+     "text": "What does the hook annotation `helm.sh/hook-delete-policy: before-hook-creation` do?",
+     "options": [
+      "Deletes the hook resource before it is created for the first time",
+      "Deletes the previous hook resource before a new one is launched",
+      "Deletes the release before the hook runs",
+      "Keeps the hook resource forever"
+     ],
+     "answer": 1,
+     "why": "It is the default policy, and it avoids `already exists` errors on reruns."
+    },
+    {
+     "text": "Who manages a hook resource after Helm created it?",
+     "options": [
+      "Nobody: Helm doesn't track it as part of the release, so it isn't deleted by `helm uninstall`",
+      "Helm, which deletes it on `helm uninstall`",
+      "The Job controller, which deletes it after the run",
+      "The Kubernetes garbage collector, always after one hour"
+     ],
+     "answer": 0,
+     "why": "Use a delete policy or a TTL so hook resources don't pile up."
+    },
+    {
+     "text": "In which order do the `pre-install` hooks run in relation to the templates of the release?",
+     "options": [
+      "They run in parallel with the other resources",
+      "They run after the other resources are ready",
+      "They run only if the other resources fail",
+      "They run first, and Helm waits for them before it creates the other resources"
+     ],
+     "answer": 3,
+     "why": "A failed pre-install hook stops the installation."
+    },
+    {
+     "text": "Can a hook be a plain ConfigMap or Secret that another hook needs?",
+     "options": [
+      "No, only Jobs and Pods can be hooks",
+      "No, a ConfigMap is always created last",
+      "Yes, and a lower weight makes it appear first",
+      "Yes, but only with the delete policy `hook-failed`"
+     ],
+     "answer": 2,
+     "why": "Any resource kind can be a hook, and weights order them."
+    },
+    {
+     "text": "What does `helm test --logs` do?",
+     "options": [
+      "Writes the test results to a file",
+      "Prints the logs of the test Pods after the run",
+      "Enables debug logging in the cluster",
+      "Deletes the test Pods after the run"
+     ],
+     "answer": 1,
+     "why": "It helps to see why a test failed."
+    },
+    {
+     "text": "What does `helm install --no-hooks` do?",
+     "options": [
+      "Skips every hook of the release",
+      "Installs only the hooks",
+      "Skips only the `pre-install` hooks",
+      "Runs the hooks but doesn't wait for them"
+     ],
+     "answer": 0,
+     "why": "The flag is also available on upgrade, rollback and uninstall."
     }
    ]
   },
@@ -1381,6 +1711,116 @@
      ],
      "answer": 2,
      "why": "The chart `version` must be a SemVer 2 version, with major, minor and patch."
+    },
+    {
+     "text": "What is the name of the file that `helm package` creates for the chart `web` version `1.2.0`?",
+     "options": [
+      "`web.tgz`",
+      "`web-chart-1.2.0.zip`",
+      "`1.2.0-web.tar`",
+      "`web-1.2.0.tgz`"
+     ],
+     "answer": 3,
+     "why": "The name is the chart name and the version from `Chart.yaml`."
+    },
+    {
+     "text": "Which `helm package` flag sets the output directory?",
+     "options": [
+      "`--output`",
+      "`--target`",
+      "`--destination`",
+      "`--dir`"
+     ],
+     "answer": 2,
+     "why": "The short form is `-d`."
+    },
+    {
+     "text": "What does `--url` do in `helm repo index . --url https://charts.example.com`?",
+     "options": [
+      "It uploads the index to that address",
+      "It sets the base URL that is written into the chart entries of `index.yaml`",
+      "It tells Helm which server to sign in to",
+      "It checks that the URL is reachable"
+     ],
+     "answer": 1,
+     "why": "Helm clients download the charts from the URLs in `index.yaml`."
+    },
+    {
+     "text": "What do you need to publish a classic chart repository on GitHub Pages?",
+     "options": [
+      "The packaged charts and an `index.yaml`, served over HTTP",
+      "A running Tiller",
+      "A Docker image of every chart",
+      "A special Helm server"
+     ],
+     "answer": 0,
+     "why": "A chart repository is only static files."
+    },
+    {
+     "text": "How do you push the package `web-1.2.0.tgz` to the registry `registry.example.com/charts`?",
+     "options": [
+      "`helm upload web-1.2.0.tgz registry.example.com/charts`",
+      "`helm push oci://registry.example.com/charts web-1.2.0.tgz`",
+      "`helm repo push web-1.2.0.tgz registry.example.com/charts`",
+      "`helm push web-1.2.0.tgz oci://registry.example.com/charts`"
+     ],
+     "answer": 3,
+     "why": "The chart name and version come from the package, so the URL stops at the repository."
+    },
+    {
+     "text": "Which tag does a chart get in an OCI registry?",
+     "options": [
+      "The latest tag, always",
+      "Its `appVersion`",
+      "Its chart version",
+      "A random hash"
+     ],
+     "answer": 2,
+     "why": "That is why the version must be a valid SemVer that is also a valid tag."
+    },
+    {
+     "text": "What does `helm show readme oci://registry.example.com/charts/web` do?",
+     "options": [
+      "Installs the chart and prints its README",
+      "Prints the README of the chart without installing it",
+      "Shows the README of the registry",
+      "Pushes the README to the registry"
+     ],
+     "answer": 1,
+     "why": "`show` also works for `chart`, `values`, `crds` and `all`."
+    },
+    {
+     "text": "Where does `helm verify` look for the signature?",
+     "options": [
+      "In a `.prov` file next to the package",
+      "In the `Chart.yaml` of the package",
+      "In the Kubernetes Secret of the release",
+      "In a hidden folder of the registry"
+     ],
+     "answer": 0,
+     "why": "`helm package --sign` creates the provenance file."
+    },
+    {
+     "text": "What does `helm repo remove` do?",
+     "options": [
+      "Uninstalls all releases from that repository",
+      "Deletes the repository on the server",
+      "Deletes the cached index files from the server",
+      "Removes a repository from your local list, without touching the releases"
+     ],
+     "answer": 3,
+     "why": "Installed releases keep working, since they don't depend on the repository."
+    },
+    {
+     "text": "What is a good way to make a breaking change to a published chart?",
+     "options": [
+      "Change the files and keep the version",
+      "Delete the old version from the repository and push again",
+      "Increase the major version, and document it",
+      "Change only `appVersion`"
+     ],
+     "answer": 2,
+     "why": "SemVer expects the major version to change for breaking changes."
     }
    ]
   },
@@ -1727,6 +2167,116 @@
      ],
      "answer": 2,
      "why": "`indent` would indent but not start a new line."
+    },
+    {
+     "text": "What does `{{ .Values.image.tag | default .Chart.AppVersion }}` return when `image.tag` is empty?",
+     "options": [
+      "An empty string",
+      "The version of the chart",
+      "The `appVersion` of the chart",
+      "An error, because the tag is empty"
+     ],
+     "answer": 2,
+     "why": "`default` returns its first argument when the piped value is empty."
+    },
+    {
+     "text": "Which expression turns the string `web` into `WEB`?",
+     "options": [
+      "`{{ upper(\"web\") }}`",
+      "`{{ \"web\" | upper }}`",
+      "`{{ \"web\".upper }}`",
+      "`{{ toUpper \"web\" 1 }}`"
+     ],
+     "answer": 1,
+     "why": "Functions take the value as their last argument, so they work after a pipe."
+    },
+    {
+     "text": "What does `{{ range $i, $h := .Values.hosts }}` give you?",
+     "options": [
+      "The index in `$i` and the item in `$h`",
+      "The key in `$i` and the value in `$h`, for lists only",
+      "The item in `$i` and the index in `$h`",
+      "A copy of the whole list in both"
+     ],
+     "answer": 0,
+     "why": "For a map, the first variable is the key."
+    },
+    {
+     "text": "What does `{{- if not .Values.enabled }}` check?",
+     "options": [
+      "That `enabled` is exactly the string `not`",
+      "That `enabled` exists",
+      "That `enabled` is a number",
+      "That `enabled` is false, empty or not set"
+     ],
+     "answer": 3,
+     "why": "`not` negates the truth of a value."
+    },
+    {
+     "text": "How do you compare two values for equality in a template?",
+     "options": [
+      "`{{ if .Values.env == \"prod\" }}`",
+      "`{{ if equal .Values.env \"prod\" }}`",
+      "`{{ if eq .Values.env \"prod\" }}`",
+      "`{{ if .Values.env = \"prod\" }}`"
+     ],
+     "answer": 2,
+     "why": "Templates use prefix functions such as `eq`, `ne`, `lt` and `gt`."
+    },
+    {
+     "text": "What does `{{ include \"web.labels\" . | nindent 4 }}` do?",
+     "options": [
+      "Includes the file `web.labels` from disk",
+      "Renders the named template, and puts it on a new line indented by four spaces",
+      "Renders the template without any indentation",
+      "Indents it by four spaces on the same line"
+     ],
+     "answer": 1,
+     "why": "`nindent` starts with a newline, so the output starts on its own line."
+    },
+    {
+     "text": "What does `.Files.Get \"config.ini\"` return?",
+     "options": [
+      "The content of the file `config.ini` in the chart",
+      "The path of the file",
+      "A list of all files in the chart",
+      "The file from the Pod's container"
+     ],
+     "answer": 0,
+     "why": "Files listed in `.helmignore` are not available."
+    },
+    {
+     "text": "What does `{{ $name := .Release.Name }}` do?",
+     "options": [
+      "Changes the name of the release",
+      "Defines a global variable for all templates",
+      "Prints the release name",
+      "Defines a variable that you can use later in the same scope"
+     ],
+     "answer": 3,
+     "why": "Use `=` to change a variable that was already declared."
+    },
+    {
+     "text": "What does the function `b64enc` do?",
+     "options": [
+      "Decodes a Base64 string",
+      "Encrypts a string",
+      "Encodes a string with Base64",
+      "Converts a number to binary"
+     ],
+     "answer": 2,
+     "why": "Secrets in a manifest need their values encoded with it, unless you use `stringData`."
+    },
+    {
+     "text": "What does `helm template` do with the `lookup` function?",
+     "options": [
+      "It asks the cluster that your kubeconfig points to",
+      "It returns an empty result, because it has no cluster to ask",
+      "It fails with an error",
+      "It returns the values of the last release"
+     ],
+     "answer": 1,
+     "why": "Use `--dry-run=server` to try `lookup` against a real cluster."
     }
    ]
   },
@@ -2073,6 +2623,116 @@
      ],
      "answer": 2,
      "why": "The `-` makes it read from standard input."
+    },
+    {
+     "text": "What does `helm lint` NOT check?",
+     "options": [
+      "Whether `Chart.yaml` is valid",
+      "Whether the templates can be rendered",
+      "Whether the chart follows basic conventions",
+      "Whether the rendered resources are accepted by a live cluster"
+     ],
+     "answer": 3,
+     "why": "For that you use `helm install --dry-run=server`, or `kubectl apply --dry-run=server`."
+    },
+    {
+     "text": "Which flag gives `helm lint` values to render the chart with?",
+     "options": [
+      "`--values-only`",
+      "`--with-values`",
+      "`--set` or `-f`",
+      "`--render`"
+     ],
+     "answer": 2,
+     "why": "Without them, lint only sees the defaults of the chart."
+    },
+    {
+     "text": "What is a use of `helm template --validate`?",
+     "options": [
+      "It signs the chart",
+      "It validates the rendered manifests against the API of the cluster",
+      "It validates the YAML syntax of `values.yaml` only",
+      "It checks the chart for new versions"
+     ],
+     "answer": 1,
+     "why": "The flag needs a connection to a cluster."
+    },
+    {
+     "text": "What does `helm get notes <release>` print?",
+     "options": [
+      "The rendered NOTES.txt of the release",
+      "The release notes of the chart on Artifact Hub",
+      "The changes between two revisions",
+      "The events of the release"
+     ],
+     "answer": 0,
+     "why": "It is the text you saw after the installation."
+    },
+    {
+     "text": "A release is in the status `pending-install` for a long time. What is a possible cause?",
+     "options": [
+      "The chart has no `README.md`",
+      "Its repository is not in the local list",
+      "The release name is too short",
+      "A hook or a resource isn't becoming ready, or the install was interrupted"
+     ],
+     "answer": 3,
+     "why": "Check the Pods and hooks, and the events of the namespace."
+    },
+    {
+     "text": "An upgrade fails with `another operation (install/upgrade/rollback) is in progress`. What happened?",
+     "options": [
+      "Two users have the same kubeconfig",
+      "The chart has duplicate templates",
+      "An earlier operation was interrupted, and the release is still locked in a pending state",
+      "The cluster is out of memory"
+     ],
+     "answer": 2,
+     "why": "Roll back to the last good revision, or uninstall, then try again."
+    },
+    {
+     "text": "What is a way to compare what an upgrade would change?",
+     "options": [
+      "`helm compare`",
+      "The `helm diff` plugin",
+      "`helm status --diff`",
+      "`helm get diff`"
+     ],
+     "answer": 1,
+     "why": "`helm diff upgrade` shows the difference between the live release and the new manifests."
+    },
+    {
+     "text": "What does `helm get manifest <release> | kubectl apply --dry-run=server -f -` check?",
+     "options": [
+      "That the cluster would accept the manifests of the release",
+      "That the release exists",
+      "That the chart is signed",
+      "That the hooks have run"
+     ],
+     "answer": 0,
+     "why": "A server-side dry run runs the validation and the admission, without saving anything."
+    },
+    {
+     "text": "What does `helm rollback <release> 0` do?",
+     "options": [
+      "Rolls back to the first revision",
+      "Deletes the release",
+      "Does nothing, because 0 is not a revision",
+      "Rolls back to the previous revision"
+     ],
+     "answer": 3,
+     "why": "Revision `0` is shorthand for the one before the current one."
+    },
+    {
+     "text": "Which output tells you why a Pod of a release doesn't start?",
+     "options": [
+      "`helm lint`",
+      "`helm get values`",
+      "`kubectl describe pod` and its events",
+      "`helm show chart`"
+     ],
+     "answer": 2,
+     "why": "Helm only applies the manifests, so Kubernetes explains runtime problems."
     }
    ]
   },
@@ -2419,6 +3079,116 @@
      ],
      "answer": 2,
      "why": "Artifact Hub reads its keys from the chart annotations."
+    },
+    {
+     "text": "Which value of `type` marks a chart as an application?",
+     "options": [
+      "`app`",
+      "`application`",
+      "`standard`",
+      "`release`"
+     ],
+     "answer": 1,
+     "why": "`application` is the default, and the other type is `library`."
+    },
+    {
+     "text": "What does `helm create mychart` put in `templates/`?",
+     "options": [
+      "Sample templates, helpers, a test and NOTES.txt",
+      "Nothing, the folder is empty",
+      "Only a Deployment",
+      "A copy of the nginx chart from Artifact Hub"
+     ],
+     "answer": 0,
+     "why": "The sample chart deploys nginx and is a good start."
+    },
+    {
+     "text": "Which field of `Chart.yaml` holds the version of the application inside the chart?",
+     "options": [
+      "`version`",
+      "`appRelease`",
+      "`imageTag`",
+      "`appVersion`"
+     ],
+     "answer": 3,
+     "why": "`version` is the version of the chart itself."
+    },
+    {
+     "text": "What does `helm show values <chart>` print?",
+     "options": [
+      "The values of the running release",
+      "The schema of the chart",
+      "The default `values.yaml` of the chart",
+      "The values of all dependencies installed"
+     ],
+     "answer": 2,
+     "why": "It also works with a chart from a repository."
+    },
+    {
+     "text": "What is the purpose of the `icon` field in `Chart.yaml`?",
+     "options": [
+      "A file in `templates/` that is installed as a ConfigMap",
+      "A URL of an image that tools show next to the chart",
+      "The logo that Helm prints after install",
+      "The image of the application's container"
+     ],
+     "answer": 1,
+     "why": "Artifact Hub and dashboards use it."
+    },
+    {
+     "text": "Which fields can an entry of `maintainers` in `Chart.yaml` hold?",
+     "options": [
+      "`name`, `email` and `url`",
+      "`user`, `group` and `token`",
+      "`login` and `password`",
+      "`repo` and `branch`"
+     ],
+     "answer": 0,
+     "why": "Only `name` is required."
+    },
+    {
+     "text": "Which file lets you list files that must not be put in the package?",
+     "options": [
+      "`.gitignore`",
+      "`Chart.lock`",
+      "`values.schema.json`",
+      "`.helmignore`"
+     ],
+     "answer": 3,
+     "why": "It works like a `.gitignore`."
+    },
+    {
+     "text": "What happens to a template file that doesn't produce any YAML, like a file that is all `{{ if false }}`?",
+     "options": [
+      "The install fails with an empty manifest error",
+      "Helm creates an empty ConfigMap for it",
+      "Helm skips it",
+      "It is only skipped with `--no-hooks`"
+     ],
+     "answer": 2,
+     "why": "Empty rendered files are ignored."
+    },
+    {
+     "text": "Where can you document how to use a chart, for people who open it?",
+     "options": [
+      "`NOTES.md` in `templates/`",
+      "`README.md` in the chart's root",
+      "`docs.yaml` in the chart's root",
+      "`Chart.lock`"
+     ],
+     "answer": 1,
+     "why": "Artifact Hub and `helm show readme` use it."
+    },
+    {
+     "text": "Which `type` of chart can be listed in `dependencies` but has no installable resources of its own?",
+     "options": [
+      "`library`",
+      "`application`",
+      "`umbrella`",
+      "`meta`"
+     ],
+     "answer": 0,
+     "why": "A library chart only provides named templates to other charts."
     }
    ]
   }

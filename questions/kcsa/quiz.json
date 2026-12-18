@@ -335,6 +335,116 @@
      ],
      "answer": 2,
      "why": "Severities are `UNKNOWN`, `LOW`, `MEDIUM`, `HIGH` and `CRITICAL`."
+    },
+    {
+     "text": "What is the purpose of a compliance audit?",
+     "options": [
+      "To find new vulnerabilities in the code",
+      "To speed up deployments",
+      "To check and document that controls meet the requirements of a standard or law",
+      "To replace the security team"
+     ],
+     "answer": 2,
+     "why": "The result is evidence for auditors and customers."
+    },
+    {
+     "text": "What does a control framework such as NIST CSF organize?",
+     "options": [
+      "Container images into layers",
+      "Security activities into functions such as identify, protect, detect, respond and recover",
+      "Kubernetes objects into namespaces",
+      "Network traffic into zones"
+     ],
+     "answer": 1,
+     "why": "Version 2.0 adds a sixth function, govern."
+    },
+    {
+     "text": "What does the CIS Benchmark give you for Kubernetes?",
+     "options": [
+      "A list of recommended settings, with checks and fixes",
+      "A certificate for your cluster",
+      "A tool that signs images",
+      "A managed cluster service"
+     ],
+     "answer": 0,
+     "why": "kube-bench runs its checks."
+    },
+    {
+     "text": "Which of these is a Kubernetes feature that helps you prove who did what in the cluster?",
+     "options": [
+      "Resource quotas",
+      "Horizontal Pod autoscaling",
+      "Pod topology spread",
+      "Audit logging"
+     ],
+     "answer": 3,
+     "why": "Audit logs record requests to the API server."
+    },
+    {
+     "text": "What does the principle of evidence collection mean for compliance?",
+     "options": [
+      "You only state that a control exists",
+      "You delete logs to save space",
+      "You keep records that show a control worked, such as logs and scan reports",
+      "You rely on memory of the team"
+     ],
+     "answer": 2,
+     "why": "Auditors ask for proof, not statements."
+    },
+    {
+     "text": "What does GDPR's data minimization principle ask for?",
+     "options": [
+      "Collect as much data as possible",
+      "Collect and keep only the personal data that you need",
+      "Store all data in one cluster",
+      "Encrypt only the backups"
+     ],
+     "answer": 1,
+     "why": "It is one of the principles of Article 5."
+    },
+    {
+     "text": "Which control helps with the requirement to protect data at rest?",
+     "options": [
+      "Encrypting Secrets and volumes",
+      "Using more replicas",
+      "Adding liveness probes",
+      "Using a larger node size"
+     ],
+     "answer": 0,
+     "why": "Encryption at rest is asked for by many standards."
+    },
+    {
+     "text": "What does a security policy such as Pod Security Admission give you for compliance?",
+     "options": [
+      "A report about last year",
+      "A list of employees",
+      "A faster network",
+      "Automatic enforcement of a rule, instead of a document that people must follow"
+     ],
+     "answer": 3,
+     "why": "Enforced controls are easier to prove than manual ones."
+    },
+    {
+     "text": "What is a risk assessment?",
+     "options": [
+      "Installing a firewall",
+      "Writing a backup plan",
+      "Finding threats and weaknesses, and rating their likelihood and impact",
+      "Training users to type faster"
+     ],
+     "answer": 2,
+     "why": "The result decides which controls you need first."
+    },
+    {
+     "text": "What is drift in the context of cluster compliance?",
+     "options": [
+      "A faster rollout",
+      "The live state of the cluster moves away from the approved configuration",
+      "A network delay",
+      "An old API version"
+     ],
+     "answer": 1,
+     "why": "GitOps and policy engines detect and correct it."
     }
    ]
   },
@@ -677,6 +787,116 @@
      ],
      "answer": 2,
      "why": "Pair it with `authorization.mode: Webhook`."
+    },
+    {
+     "text": "Which port does the kubelet API use by default?",
+     "options": [
+      "6443",
+      "2379",
+      "10250",
+      "10257"
+     ],
+     "answer": 2,
+     "why": "The API server uses 6443, and etcd uses 2379."
+    },
+    {
+     "text": "Which ports does etcd use in a default kubeadm setup?",
+     "options": [
+      "6443 and 6444",
+      "2379 for clients and 2380 for peers",
+      "10250 and 10255",
+      "8080 and 8443"
+     ],
+     "answer": 1,
+     "why": "Both should be limited to the control plane nodes."
+    },
+    {
+     "text": "Which flag of the API server turns on extra admission plugins?",
+     "options": [
+      "`--enable-admission-plugins`",
+      "`--allow-privileged`",
+      "`--audit-log-path`",
+      "`--service-account-key-file`"
+     ],
+     "answer": 0,
+     "why": "Plugins such as `NodeRestriction` and `PodSecurity` are normally enabled."
+    },
+    {
+     "text": "What does the admission plugin `PodSecurity` do?",
+     "options": [
+      "Encrypts Pod traffic",
+      "Scans images",
+      "Limits CPU of Pods",
+      "Enforces the Pod Security Standards that you set on namespaces"
+     ],
+     "answer": 3,
+     "why": "It replaced PodSecurityPolicy."
+    },
+    {
+     "text": "Why does the controller manager need a `--service-account-private-key-file`?",
+     "options": [
+      "To encrypt etcd",
+      "To sign images",
+      "To sign the ServiceAccount tokens that it issues",
+      "To authenticate the kubelet"
+     ],
+     "answer": 2,
+     "why": "The API server uses the matching public key to verify the tokens."
+    },
+    {
+     "text": "What is the role of the `kube-scheduler` in security?",
+     "options": [
+      "It authenticates users",
+      "It places Pods on nodes, and a compromised one could place Pods on nodes of its choice",
+      "It encrypts traffic",
+      "It issues certificates"
+     ],
+     "answer": 1,
+     "why": "Protect the scheduler's credentials and its access to the API."
+    },
+    {
+     "text": "Which file configures the kubelet in a kubeadm cluster?",
+     "options": [
+      "`/var/lib/kubelet/config.yaml`",
+      "`/etc/kubernetes/admin.conf`",
+      "`/etc/hosts`",
+      "`/etc/cni/net.d/10-calico.conflist`"
+     ],
+     "answer": 0,
+     "why": "Settings such as `authentication.anonymous.enabled` live there."
+    },
+    {
+     "text": "What does `--anonymous-auth=false` on the API server do?",
+     "options": [
+      "Hides the user names in logs",
+      "Disables RBAC",
+      "Disables TLS",
+      "Rejects requests that have no valid credentials"
+     ],
+     "answer": 3,
+     "why": "Without it, such requests are treated as `system:anonymous`."
+    },
+    {
+     "text": "What does the `--tls-min-version` flag set?",
+     "options": [
+      "The highest TLS version",
+      "The key length of the certificates",
+      "The lowest TLS version that the component accepts",
+      "The time before a certificate expires"
+     ],
+     "answer": 2,
+     "why": "Use TLS 1.2 or higher."
+    },
+    {
+     "text": "Where do the static Pod manifests of the control plane live in a kubeadm cluster?",
+     "options": [
+      "`/var/lib/etcd`",
+      "`/etc/kubernetes/manifests`",
+      "`/etc/cni`",
+      "`/usr/local/bin`"
+     ],
+     "answer": 1,
+     "why": "Anyone who can write there can run Pods on that node, so protect the folder."
     }
    ]
   },
@@ -1019,6 +1239,116 @@
      ],
      "answer": 2,
      "why": "The other types are `Localhost` and `Unconfined`."
+    },
+    {
+     "text": "What does the verb `bind` on `roles` allow in RBAC?",
+     "options": [
+      "Creating bindings to a role that you don't have all permissions of yourself",
+      "Binding a port",
+      "Binding a Pod to a node",
+      "Binding a Secret to a ServiceAccount"
+     ],
+     "answer": 0,
+     "why": "Together with `escalate`, it is one of the verbs that allow privilege escalation."
+    },
+    {
+     "text": "What is the difference between a Role and a ClusterRole?",
+     "options": [
+      "A Role is for users and a ClusterRole is for Pods",
+      "A ClusterRole has no verbs",
+      "A Role can only read",
+      "A Role is limited to one namespace, and a ClusterRole is cluster-wide or reusable"
+     ],
+     "answer": 3,
+     "why": "A ClusterRole can be bound in one namespace with a RoleBinding."
+    },
+    {
+     "text": "Which user name does a request without credentials get when anonymous access is on?",
+     "options": [
+      "`system:unauthenticated`",
+      "`guest`",
+      "`system:anonymous`",
+      "`nobody`"
+     ],
+     "answer": 2,
+     "why": "It belongs to the group `system:unauthenticated`."
+    },
+    {
+     "text": "What does the Pod Security `enforce` mode do with a Pod that violates the standard?",
+     "options": [
+      "Only logs it",
+      "Rejects the Pod",
+      "Adds an annotation",
+      "Deletes the namespace"
+     ],
+     "answer": 1,
+     "why": "`audit` records it, and `warn` shows a warning to the user."
+    },
+    {
+     "text": "What is the effect of `privileged: true` in a container's security context?",
+     "options": [
+      "The container gets nearly all the access of a process on the host",
+      "It gets more CPU",
+      "It gets a bigger disk",
+      "It runs without a network"
+     ],
+     "answer": 0,
+     "why": "Only the baseline and restricted standards forbid it."
+    },
+    {
+     "text": "Which Linux capability allows binding to a port below 1024?",
+     "options": [
+      "`SYS_ADMIN`",
+      "`NET_RAW`",
+      "`CHOWN`",
+      "`NET_BIND_SERVICE`"
+     ],
+     "answer": 3,
+     "why": "Drop all capabilities and add only what is needed."
+    },
+    {
+     "text": "What does `seccompProfile: type: RuntimeDefault` do?",
+     "options": [
+      "Disables all syscalls",
+      "Runs the container as root",
+      "Applies the default syscall filter of the container runtime",
+      "Gives the container the host's PID namespace"
+     ],
+     "answer": 2,
+     "why": "The restricted standard requires it."
+    },
+    {
+     "text": "How can a Pod from another namespace reach a Service when there are no NetworkPolicies?",
+     "options": [
+      "It can't, since namespaces isolate traffic",
+      "Directly, because all Pods can talk to all Pods by default",
+      "Only through an Ingress",
+      "Only after a RoleBinding"
+     ],
+     "answer": 1,
+     "why": "Namespaces don't isolate network traffic on their own."
+    },
+    {
+     "text": "Why is `kubectl create secret` with `--from-literal` risky on a shared machine?",
+     "options": [
+      "The value ends up in the shell history and the process list",
+      "The Secret is public",
+      "The Secret is deleted after an hour",
+      "It makes the Secret immutable"
+     ],
+     "answer": 0,
+     "why": "Use files or an external secret store."
+    },
+    {
+     "text": "What does `kubectl auth can-i --list` show?",
+     "options": [
+      "The list of namespaces",
+      "The audit log",
+      "The list of users",
+      "What the current user is allowed to do in the namespace"
+     ],
+     "answer": 3,
+     "why": "`--as` lets an admin check it for another identity."
     }
    ]
   },
@@ -1358,6 +1688,116 @@
      ],
      "answer": 2,
      "why": "`cyclonedx-json` is another standard format."
+    },
+    {
+     "text": "Which of the 4Cs sits directly above the cloud layer?",
+     "options": [
+      "Cluster",
+      "Code",
+      "Container",
+      "Cloud"
+     ],
+     "answer": 0,
+     "why": "The order is cloud, cluster, container and code."
+    },
+    {
+     "text": "What does the principle of least privilege mean for a ServiceAccount?",
+     "options": [
+      "Give it cluster-admin to avoid errors",
+      "Share one account between all apps",
+      "Remove its token and keep its permissions",
+      "Give it only the permissions that its workload needs"
+     ],
+     "answer": 3,
+     "why": "Fewer permissions mean less damage after a compromise."
+    },
+    {
+     "text": "What is a vulnerability scanner for images looking for?",
+     "options": [
+      "Network latency",
+      "Missing labels",
+      "Known flaws in the packages and libraries in the image",
+      "Slow startup"
+     ],
+     "answer": 2,
+     "why": "Trivy and Grype are examples."
+    },
+    {
+     "text": "What does 'security as code' mean?",
+     "options": [
+      "Hiding code from developers",
+      "Describing security controls in files that are versioned, reviewed and automatically applied",
+      "Writing code without comments",
+      "Encrypting source code"
+     ],
+     "answer": 1,
+     "why": "Policies and RBAC in Git are examples."
+    },
+    {
+     "text": "What is a CVE?",
+     "options": [
+      "A public identifier for a known vulnerability",
+      "A type of container",
+      "A signing algorithm",
+      "A cluster version"
+     ],
+     "answer": 0,
+     "why": "CVSS gives it a severity score."
+    },
+    {
+     "text": "What is the benefit of reproducible builds for security?",
+     "options": [
+      "Builds run faster",
+      "Builds need no source",
+      "Builds are encrypted",
+      "Anyone can rebuild the artifact and check that it matches the published one"
+     ],
+     "answer": 3,
+     "why": "It helps detect tampering in the build process."
+    },
+    {
+     "text": "What does 'assume breach' mean?",
+     "options": [
+      "Stop all deployments",
+      "Expect no attacks",
+      "Design the system so that an attacker who is inside can do as little as possible",
+      "Publish your logs"
+     ],
+     "answer": 2,
+     "why": "It leads to segmentation, least privilege and monitoring."
+    },
+    {
+     "text": "What is the role of a bastion host?",
+     "options": [
+      "A load balancer for Pods",
+      "A hardened, monitored entry point to a private network",
+      "A registry for images",
+      "A node that stores etcd"
+     ],
+     "answer": 1,
+     "why": "It limits and audits administrative access."
+    },
+    {
+     "text": "What does 'signing a commit' show?",
+     "options": [
+      "That the commit was made by the holder of the key",
+      "That the code has no bugs",
+      "That the code was reviewed",
+      "That the build passed"
+     ],
+     "answer": 0,
+     "why": "It helps to trust the source of a change."
+    },
+    {
+     "text": "Which of these belongs to the cloud native security lifecycle phase 'runtime'?",
+     "options": [
+      "Writing the Dockerfile",
+      "Choosing a base image",
+      "Scanning source code",
+      "Detecting unexpected behavior in running containers"
+     ],
+     "answer": 3,
+     "why": "The phases are develop, distribute, deploy and runtime."
     }
    ]
   },
@@ -1697,6 +2137,116 @@
      ],
      "answer": 2,
      "why": "A `ValidatingAdmissionPolicyBinding` connects a policy to resources."
+    },
+    {
+     "text": "What does an admission controller do in the request flow of the API server?",
+     "options": [
+      "Checks or changes a request after authorization and before it is stored",
+      "Authenticates the user",
+      "Stores the object in etcd",
+      "Schedules the Pod"
+     ],
+     "answer": 0,
+     "why": "Validating and mutating webhooks are examples."
+    },
+    {
+     "text": "What is the difference between mutating and validating admission?",
+     "options": [
+      "Mutating only logs, and validating changes",
+      "They are the same",
+      "Validating runs before authentication",
+      "Mutating can change the object, and validating can only accept or reject it"
+     ],
+     "answer": 3,
+     "why": "Mutating admission runs first."
+    },
+    {
+     "text": "What does `failurePolicy: Fail` on a webhook mean?",
+     "options": [
+      "Requests are allowed when the webhook is down",
+      "The webhook is deleted",
+      "Requests are rejected when the webhook can't be reached",
+      "The webhook runs twice"
+     ],
+     "answer": 2,
+     "why": "It is safer, but an outage of the webhook can block the cluster."
+    },
+    {
+     "text": "What does a Kyverno `ClusterPolicy` do?",
+     "options": [
+      "Scans images only",
+      "Validates, mutates or generates resources with rules written in YAML",
+      "Replaces RBAC",
+      "Encrypts etcd"
+     ],
+     "answer": 1,
+     "why": "It needs no new language, in contrast to Rego."
+    },
+    {
+     "text": "What is cosign used for?",
+     "options": [
+      "Signing and verifying container images",
+      "Scanning for CVEs",
+      "Running Pods",
+      "Managing secrets"
+     ],
+     "answer": 0,
+     "why": "It is part of the Sigstore project."
+    },
+    {
+     "text": "What does Sigstore's Rekor provide?",
+     "options": [
+      "A container runtime",
+      "A secret store",
+      "A network plugin",
+      "A transparency log of signatures"
+     ],
+     "answer": 3,
+     "why": "Anyone can check that a signature was recorded."
+    },
+    {
+     "text": "What is the advantage of a read-only root filesystem for a platform's workloads?",
+     "options": [
+      "The workloads start faster",
+      "The workloads use less memory",
+      "A compromised process can't write tools or change binaries",
+      "The images are smaller"
+     ],
+     "answer": 2,
+     "why": "Use an emptyDir for the paths that must be writable."
+    },
+    {
+     "text": "Which Kubernetes feature separates tenants at the network layer?",
+     "options": [
+      "ResourceQuotas",
+      "NetworkPolicies",
+      "PriorityClasses",
+      "LimitRanges"
+     ],
+     "answer": 1,
+     "why": "They need a CNI plugin that enforces them."
+    },
+    {
+     "text": "What is a hierarchical namespace or a tenant operator useful for?",
+     "options": [
+      "Applying the same policies and quotas to the namespaces of a team",
+      "Speeding up the scheduler",
+      "Encrypting etcd",
+      "Rotating certificates"
+     ],
+     "answer": 0,
+     "why": "It reduces mistakes when there are many namespaces."
+    },
+    {
+     "text": "Why scan Infrastructure as Code files?",
+     "options": [
+      "To make them smaller",
+      "To format them",
+      "To sign them",
+      "To find insecure settings before they are deployed"
+     ],
+     "answer": 3,
+     "why": "Examples are Checkov, KICS and Trivy config scanning."
     }
    ]
   },
@@ -2033,6 +2583,116 @@
      ],
      "answer": 2,
      "why": "Isolation and least privilege shrink it."
+    },
+    {
+     "text": "What can an attacker do who gets `create` on `pods/exec`?",
+     "options": [
+      "Create nodes",
+      "Read etcd directly",
+      "Change the API server flags",
+      "Run commands inside the containers of that namespace"
+     ],
+     "answer": 3,
+     "why": "That is why `exec` should be limited."
+    },
+    {
+     "text": "Why is `hostPath` mounting `/` into a Pod a threat?",
+     "options": [
+      "It slows down the node",
+      "It uses all the memory",
+      "The Pod can read and change files on the node, and may take over the node",
+      "It exposes the Pod's IP"
+     ],
+     "answer": 2,
+     "why": "The baseline standard forbids hostPath volumes."
+    },
+    {
+     "text": "What is the typical impact of a stolen kubeconfig with admin rights?",
+     "options": [
+      "None, it expires after a minute",
+      "Full control of the cluster",
+      "Read-only access",
+      "Access to one namespace"
+     ],
+     "answer": 1,
+     "why": "Use short-lived credentials and SSO."
+    },
+    {
+     "text": "What does a 'confused deputy' attack in Kubernetes look like?",
+     "options": [
+      "A component with more privileges is tricked into doing something for a user who has less",
+      "A user shares a password",
+      "A node loses its network",
+      "A Pod is evicted"
+     ],
+     "answer": 0,
+     "why": "Examples are webhooks and controllers that act on behalf of users."
+    },
+    {
+     "text": "How can an attacker use a Service of type `LoadBalancer` that was created by mistake?",
+     "options": [
+      "To read Secrets",
+      "To change RBAC",
+      "To delete nodes",
+      "To expose an internal service to the internet"
+     ],
+     "answer": 3,
+     "why": "Review who may create Services of that type."
+    },
+    {
+     "text": "What is the danger of a container that runs as UID 0?",
+     "options": [
+      "It uses more CPU",
+      "It can't write logs",
+      "A breakout or a file-permission flaw can give root on the host",
+      "It can't use the network"
+     ],
+     "answer": 2,
+     "why": "User namespaces and `runAsNonRoot` reduce the risk."
+    },
+    {
+     "text": "Which attack uses a malicious image from a public registry with a name close to a popular one?",
+     "options": [
+      "Phishing of the API",
+      "Typosquatting",
+      "Replay",
+      "Port scanning"
+     ],
+     "answer": 1,
+     "why": "Use trusted registries and verify signatures."
+    },
+    {
+     "text": "What can an attacker do with access to the kubelet's API when anonymous auth is on?",
+     "options": [
+      "Run commands in Pods and read logs on that node",
+      "Change the cluster's DNS",
+      "Create new namespaces",
+      "Edit CRDs"
+     ],
+     "answer": 0,
+     "why": "Disable anonymous access and use Webhook authorization."
+    },
+    {
+     "text": "What is an 'insider threat' in a cluster?",
+     "options": [
+      "A bug in the scheduler",
+      "A DDoS from the internet",
+      "An expired certificate",
+      "A user with legitimate access who misuses it"
+     ],
+     "answer": 3,
+     "why": "Least privilege and audit logs limit and reveal it."
+    },
+    {
+     "text": "What does DNS spoofing inside a cluster aim to do?",
+     "options": [
+      "Slow down etcd",
+      "Create new Pods",
+      "Send the traffic of Pods to a server of the attacker",
+      "Change node labels"
+     ],
+     "answer": 2,
+     "why": "mTLS and network policies make it harder."
     }
    ]
   }

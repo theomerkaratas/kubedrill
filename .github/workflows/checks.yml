@@ -36,6 +36,8 @@ jobs:
             echo "::error::questions/ changed, but questions/manifest.json has the same contentVersion. Bump it."
             exit 1
           fi
+          # The pull request that introduces the manifest has nothing to compare with.
+          git cat-file -e "$base":questions/manifest.json 2>/dev/null || exit 0
           old="$(git show "$base":questions/manifest.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["contentVersion"])')"
           new="$(python3 -c 'import json;print(json.load(open("questions/manifest.json"))["contentVersion"])')"
           [ "$old" != "$new" ] || { echo "::error::contentVersion is still $new. Bump it."; exit 1; }

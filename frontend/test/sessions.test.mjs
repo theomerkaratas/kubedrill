@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
-const { setSessionsKey, visitTopic, noteSolved, noteAnswer, addExam, sessions } = await import('../src/sessions.js');
+const { usage, setSessionsKey, visitTopic, noteSolved, noteAnswer, addExam, sessions } = await import('../src/sessions.js');
 
 const topic = (id, ids) => ({ id, examKey: 'cka', exam: 'CKA', area: 'Scenarios', topic: id, ids, total: ids.length });
 let now = Date.UTC(2026, 11, 18, 12, 0);
@@ -65,4 +65,24 @@ test('sessions of two accounts are kept apart', () => {
   visitTopic(topic('helm', ['a'])); noteSolved('a');
   setSessionsKey('s:other');
   assert.equal(sessions().length, 0);
+});
+
+const answers = (reply) => { globalThis.fetch = async (url) => { answers.url = url; return reply(); }; };
+const ok = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+
+test('usage shows the CPU and memory the env service reports', async () => {
+  answers(() => ok({ cpu: 1.26, memory: 1610612736 }));
+  assert.equal(await usage(), '1.3 CPU · 1.5 GB');
+  assert.equal(answers.url, '/api/env/usage');
+  answers(() => ok({ cpu: 0.04, memory: 734003200 }));
+  assert.equal(await usage(), '0.0 CPU · 700 MB');
+});
+
+test('usage is silent when the lab cannot say', async () => {
+  answers(() => ok({ error: 'No usage to report' }, 503));
+  assert.equal(await usage(), null);
+  answers(() => { throw new TypeError('network'); });
+  assert.equal(await usage(), null);
+  answers(() => ok({ cpu: 'x' }));
+  assert.equal(await usage(), null);
 });

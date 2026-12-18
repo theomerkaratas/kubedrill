@@ -20,7 +20,7 @@ services:
       - "127.0.0.1:${LAB_PORT:-8081}:80"
     volumes:
       - ./questions:/questions:ro
-    networks: [default, lab, clusters]
+    networks: [default, lab]
     depends_on: [env, checker, auth]
 
   env:
@@ -58,20 +58,6 @@ services:
       - dind-socket:/run/dind
     depends_on: [env]
 
-  # Lists and stops the Kubernetes clusters on this machine, for the Clusters button.
-  # It has the host's Docker socket, so it is on a network only the frontend shares.
-  clusters:
-    <<: *hardened
-    build:
-      context: .
-      dockerfile: backend/checker/Dockerfile
-    command: ["python3", "/lab/clusters.py"]
-    environment:
-      DOCKER_HOST: unix:///var/run/docker.sock
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    networks: [clusters]
-
   auth:
     <<: *hardened
     build:
@@ -89,7 +75,7 @@ services:
   db:
     <<: *hardened
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     environment:
       POSTGRES_USER: kubedrill
       POSTGRES_DB: kubedrill
@@ -108,8 +94,6 @@ networks:
   # network with nothing but the frontend.
   lab:
   db:
-    internal: true
-  clusters:
     internal: true
 
 volumes:

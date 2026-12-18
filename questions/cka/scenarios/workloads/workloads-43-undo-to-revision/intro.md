@@ -1,1 +1,1 @@
-`rollout undo` goes back one step by default, and to any step with --to-revision.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

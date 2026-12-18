@@ -1,10 +1,9 @@
-# The upgrade that forgot everything
+# Change one value in production
 
 Release `shop` in Namespace `h47` is in production. You have been asked for one thing: change `message` to `sale`.
 
 1. First look at which values were set on this release
-2. Preview the naive upgrade with `--dry-run` and find out what else it would change
-3. Do the upgrade so that `message` becomes `sale` and **everything else stays as it is**
+2. Do the upgrade so that `message` becomes `sale` and **everything else stays as it is**
 
 The chart is in `/course/h47/chart`.
 

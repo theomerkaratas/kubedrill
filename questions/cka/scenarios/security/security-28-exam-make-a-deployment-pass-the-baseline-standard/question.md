@@ -1,6 +1,6 @@
-# Make a Deployment pass the baseline standard
+# Deployment creates no Pods
 
-Namespace `hx-base` enforces the `baseline` Pod Security Standard, and Deployment `agent` creates no Pods. Fix the **Deployment**. The Namespace must keep enforcing `baseline`.
+Deployment `agent` in Namespace `hx-base` creates no Pods. Fix the **Deployment**. The Namespace must keep enforcing `baseline`.
 
 <details>
 <summary>Hint</summary>

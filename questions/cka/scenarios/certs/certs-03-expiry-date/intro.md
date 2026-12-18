@@ -1,5 +1,1 @@
-`kubeadm certs check-expiration` is the overview. For any single file, openssl tells you directly:
-
-```text
-openssl x509 -in file.crt -noout -enddate
-```
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

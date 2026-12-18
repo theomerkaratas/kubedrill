@@ -1,6 +1,6 @@
-# Waiting for a Service
+# Pod never starts
 
-Pod `app` in Namespace `examtasks-42` never leaves `Init:0/1`. Do not change or recreate the Pod: provide what it is waiting for.
+Pod `app` in Namespace `examtasks-42` never leaves `Init:0/1`. Do not change or recreate the Pod. Make it start.
 
 <details>
 <summary>Hint</summary>

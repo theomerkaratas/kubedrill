@@ -5,7 +5,7 @@ The service on TCP port `9999` of this server must only be used by one host of t
 In the `INPUT` chain of the `filter` table:
 
 - Drop TCP traffic to port `9999` from `10.10.10.0/24`
-- Accept TCP traffic to port `9999` from `10.10.10.5`, and make sure that this rule comes *before* the drop rule
+- TCP traffic to port `9999` from `10.10.10.5` must still be accepted
 
 <details>
 <summary>Hint</summary>

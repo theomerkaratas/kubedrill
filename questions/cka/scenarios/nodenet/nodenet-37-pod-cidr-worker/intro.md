@@ -1,1 +1,1 @@
-The controller manager gives every node a slice of the cluster's Pod range.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

@@ -1,4 +1,4 @@
-# A port name with a typo
+# No usable endpoints
 
 Service `cart` in `troubleshoot-52` has no usable endpoints although its Pod is ready and the selector is right. Fix the Service.
 

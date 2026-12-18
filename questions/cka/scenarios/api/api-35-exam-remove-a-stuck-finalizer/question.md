@@ -1,6 +1,6 @@
-# Remove a stuck finalizer
+# A ConfigMap that will not go away
 
-ConfigMap `old-lock` in Namespace `px-stuck` was deleted yesterday, but it still exists. The controller that should clean it up is gone. Get the object removed.
+ConfigMap `old-lock` in Namespace `px-stuck` was deleted yesterday, but it still exists. Get the object removed.
 
 <details>
 <summary>Hint</summary>

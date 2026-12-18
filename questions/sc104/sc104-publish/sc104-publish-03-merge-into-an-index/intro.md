@@ -1,1 +1,1 @@
-An index often lists versions whose files are not on your machine. Regenerating it from a local directory would drop them; `helm repo index --merge <old index>` keeps them.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

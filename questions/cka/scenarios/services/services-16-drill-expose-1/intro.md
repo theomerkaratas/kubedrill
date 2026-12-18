@@ -1,5 +1,1 @@
-port is what clients use, target-port is where the container listens.
-
-```text
-kubectl expose deployment NAME --port=P --target-port=T
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

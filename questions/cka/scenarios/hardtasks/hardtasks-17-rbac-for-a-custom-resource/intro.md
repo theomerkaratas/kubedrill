@@ -1,1 +1,1 @@
-RBAC rules name an API group and the plural resource name. For a custom resource both come from its CRD, and the `status` subresource is granted separately.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

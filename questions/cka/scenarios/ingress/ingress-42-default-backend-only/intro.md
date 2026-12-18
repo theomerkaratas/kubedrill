@@ -1,1 +1,1 @@
-spec.defaultBackend answers whatever no rule matched.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

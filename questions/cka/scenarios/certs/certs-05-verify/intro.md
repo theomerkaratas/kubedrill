@@ -1,3 +1,1 @@
-```text
-openssl verify -CAfile ca.crt some.crt   ──▶  OK, or the reason why not
-```
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

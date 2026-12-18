@@ -1,9 +1,9 @@
 What is label_replace used for?
 
-- [ ] Deleting a time series
-- [ ] Renaming a metric on disk
-- [x] Creating or changing a label of every series from a regular expression applied to another label
-- [ ] Changing the scrape interval of a target
+- [ ] Deleting a time series from the TSDB when its label matches a regular expression
+- [ ] Renaming a metric on disk, for all of the blocks that contain the series of it
+- [x] Creating or changing a label of every series from a regular expression on another label
+- [ ] Changing the scrape interval of a target, depending on one of the labels that it has
 
 ---
 

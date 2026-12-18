@@ -1,1 +1,1 @@
-A policy says what is invalid, a binding says where the policy applies.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

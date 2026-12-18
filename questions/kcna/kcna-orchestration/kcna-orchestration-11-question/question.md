@@ -1,9 +1,9 @@
 What is the difference between authentication and authorization in Kubernetes?
 
-- [ ] Authentication encrypts traffic, authorization signs it
-- [ ] They are the same step
+- [ ] Authentication encrypts the traffic, and authorization signs the requests
+- [ ] They are the same step, which is carried out by two different components
 - [x] Authentication verifies who you are, authorization decides what you may do
-- [ ] Authorization happens before authentication
+- [ ] Authorization happens before authentication, within the same API request
 
 ---
 

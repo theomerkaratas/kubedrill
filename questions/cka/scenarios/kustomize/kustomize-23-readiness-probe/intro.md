@@ -1,7 +1,1 @@
-Without a readiness probe, a Pod receives traffic as soon as its container starts.
-
-### What you will practice
-
-- Patching in a probe
-- Probe settings
-- Verifying the rollout
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

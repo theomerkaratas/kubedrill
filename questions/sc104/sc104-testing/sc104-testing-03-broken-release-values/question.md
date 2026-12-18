@@ -1,4 +1,4 @@
-# Fix a release with a wrong value
+# A release whose Pod never starts
 
 Release `shop` in Namespace `sc104-testing-3` was installed from `/course/sc104/testing/3/hello`, but its Pod never starts. It should run `nginx:1.27-alpine` and keep the message `open`.
 

@@ -1,1 +1,1 @@
-`fsGroup` changes the group ownership of the Pod's volumes, so a non-root process can write to them. It exists **only at Pod level**.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

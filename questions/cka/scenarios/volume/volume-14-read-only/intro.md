@@ -1,6 +1,1 @@
-```text
-volumeMounts:
-- name: data
-  mountPath: /data
-  readOnly: true     the container can read, not write
-```
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

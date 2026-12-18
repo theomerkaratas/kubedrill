@@ -1,6 +1,1 @@
-Without a limit, an `emptyDir` can fill the disk of the node.
-
-```text
-emptyDir:
-  sizeLimit: 64Mi    above this the Pod is evicted
-```
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

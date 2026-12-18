@@ -1,8 +1,8 @@
-# Read an older revision
+# A value was overwritten
 
 This task uses `etcd-lab`, a separate etcd on the control plane at `http://127.0.0.1:23790` (no certificates). The etcd of the cluster is not touched.
 
-The key `/feature/limit` was overwritten by mistake. etcd still has the history. Find the value it had **first**, and set the key back to it.
+The key `/feature/limit` was overwritten by mistake. Find the value it had **first**, and set the key back to it.
 
 <details>
 <summary>Hint</summary>

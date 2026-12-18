@@ -1,6 +1,1 @@
-An existing object can be changed in place.
-
-```text
-kubectl edit hpa NAME
-kubectl patch hpa NAME -p '{"spec":{"maxReplicas":N}}'
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

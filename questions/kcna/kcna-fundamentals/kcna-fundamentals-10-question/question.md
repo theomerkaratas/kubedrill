@@ -1,9 +1,9 @@
 What does a StatefulSet give its Pods that a Deployment does not?
 
-- [ ] Automatic rollbacks
-- [ ] Priority over other Pods
-- [x] Stable, unique names and network identities, with their own persistent storage
-- [ ] Access to the host network
+- [ ] Automatic rollbacks when a new version fails its health checks
+- [ ] Priority over all the other Pods that run in the namespace
+- [x] Stable names and network identities, with their own storage
+- [ ] Access to the network of the host node, using its own IP address
 
 ---
 

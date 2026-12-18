@@ -1,1 +1,1 @@
-A network namespace has its own interfaces and routes. A veth pair is a virtual cable: whatever goes in at one end comes out at the other. This is how containers are connected.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

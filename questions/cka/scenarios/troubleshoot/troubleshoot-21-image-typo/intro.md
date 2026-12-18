@@ -1,4 +1,1 @@
-```text
-ImagePullBackOff  ──▶  describe the Pod, read the events:
-                       wrong name? wrong tag? private registry?
-```
+Read the task carefully, investigate before you change anything, and check the result before you submit.

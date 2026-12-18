@@ -1,1 +1,1 @@
-A pipeline usually knows the version only when it runs. `helm package` can set both numbers with `--version` and `--app-version`, so `Chart.yaml` does not have to be edited.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

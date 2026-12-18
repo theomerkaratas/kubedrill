@@ -1,8 +1,1 @@
-```text
-filters:
-- type: RequestHeaderModifier
-  requestHeaderModifier:
-    add:     [{name: x-from, value: gateway}]
-    set:     ...   overwrite
-    remove:  ...   delete
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

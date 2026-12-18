@@ -1,7 +1,1 @@
-Reading a Pod and reading a Pod's **logs** are two different permissions. Logs are a **subresource**, written with a slash:
-
-```text
-pods         the object
-pods/log     kubectl logs
-pods/exec    kubectl exec
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

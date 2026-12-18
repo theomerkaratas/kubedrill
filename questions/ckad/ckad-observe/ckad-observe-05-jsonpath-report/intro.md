@@ -1,1 +1,1 @@
-`-l key=value` selects by label, `-o jsonpath='{range .items[*]}...{end}'` prints chosen fields, `-o custom-columns` makes a table, and `--sort-by` sorts by a field.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

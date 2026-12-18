@@ -1,1 +1,1 @@
-The port in an Ingress backend is the port of the Service, not of the Pod.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

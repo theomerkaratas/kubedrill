@@ -1,7 +1,1 @@
-Three commands that sound alike:
-
-```text
-cordon    no NEW Pods here. Running Pods stay.
-drain     cordon + evict the running Pods
-uncordon  open again
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

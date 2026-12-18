@@ -1,1 +1,1 @@
-A dependency in `Chart.yaml` is only a declaration. The subchart has to be in the `charts/` directory before the chart can be rendered or installed. `helm dependency update` fetches or copies it and writes `Chart.lock`.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

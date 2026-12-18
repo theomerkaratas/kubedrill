@@ -1,5 +1,1 @@
-There is no deny rule, but a selector can be negative:
-
-```text
-{key: role, operator: NotIn, values: [x]}   matches Pods where role is not x
-```
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

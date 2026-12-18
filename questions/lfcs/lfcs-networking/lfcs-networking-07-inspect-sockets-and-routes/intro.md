@@ -1,1 +1,1 @@
-`ss -ltnp` lists listening TCP sockets with the process behind each one. `ip route` shows the routing table.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

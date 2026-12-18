@@ -1,1 +1,1 @@
-A Pod stays `Pending` when the scheduler finds no node for it. The reason is in its events, for example `Insufficient cpu`.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

@@ -1,9 +1,9 @@
 What does 'you build it, you run it' mean?
 
-- [ ] Developers must install their own servers
-- [ ] Operations teams write the application code
+- [ ] Developers must install their own servers and manage the hardware of the data centre
+- [ ] Operations teams write the application code and the developers only review it
 - [x] The team that builds a service is also responsible for running it in production
-- [ ] Only one team may deploy to production
+- [ ] Only one team may deploy to production, and it also builds the service
 
 ---
 

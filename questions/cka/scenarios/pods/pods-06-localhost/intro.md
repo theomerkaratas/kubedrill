@@ -1,1 +1,1 @@
-All containers of a Pod share one network namespace: same IP, same ports. They talk over `localhost`, with no Service involved.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

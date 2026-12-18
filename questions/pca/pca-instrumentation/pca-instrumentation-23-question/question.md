@@ -1,9 +1,9 @@
 What is the textfile collector of the Node Exporter for?
 
 - [x] Exposing metrics that other processes, such as cron jobs, write into files
-- [ ] Reading log files line by line
-- [ ] Scraping text from web pages
-- [ ] Storing Prometheus data in text files
+- [ ] Reading log files line by line, and turning each of the lines into a sample
+- [ ] Scraping the text of web pages, and turning the words into metrics for the node
+- [ ] Storing the data of Prometheus in text files, so that they can be read by hand
 
 ---
 

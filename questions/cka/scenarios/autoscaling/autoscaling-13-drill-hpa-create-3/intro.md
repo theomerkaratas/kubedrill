@@ -1,5 +1,1 @@
-One command creates a HorizontalPodAutoscaler.
-
-```text
-kubectl autoscale deployment NAME --min=A --max=B --cpu=C%
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

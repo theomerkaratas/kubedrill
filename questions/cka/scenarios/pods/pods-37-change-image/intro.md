@@ -1,1 +1,1 @@
-The image is one of the few fields of a Pod that can be changed in place.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

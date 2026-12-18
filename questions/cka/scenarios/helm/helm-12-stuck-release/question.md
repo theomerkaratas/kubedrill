@@ -1,4 +1,4 @@
-# Unstick a release
+# Nobody can upgrade this release
 
 A colleague's laptop died in the middle of a `helm upgrade` of Release `draco-api` in Namespace `team-draco`. Since then nobody can upgrade it. Helm answers with `another operation (install/upgrade/rollback) is in progress`.
 

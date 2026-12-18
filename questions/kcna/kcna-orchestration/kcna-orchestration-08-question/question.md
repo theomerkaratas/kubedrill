@@ -1,9 +1,9 @@
 What does a NetworkPolicy do?
 
-- [ ] Assigns IP addresses to Pods
+- [ ] Assigns IP addresses to the Pods of a namespace from a pool
 - [x] Controls which traffic is allowed to and from selected Pods
-- [ ] Encrypts Pod traffic
-- [ ] Creates a load balancer
+- [ ] Encrypts the traffic between the Pods of a namespace with TLS
+- [ ] Creates a load balancer in front of the selected Pods of a namespace
 
 ---
 

@@ -1,13 +1,1 @@
-The public URL and the path the app knows are often different:
-
-```text
-client asks   /shop/cart
-app receives  /cart
-
-filters:
-- type: URLRewrite
-  urlRewrite:
-    path:
-      type: ReplacePrefixMatch
-      replacePrefixMatch: /
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

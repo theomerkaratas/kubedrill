@@ -1,1 +1,1 @@
-A Secret of type kubernetes.io/tls has the two keys tls.crt and tls.key.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

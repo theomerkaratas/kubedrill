@@ -1,1 +1,1 @@
-The classic mistake with egress policies is forgetting DNS: the allowed connection then fails anyway, because the name never resolves.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

@@ -1,5 +1,1 @@
-Chart authors can refuse to render without a value:
-
-```text
-{{ required "owner is required" .Values.owner }}
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

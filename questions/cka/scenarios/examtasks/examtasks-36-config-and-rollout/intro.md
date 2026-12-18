@@ -1,1 +1,1 @@
-Environment variables from a ConfigMap are read once, when the container starts.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

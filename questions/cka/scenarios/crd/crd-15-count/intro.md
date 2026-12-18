@@ -1,5 +1,1 @@
-`-A` works for custom types as it does for Pods:
-
-```text
-kubectl get <plural>.<group> -A
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

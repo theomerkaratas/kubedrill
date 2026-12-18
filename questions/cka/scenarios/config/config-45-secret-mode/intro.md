@@ -1,1 +1,1 @@
-Secret volumes are mounted with 0644 unless you say otherwise.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

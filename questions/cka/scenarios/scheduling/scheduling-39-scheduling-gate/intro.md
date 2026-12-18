@@ -1,1 +1,1 @@
-A scheduling gate keeps the scheduler away from a Pod until the gate is removed.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

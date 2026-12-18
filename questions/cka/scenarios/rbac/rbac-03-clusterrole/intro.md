@@ -1,5 +1,1 @@
-Nodes, PersistentVolumes and Namespaces are **not in a Namespace**, so a Role can't grant access to them. You need:
-
-```text
-ClusterRole + ClusterRoleBinding     valid in the whole cluster
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

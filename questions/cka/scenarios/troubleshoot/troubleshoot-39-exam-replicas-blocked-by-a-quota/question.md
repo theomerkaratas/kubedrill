@@ -1,4 +1,4 @@
-# Replicas blocked by a quota
+# Only some replicas exist
 
 Deployment `worker` in Namespace `tx-team` should have 4 replicas but has only 2, and there are **no Pending Pods**. Find what stops it and fix it, without lowering the replica count.
 

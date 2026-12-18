@@ -1,5 +1,1 @@
-minute hour day-of-month month day-of-week
-
-```text
-kubectl create cronjob NAME --image=busybox:1.36 --schedule="*/5 * * * *" -- date
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

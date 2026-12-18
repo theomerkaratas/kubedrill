@@ -8,8 +8,8 @@
      "text": "How does the CNCF describe cloud native technologies?",
      "options": [
       "They let organizations build scalable applications in dynamic environments, using containers, service meshes, microservices, immutable infrastructure and declarative APIs",
-      "Software that only runs on public clouds",
-      "Applications written in Go",
+      "Software that is built only for one public cloud provider and cannot be moved to other environments",
+      "Applications that are written in Go and shipped as a single statically linked binary",
       "Virtual machines that are managed by a provider"
      ],
      "answer": 0,
@@ -18,8 +18,8 @@
     {
      "text": "What is a microservices architecture?",
      "options": [
-      "One large program that runs in one container",
-      "A set of virtual machines",
+      "One large program that bundles all features and runs as a single process in one container",
+      "A set of virtual machines that each run a full copy of the same application",
       "A database with many tables",
       "An application split into small services that are developed, deployed and scaled independently"
      ],
@@ -29,8 +29,8 @@
     {
      "text": "Which is a common drawback of microservices?",
      "options": [
-      "They can't be scaled",
-      "They need one programming language",
+      "They cannot be scaled out, because each service holds a lock on a shared in-memory cache",
+      "They force every team to use one programming language and one shared release schedule",
       "More operational and network complexity, because the system is distributed",
       "They can't use containers"
      ],
@@ -40,10 +40,10 @@
     {
      "text": "What do the twelve-factor app principles say about configuration?",
      "options": [
-      "Hard-code it in the source",
+      "Hard-code it in the source, so each build is tied to one environment and is easy to audit",
       "Store it in the environment, apart from the code",
       "Keep it in the image",
-      "Store it in a local file on each server"
+      "Store it in a local file on each server, which is edited by hand when something changes"
      ],
      "answer": 1,
      "why": "The same build can then run in any environment."
@@ -51,9 +51,9 @@
     {
      "text": "How should a twelve-factor app handle logs?",
      "options": [
-      "Write them to files and rotate them in the app",
+      "Write them to files inside the container and rotate and ship them from within the application",
       "Write them as a stream of events to standard output",
-      "Send them by email",
+      "Send them by email to the operations team whenever an error occurs in production",
       "Store them in the database"
      ],
      "answer": 1,
@@ -63,9 +63,9 @@
      "text": "What should the processes of a cloud native application be?",
      "options": [
       "Stateless, keeping persistent data in backing services",
-      "Stateful, keeping data in memory",
+      "Stateful, keeping the session data in memory so that requests are served faster",
       "Long-lived pets",
-      "Tied to one node"
+      "Tied to one node, so that local disks can be used for fast access to data"
      ],
      "answer": 0,
      "why": "Stateless processes can be scaled and replaced freely."
@@ -73,9 +73,9 @@
     {
      "text": "How do containers differ from virtual machines?",
      "options": [
-      "Containers have their own kernel",
+      "Containers bring their own kernel, which is why they are more isolated than virtual machines",
       "VMs are faster to start",
-      "Containers need a hypervisor",
+      "Containers need a hypervisor on the host, while virtual machines run directly on the hardware",
       "Containers share the host kernel and are lighter, VMs include a full guest OS"
      ],
      "answer": 3,
@@ -84,8 +84,8 @@
     {
      "text": "What is serverless computing?",
      "options": [
-      "Running without any computers",
-      "A server that never fails",
+      "Running applications without any computers, because the code is executed inside the browser",
+      "A server that is highly available and never fails, because it is replicated in many zones",
       "Running code on demand, where the platform handles servers and scales to zero",
       "A type of database"
      ],
@@ -106,9 +106,9 @@
     {
      "text": "What is the difference between horizontal and vertical scaling?",
      "options": [
-      "Horizontal is for networks, vertical for storage",
+      "Horizontal scaling is used for networks and vertical scaling is used for storage devices",
       "Horizontal adds more instances, vertical gives an instance more resources",
-      "Horizontal gives more CPU",
+      "Horizontal scaling gives each instance more CPU, vertical scaling adds more instances",
       "They are the same"
      ],
      "answer": 1,
@@ -118,9 +118,9 @@
      "text": "What does a service mesh provide?",
      "options": [
       "Traffic management, security and observability between services, without changes to the application",
-      "A container runtime",
-      "A CI/CD pipeline",
-      "A package manager"
+      "A container runtime that starts, stops and isolates the containers on every node",
+      "A CI/CD pipeline that builds, tests and deploys the application after each commit",
+      "A package manager that installs and upgrades applications from versioned charts"
      ],
      "answer": 0,
      "why": "A proxy next to each workload does the work."
@@ -128,8 +128,8 @@
     {
      "text": "What are the CNCF project maturity levels?",
      "options": [
-      "Alpha, beta and stable",
-      "Bronze, silver and gold",
+      "Alpha, beta and stable, as used for the feature gates of Kubernetes",
+      "Bronze, silver and gold, depending on the number of contributors",
       "Draft, review and final",
       "Sandbox, incubating and graduated"
      ],
@@ -150,8 +150,8 @@
     {
      "text": "What does the Open Container Initiative (OCI) standardize?",
      "options": [
-      "The Kubernetes API",
-      "Service meshes",
+      "The Kubernetes API and the way that clients authenticate to the API server",
+      "The service mesh interfaces and the traffic rules between the proxies",
       "The image format and the runtime specification for containers",
       "Cloud pricing"
      ],
@@ -173,8 +173,8 @@
      "text": "What is OpenTelemetry?",
      "options": [
       "A vendor-neutral standard and tool set for generating and exporting metrics, logs and traces",
-      "A metrics database",
-      "A log viewer",
+      "A metrics database that stores time series and can be queried with its own language",
+      "A log viewer that indexes the log lines of all Pods and shows them in dashboards",
       "A service mesh"
      ],
      "answer": 0,
@@ -205,10 +205,10 @@
     {
      "text": "What is a Kubernetes operator?",
      "options": [
-      "A human administrator",
-      "A node type",
+      "A human administrator who runs the cluster by hand and has the on-call duty for it",
+      "A node type that is reserved for running the control plane components of the cluster",
       "A controller that uses custom resources to manage an application, encoding operational knowledge",
-      "A CLI plugin"
+      "A CLI plugin that adds extra commands to kubectl for managing applications"
      ],
      "answer": 2,
      "why": "Operators automate tasks such as upgrades and backups."
@@ -216,10 +216,10 @@
     {
      "text": "What does event-driven architecture mean?",
      "options": [
-      "Components are started by a timer",
+      "Components are started by a timer, and each one runs on a fixed schedule",
       "Components communicate by producing and reacting to events, often through a broker",
-      "Components poll each other",
-      "Components use a shared database"
+      "Components poll each other regularly and ask whether there is any work to do",
+      "Components read and write one shared database that acts as the message bus"
      ],
      "answer": 1,
      "why": "KEDA is a project that scales workloads based on events."
@@ -227,10 +227,10 @@
     {
      "text": "What is a declarative API?",
      "options": [
-      "You send step-by-step commands",
+      "You send step-by-step commands, and the system runs them in the order you gave",
       "You describe the desired state, and the system works out how to reach it",
-      "You write scripts",
-      "You call remote functions"
+      "You write scripts that call the system for each action that should happen",
+      "You call remote functions on the server, and each call changes one thing"
      ],
      "answer": 1,
      "why": "Kubernetes manifests are declarative."
@@ -239,9 +239,9 @@
      "text": "What is immutable infrastructure?",
      "options": [
       "Systems are replaced with new versions instead of being changed in place",
-      "Systems that can't be shut down",
-      "Read-only databases",
-      "Data that can't be changed"
+      "Systems that can't be shut down and run without interruption for their entire lifetime",
+      "Read-only databases that can be queried but never receive any new writes",
+      "Data that can't be changed after it has been written, such as an audit log"
      ],
      "answer": 0,
      "why": "It avoids configuration drift."
@@ -249,9 +249,9 @@
     {
      "text": "What does resiliency mean for a cloud native system?",
      "options": [
-      "It never fails",
-      "It's very fast",
-      "It's cheap to run",
+      "It never fails, because every component has a spare that takes over at once",
+      "It is very fast, because every request is answered from a cache near the user",
+      "It's cheap to run, because the resources are shared by many tenants",
       "It can withstand failures and recover from them without a major outage"
      ],
      "answer": 3,
@@ -260,10 +260,10 @@
     {
      "text": "What is the aim of site reliability engineering (SRE)?",
      "options": [
-      "Selling reliability as a service",
-      "Writing documentation",
+      "Selling reliability as a service, with contracts that promise a level of uptime",
+      "Writing and maintaining the documentation, runbooks and the training of new staff",
       "Applying software engineering to operations, to build reliable and scalable systems",
-      "Managing hardware"
+      "Managing the hardware in data centers, such as servers, racks and cabling"
      ],
      "answer": 2,
      "why": "SLOs and error budgets are core concepts."
@@ -271,10 +271,10 @@
     {
      "text": "What does platform engineering build?",
      "options": [
-      "Public clouds",
-      "Hardware",
+      "Public clouds that are offered to customers on a pay-as-you-go basis",
+      "Hardware such as servers, switches and storage arrays for the data center",
       "Internal platforms that give developers self-service access to infrastructure and tools",
-      "Mobile apps"
+      "Mobile apps for the customers of the company, on iOS and on Android"
      ],
      "answer": 2,
      "why": "Its goal is to reduce the cognitive load on developers."
@@ -282,10 +282,10 @@
     {
      "text": "What is FinOps about?",
      "options": [
-      "Financial software",
+      "Financial software for accounting, invoicing and the tax reports of a company",
       "Managing and optimizing the costs of cloud usage",
-      "Securing payments",
-      "Hiring"
+      "Securing payments, by encrypting the card data of the customers",
+      "Hiring and training staff who have experience with cloud technologies"
      ],
      "answer": 1,
      "why": "Engineering, finance and business work together."
@@ -294,9 +294,9 @@
      "text": "What does the CNCF Technical Oversight Committee (TOC) do?",
      "options": [
       "Provides technical leadership and decides on the acceptance of projects",
-      "Runs the conferences",
-      "Sells support",
-      "Writes Kubernetes code"
+      "Runs the conferences and the community events of the foundation",
+      "Sells commercial support and consulting for the projects of the foundation",
+      "Writes most of the Kubernetes code and merges the pull requests of the project"
      ],
      "answer": 0,
      "why": "It oversees the project lifecycle."
@@ -347,9 +347,9 @@
      "text": "What is a pull request?",
      "options": [
       "A proposal to merge changes into a branch, which others can review and discuss",
-      "A request to download code",
+      "A request to download the code of a repository, so that it can be used offline",
       "A deployment trigger for production only",
-      "A request to pull an image"
+      "A request that makes a registry pull a container image onto the nodes"
      ],
      "answer": 0,
      "why": "In GitOps, a merged pull request is what changes the cluster."
@@ -357,8 +357,8 @@
     {
      "text": "What is continuous integration (CI)?",
      "options": [
-      "Deploying to production every minute",
-      "Merging only at the end of a project",
+      "Deploying every change to production once per minute, whether it was tested or not",
+      "Merging all changes only at the end of a project, after the long development phase",
       "Integrating several clouds",
       "Developers merge changes often, and each change is built and tested automatically"
      ],
@@ -368,10 +368,10 @@
     {
      "text": "What is the difference between continuous delivery and continuous deployment?",
      "options": [
-      "They are the same",
-      "Deployment needs manual approval, delivery doesn't",
+      "They are the same, as both release every commit to production without any checks",
+      "Deployment needs a manual approval before each release, delivery does not need one",
       "Delivery keeps every change ready to release, deployment releases every passing change automatically",
-      "Delivery is for infrastructure only"
+      "Delivery is used for infrastructure only, deployment is used for applications only"
      ],
      "answer": 2,
      "why": "The difference is a manual approval step before production."
@@ -379,10 +379,10 @@
     {
      "text": "What is GitOps?",
      "options": [
-      "Using Git for code only",
+      "Using Git only to store the application code, while deployments are made by scripts",
       "Using Git as the source of truth for declarative infrastructure and applications, which an agent applies",
-      "Deploying with Git commands by hand",
-      "A Git hosting service"
+      "Deploying with Git commands by hand on each server, to keep a history of the changes",
+      "A Git hosting service that runs the pipelines and stores the packages of a team"
      ],
      "answer": 1,
      "why": "Changes happen with pull requests."
@@ -402,9 +402,9 @@
      "text": "How does a GitOps agent get changes to the cluster?",
      "options": [
       "It pulls them from the Git repository and applies them from inside the cluster",
-      "CI pushes them with admin credentials",
-      "Developers run kubectl",
-      "A webhook sends manifests to nodes"
+      "CI pushes them to the cluster with admin credentials after a successful build",
+      "Developers run kubectl from their laptops against the production cluster",
+      "A webhook sends the manifests to each node, where the kubelet applies them"
      ],
      "answer": 0,
      "why": "Pull-based delivery keeps cluster credentials inside the cluster."
@@ -412,9 +412,9 @@
     {
      "text": "What is configuration drift?",
      "options": [
-      "A slow network",
-      "A change of the Git branch",
-      "A broken pipeline",
+      "A slow network between the nodes, which makes the Pods answer with a delay",
+      "A change of the Git branch that is used by the pipeline for deployments",
+      "A broken pipeline that stops building the images after each commit",
       "The live state of a system differs from the desired state in Git"
      ],
      "answer": 3,
@@ -423,10 +423,10 @@
     {
      "text": "What does a reconciliation loop do?",
      "options": [
-      "Restarts all Pods",
-      "Checks the spelling of manifests",
+      "Restarts all Pods of the cluster regularly, to remove any state they have built up",
+      "Checks the spelling and the indentation of the manifests before they are applied",
       "Repeatedly compares the desired and the actual state and acts to make them equal",
-      "Deletes unused images"
+      "Deletes unused images and containers from the nodes to free their disk space"
      ],
      "answer": 2,
      "why": "It's how both Kubernetes and GitOps tools work."
@@ -434,10 +434,10 @@
     {
      "text": "What is Helm?",
      "options": [
-      "A container runtime",
-      "A CI server",
+      "A container runtime that pulls images and starts the containers on a node",
+      "A CI server that builds the images and runs the tests for every commit",
       "A package manager for Kubernetes that installs applications from charts",
-      "A service mesh"
+      "A service mesh that adds mTLS and traffic routing between the services"
      ],
      "answer": 2,
      "why": "It adds templating, versioning and rollbacks."
@@ -445,10 +445,10 @@
     {
      "text": "What is a Helm chart?",
      "options": [
-      "A graph of metrics",
+      "A graph of the metrics of an application, shown in the dashboards of the cluster",
       "A package of templates, default values and metadata that describes a Kubernetes application",
-      "A container image",
-      "A Git repository"
+      "A container image that bundles the application and all of its dependencies",
+      "A Git repository that holds the manifests for all environments of an application"
      ],
      "answer": 1,
      "why": "`helm install` renders it and creates the release."
@@ -457,9 +457,9 @@
      "text": "What does Kustomize do?",
      "options": [
       "Customizes Kubernetes YAML with overlays and patches, without templates",
-      "Builds images",
-      "Scans manifests",
-      "Creates clusters"
+      "Builds container images from the source code and pushes them to a registry",
+      "Scans manifests for security problems and reports the objects that violate policies",
+      "Creates clusters on cloud providers and joins the nodes to the control plane"
      ],
      "answer": 0,
      "why": "It's built into `kubectl`."
@@ -467,9 +467,9 @@
     {
      "text": "What is a blue/green deployment?",
      "options": [
-      "A deployment with two colors in the UI",
-      "A gradual rollout to a few users",
-      "A deployment without testing",
+      "A deployment with two colors in the user interface, so that testers see the changes",
+      "A gradual rollout where a few users get the new version and the others keep the old one",
+      "A deployment that is made without any testing, directly into the production cluster",
       "Two identical environments, where traffic is switched from the old one to the new one"
      ],
      "answer": 3,
@@ -478,9 +478,9 @@
     {
      "text": "What is a canary release?",
      "options": [
-      "Releasing to all users at once",
-      "Releasing to one server only",
-      "Releasing at night",
+      "Releasing the new version to all users at once, and rolling back if errors occur",
+      "Releasing the new version to one server only, which is then kept as a test machine",
+      "Releasing at night, when the fewest users are online, to reduce the risk of an outage",
       "Releasing a new version to a small share of users first, then widening the rollout"
      ],
      "answer": 3,
@@ -489,8 +489,8 @@
     {
      "text": "What is a rolling update?",
      "options": [
-      "All instances are replaced at once",
-      "A second cluster is created",
+      "All instances are replaced at the same moment, which causes a short downtime",
+      "A second cluster is created, and the traffic is switched to it after the tests",
       "Instances are replaced gradually by instances of the new version",
       "Traffic is split by percentage"
      ],
@@ -500,10 +500,10 @@
     {
      "text": "Which tools help with progressive delivery in Kubernetes?",
      "options": [
-      "Helm and Kustomize",
+      "Helm and Kustomize, which template and patch the manifests of an application",
       "Argo Rollouts and Flagger",
-      "Prometheus and Loki",
-      "Falco and Kyverno"
+      "Prometheus and Loki, which collect metrics and logs about the rollouts",
+      "Falco and Kyverno, which detect threats and enforce policies on the objects"
      ],
      "answer": 1,
      "why": "They automate canary and blue/green releases using metrics."
@@ -512,9 +512,9 @@
      "text": "What is infrastructure as code (IaC)?",
      "options": [
       "Managing infrastructure with versioned, machine-readable definition files",
-      "Writing code that runs on infrastructure",
-      "Documenting servers",
-      "Renting infrastructure"
+      "Writing code that runs on top of the infrastructure, for example an application server",
+      "Documenting the servers and the networks of a company in a wiki, to keep them up to date",
+      "Renting infrastructure from a provider and paying for it by the hour"
      ],
      "answer": 0,
      "why": "Terraform, Pulumi and Crossplane are examples."
@@ -523,8 +523,8 @@
      "text": "What is a container registry?",
      "options": [
       "A service that stores and distributes container images",
-      "A list of running containers",
-      "A Kubernetes component",
+      "A list of the containers that run on a node, with their status and resource usage",
+      "A Kubernetes component that decides which node a new container is placed on",
       "A monitoring tool"
      ],
      "answer": 0,
@@ -533,9 +533,9 @@
     {
      "text": "Why should you avoid the `latest` tag in production?",
      "options": [
-      "It's not supported by Kubernetes",
-      "It's slower to pull",
-      "It's always insecure",
+      "It is not supported by Kubernetes, and the API server rejects Pods that use it",
+      "It is slower to pull, because the registry has to build the image on request",
+      "It is always insecure, because it contains the newest and not yet tested packages",
       "It's mutable, so deployments aren't reproducible and rollbacks are unclear"
      ],
      "answer": 3,
@@ -555,10 +555,10 @@
     {
      "text": "What is a build artifact?",
      "options": [
-      "A bug in the pipeline",
+      "A bug in the pipeline that produces a build error and stops the release",
       "An output of the build, such as a container image, a Helm chart or a binary",
-      "A log file",
-      "A test report only"
+      "A log file that the build writes, with the output of each of the steps",
+      "A test report only, such as the coverage and the list of the failed tests"
      ],
      "answer": 1,
      "why": "Artifacts are stored in a registry or repository."
@@ -566,10 +566,10 @@
     {
      "text": "Which four metrics do the DORA studies use to measure delivery performance?",
      "options": [
-      "CPU, memory, disk and network",
+      "CPU, memory, disk and network usage of the nodes that run the application",
       "Deployment frequency, lead time for changes, change failure rate and time to restore",
-      "Latency, traffic, errors and saturation",
-      "Rate, errors, duration and utilization"
+      "Latency, traffic, errors and saturation of the services in production",
+      "Rate, errors, duration and utilization of the requests that the services handle"
      ],
      "answer": 1,
      "why": "They measure speed and stability."
@@ -578,9 +578,9 @@
      "text": "What are feature flags used for?",
      "options": [
       "Switching features on or off at runtime, without a new deployment",
-      "Marking Git branches",
-      "Labeling Pods",
-      "Tagging images"
+      "Marking Git branches that are ready to be merged into the main branch",
+      "Labeling Pods so that Services can select them and send traffic to them",
+      "Tagging images with the version of the application and the commit hash"
      ],
      "answer": 0,
      "why": "They separate deploying from releasing."
@@ -588,9 +588,9 @@
     {
      "text": "How can secrets be handled safely in GitOps?",
      "options": [
-      "Commit them in plain text",
-      "Put them in the README",
-      "Put them in a public registry",
+      "Commit them in plain text, as the repository is private and only the team can read it",
+      "Put them in the README of the repository, so that new team members find them",
+      "Put them in a public registry, where the cluster can pull them when it needs them",
       "Store them encrypted, for example with Sealed Secrets or SOPS, or pull them from a secret manager"
      ],
      "answer": 3,
@@ -599,10 +599,10 @@
     {
      "text": "How do you roll back a change in a GitOps workflow?",
      "options": [
-      "Run `kubectl edit` on the live object",
-      "Restart the agent",
+      "Run `kubectl edit` on the live object, and then copy the old values back into the repository",
+      "Restart the agent so that it forgets the last change and reads the old state",
       "Revert the commit in Git, and the agent applies the previous state",
-      "Delete the namespace"
+      "Delete the namespace, and let the agent create it again from the repository"
      ],
      "answer": 2,
      "why": "Git keeps the history of every change."
@@ -610,10 +610,10 @@
     {
      "text": "Why have separate environments such as dev, staging and production?",
      "options": [
-      "It's required by Kubernetes",
-      "It makes builds faster",
+      "It is required by Kubernetes, which refuses to run a cluster with just one environment",
+      "It makes the builds faster, because each environment has its own build cache",
       "Changes can be tested safely before they reach users",
-      "It saves money"
+      "It saves money, since the nonproduction environments can use smaller machines"
      ],
      "answer": 2,
      "why": "Promotion between them is part of the pipeline."
@@ -621,10 +621,10 @@
     {
      "text": "What is Tekton?",
      "options": [
-      "A service mesh",
+      "A service mesh that adds mTLS and traffic routing between the services of a cluster",
       "A Kubernetes-native framework for building CI/CD pipelines",
-      "A registry",
-      "A monitoring tool"
+      "A registry that stores container images and signs them when they are pushed",
+      "A monitoring tool that collects metrics and shows them in dashboards"
      ],
      "answer": 1,
      "why": "Pipelines run as Pods in the cluster."
@@ -633,9 +633,9 @@
      "text": "What is an Argo CD `Application`?",
      "options": [
       "A custom resource that connects a Git path to a destination cluster and namespace",
-      "A running Pod",
-      "A Helm chart",
-      "A user account"
+      "A running Pod in the cluster that applies the manifests of a repository",
+      "A Helm chart that is stored in a registry and installed by the cluster",
+      "A user account of the tool, with the rights to log in and to sync the apps"
      ],
      "answer": 0,
      "why": "Argo CD keeps the destination in sync with the source."
@@ -686,9 +686,9 @@
      "text": "What does `kubectl apply -f` do?",
      "options": [
       "Creates or updates the objects that are described in the file",
-      "Deletes the objects in the file",
-      "Prints the file",
-      "Validates the file only"
+      "Deletes the objects that are described in the file, and removes them from the cluster",
+      "Prints the contents of the file to the terminal, after it has checked the syntax",
+      "Validates the file against the schema of the API and reports any problems found"
      ],
      "answer": 0,
      "why": "It's the declarative way of working with Kubernetes."
@@ -696,9 +696,9 @@
     {
      "text": "What is the control plane?",
      "options": [
-      "The worker nodes",
-      "The network between Pods",
-      "The kubectl tool",
+      "The worker nodes that run the Pods, together with the kubelet and the container runtime",
+      "The network between the Pods, including the CNI plugin and the Service proxies",
+      "The kubectl tool and the other clients that people use to talk to the cluster",
       "The components that manage the cluster: the API server, scheduler, controllers and etcd"
      ],
      "answer": 3,
@@ -729,10 +729,10 @@
     {
      "text": "What does the kubelet do?",
      "options": [
-      "Stores cluster data",
+      "Stores the data of the cluster, such as the state of all objects, in a database",
       "Makes sure that the containers of the Pods assigned to its node are running",
-      "Schedules Pods",
-      "Routes Service traffic"
+      "Schedules Pods onto the nodes, based on their requests and the free resources",
+      "Routes the traffic of Services to the Pods that match the selector of the Service"
      ],
      "answer": 1,
      "why": "It runs on every node."
@@ -741,9 +741,9 @@
      "text": "What does kube-proxy do?",
      "options": [
       "Maintains network rules on nodes, so that Services reach their Pods",
-      "Proxies the API for kubectl",
-      "Pulls images",
-      "Schedules Pods"
+      "Proxies the requests of kubectl to the API server, and caches the answers on the node",
+      "Pulls images from the registry and prepares them for the containers of a node",
+      "Schedules Pods onto the nodes and decides which node gets a new Pod"
      ],
      "answer": 0,
      "why": "It uses iptables or IPVS."
@@ -751,9 +751,9 @@
     {
      "text": "What is the role of the API server?",
      "options": [
-      "It runs containers",
-      "It stores logs",
-      "It schedules Pods",
+      "It runs the containers of the Pods and reports their status to the other components",
+      "It stores the logs of all containers, so that they can be read with kubectl logs",
+      "It schedules Pods onto the nodes and assigns each Pod to a suitable node",
       "It is the front end of the control plane, and all components talk to it"
      ],
      "answer": 3,
@@ -762,10 +762,10 @@
     {
      "text": "What do the controllers in kube-controller-manager do?",
      "options": [
-      "Control access of users",
-      "Control the network",
+      "Control the access of users to the cluster, by checking their credentials and roles",
+      "Control the network traffic between the Pods, by applying the NetworkPolicies",
       "Watch the cluster state and work to make the actual state match the desired state",
-      "Control billing"
+      "Control the billing of the cloud resources that the cluster uses, per namespace"
      ],
      "answer": 2,
      "why": "Examples are the node, replication and job controllers."
@@ -773,10 +773,10 @@
     {
      "text": "What is a Pod?",
      "options": [
-      "A virtual machine",
-      "A node",
+      "A virtual machine that runs one application with its own kernel and its own disk",
+      "A node that runs the containers of the applications and is managed by the kubelet",
       "The smallest deployable unit in Kubernetes, with one or more containers that share network and storage",
-      "A group of namespaces"
+      "A group of namespaces that share the same quotas and the same access rules"
      ],
      "answer": 2,
      "why": "Most Pods have one container."
@@ -784,10 +784,10 @@
     {
      "text": "What does a ReplicaSet do?",
      "options": [
-      "Updates images",
+      "Updates the images of the containers whenever a new version is pushed to the registry",
       "Keeps a specified number of identical Pods running",
-      "Exposes Pods",
-      "Stores configuration"
+      "Exposes the Pods to the outside of the cluster with a stable address and a port",
+      "Stores the configuration of an application and passes it to the containers"
      ],
      "answer": 1,
      "why": "Deployments manage ReplicaSets for you."
@@ -796,9 +796,9 @@
      "text": "What does a Deployment add to a ReplicaSet?",
      "options": [
       "Rolling updates and rollbacks",
-      "A load balancer",
-      "Persistent storage",
-      "A new node"
+      "A load balancer that spreads the requests over all of the Pods of a ReplicaSet",
+      "Persistent storage that stays available when the Pods are moved to another node",
+      "A new node that is added to the cluster when the Pods do not fit any more"
      ],
      "answer": 0,
      "why": "It creates a new ReplicaSet for each Pod template change."
@@ -806,9 +806,9 @@
     {
      "text": "What does a Service provide?",
      "options": [
-      "Storage for Pods",
-      "Access control",
-      "A new network",
+      "Storage for Pods, which keeps the data when a Pod is deleted or rescheduled",
+      "Access control for Pods, which decides which users may reach the application",
+      "A new network that isolates the Pods of an application from all the others",
       "A stable address and load balancing for a set of Pods"
      ],
      "answer": 3,
@@ -817,9 +817,9 @@
     {
      "text": "What is a namespace?",
      "options": [
-      "A node pool",
-      "A network",
-      "A label",
+      "A node pool that groups machines of the same type, for example for GPU workloads",
+      "A network segment in which the Pods of one application can talk to each other",
+      "A label that is set on all the objects of one team, to find them with a selector",
       "A way to divide cluster resources into virtual groups"
      ],
      "answer": 3,
@@ -829,9 +829,9 @@
      "text": "What are labels and selectors used for?",
      "options": [
       "Labels encrypt objects, selectors decrypt them",
-      "Labels set resource limits",
+      "Labels set the resource limits of the objects, and selectors read the limits back",
       "Labels attach key-value data to objects, and selectors choose objects by them",
-      "Selectors schedule Pods"
+      "Selectors schedule the Pods onto the nodes, while labels name the nodes of the cluster"
      ],
      "answer": 2,
      "why": "A Service finds its Pods with a label selector."
@@ -839,10 +839,10 @@
     {
      "text": "What is the difference between a ConfigMap and a Secret?",
      "options": [
-      "A Secret is encrypted, a ConfigMap is not",
+      "A Secret is encrypted in the cluster by default, and a ConfigMap is stored as plain text",
       "A ConfigMap holds non-confidential configuration, a Secret holds sensitive data",
-      "They are the same",
-      "A ConfigMap is cluster-wide"
+      "They are the same object, just with a different name, and can be used in place of each other",
+      "A ConfigMap is cluster-wide, and a Secret belongs to one namespace only"
      ],
      "answer": 1,
      "why": "Secrets get extra handling, but are only base64 encoded by default."
@@ -851,9 +851,9 @@
      "text": "What does a DaemonSet do?",
      "options": [
       "Runs one Pod on every node, or on a selected set of nodes",
-      "Runs a Pod once",
-      "Restarts nodes",
-      "Schedules Jobs"
+      "Runs a Pod once on one node, and does not start it again after it has finished",
+      "Restarts the nodes of the cluster one after the other, for example during upgrades",
+      "Schedules Jobs on a timetable and keeps the history of the runs that completed"
      ],
      "answer": 0,
      "why": "It's used for log collectors and node agents."
@@ -862,9 +862,9 @@
      "text": "What does a StatefulSet provide?",
      "options": [
       "Stable identities and storage for each Pod, such as `db-0`",
-      "Faster scaling",
-      "A shared volume",
-      "A bigger Pod"
+      "Faster scaling of the Pods, since all of them are started at the same time",
+      "A shared volume that all Pods of the set mount and write to at the same time",
+      "A bigger Pod that has more CPU and memory than a Pod of a Deployment"
      ],
      "answer": 0,
      "why": "It's meant for databases and similar workloads."
@@ -872,9 +872,9 @@
     {
      "text": "Which top-level fields does every Kubernetes manifest have?",
      "options": [
-      "`name`, `image` and `ports`",
-      "`version`, `type` and `data`",
-      "`id`, `namespace` and `labels`",
+      "`name`, `image` and `ports`, because these describe the container that should run",
+      "`version`, `type` and `data`, because these describe the object and its content",
+      "`id`, `namespace` and `labels`, because these identify the object in the cluster",
       "`apiVersion`, `kind`, `metadata` and, for most objects, `spec`"
      ],
      "answer": 3,
@@ -883,10 +883,10 @@
     {
      "text": "What is the difference between imperative and declarative management?",
      "options": [
-      "Imperative is for Pods, declarative for Services",
-      "They are the same",
+      "Imperative management is used for Pods, and declarative management is used for Services",
+      "They are the same, because both of them end up as calls to the API server",
       "Imperative uses commands that do things, declarative applies files that describe the desired state",
-      "Declarative needs a database"
+      "Declarative management needs a database, and imperative management does not"
      ],
      "answer": 2,
      "why": "`kubectl apply -f` is declarative."
@@ -894,10 +894,10 @@
     {
      "text": "Which namespaces exist in every new cluster?",
      "options": [
-      "`dev`, `test` and `prod`",
+      "`dev`, `test` and `prod`, which are created to separate the environments of a team",
       "`default`, `kube-system`, `kube-public` and `kube-node-lease`",
-      "`system`, `user` and `public`",
-      "`kube`, `app` and `admin`"
+      "`system`, `user` and `public`, which are created to separate the kinds of workloads",
+      "`kube`, `app` and `admin`, which are created for the components, the apps and the admins"
      ],
      "answer": 1,
      "why": "Control plane components run in `kube-system`."
@@ -917,9 +917,9 @@
      "text": "What is a node?",
      "options": [
       "A worker machine, virtual or physical, that runs Pods",
-      "A group of Pods",
-      "A cluster",
-      "A network address"
+      "A group of Pods that run together on one machine and share a network namespace",
+      "A cluster of machines that are managed by the same control plane",
+      "A network address that is assigned to a machine by the cloud provider"
      ],
      "answer": 0,
      "why": "Each node runs a kubelet, kube-proxy and a container runtime."
@@ -1030,9 +1030,9 @@
      "text": "What is a container?",
      "options": [
       "An isolated process with its own file system and resource limits, sharing the host's kernel",
-      "A small virtual machine with its own kernel",
-      "A file with an application",
-      "A network namespace only"
+      "A small virtual machine that has its own kernel and its own virtual hardware",
+      "A file that contains an application and the libraries that it needs to run",
+      "A network namespace only, which gives a process its own interfaces and routes"
      ],
      "answer": 0,
      "why": "Images are the templates that containers are started from."
@@ -1051,10 +1051,10 @@
     {
      "text": "What does the cluster DNS provide?",
      "options": [
-      "Names for nodes on the internet",
-      "Certificates",
+      "Names for nodes on the internet, so that users can reach the cluster by a domain",
+      "Certificates for the Pods, so that they can talk to each other over TLS",
       "Names for Services, so Pods can reach each other by name",
-      "Load balancing for nodes"
+      "Load balancing for the nodes, so that requests spread over all of the machines"
      ],
      "answer": 2,
      "why": "CoreDNS is the default."
@@ -1062,10 +1062,10 @@
     {
      "text": "What is container orchestration?",
      "options": [
-      "Building container images",
+      "Building container images from the source code and pushing them to a registry",
       "Automating the deployment, scaling, networking and lifecycle of containers",
-      "Writing Dockerfiles",
-      "Monitoring servers"
+      "Writing Dockerfiles and keeping them in the repository next to the source code",
+      "Monitoring servers and alerting people when the CPU or memory usage is high"
      ],
      "answer": 1,
      "why": "Kubernetes is the most popular orchestrator."
@@ -1073,10 +1073,10 @@
     {
      "text": "What does self-healing mean in an orchestrator?",
      "options": [
-      "The orchestrator never fails",
+      "The orchestrator never fails, because its components are replicated across all nodes",
       "Failed containers are restarted, and workloads of failed nodes are rescheduled",
-      "Bugs are fixed automatically",
-      "Images update themselves"
+      "Bugs in the application are fixed automatically, by patching the running containers",
+      "Images update themselves when the registry has a newer version of the same tag"
      ],
      "answer": 1,
      "why": "The desired state is restored without human action."
@@ -1085,9 +1085,9 @@
      "text": "What do service discovery and load balancing do?",
      "options": [
       "Let workloads find each other by name and spread requests over the instances",
-      "Find new nodes",
-      "Find security holes",
-      "Balance the cost"
+      "Find new nodes and add them to the cluster when the Pods no longer fit",
+      "Find security holes in the images and block the Pods that contain them",
+      "Balance the cost of the cluster, by moving the Pods onto cheaper nodes"
      ],
      "answer": 0,
      "why": "In Kubernetes, Services and DNS do this."
@@ -1106,10 +1106,10 @@
     {
      "text": "What does a cgroup do?",
      "options": [
-      "Hides processes",
-      "Encrypts files",
+      "Hides the processes of a container from the other processes on the same node",
+      "Encrypts the files of a container, so that other containers cannot read them",
       "Limits and accounts for the resources that a group of processes uses",
-      "Assigns IP addresses"
+      "Assigns IP addresses to the containers and sets up the routes between them"
      ],
      "answer": 2,
      "why": "Memory and CPU limits of containers are cgroup settings."
@@ -1117,10 +1117,10 @@
     {
      "text": "What is a container image made of?",
      "options": [
-      "One big virtual disk",
-      "A running process",
+      "One big virtual disk that includes a kernel, a bootloader and all of the files",
+      "A running process together with its memory and its open file descriptors",
       "Layers of files plus metadata, stored in an OCI format",
-      "A kernel and a bootloader"
+      "A kernel and a bootloader, packed together with the files of the application"
      ],
      "answer": 2,
      "why": "Layers can be shared between images."
@@ -1150,9 +1150,9 @@
     {
      "text": "What does scheduling mean in Kubernetes?",
      "options": [
-      "Choosing when a Job starts",
-      "Planning backups",
-      "Setting the time zone",
+      "Choosing when a Job starts, based on a cron expression and the time zone",
+      "Planning the backups of the cluster data, and deciding how long they are kept",
+      "Setting the time zone of the nodes, so that all logs show the same time",
       "Choosing a suitable node for each new Pod"
      ],
      "answer": 3,
@@ -1161,9 +1161,9 @@
     {
      "text": "What is the difference between resource requests and limits?",
      "options": [
-      "A request is the maximum, a limit is the minimum",
-      "They are the same",
-      "Requests are for CPU, limits for memory",
+      "A request is the maximum that a container may use, and a limit is the minimum",
+      "They are the same, as both values are used by the scheduler and by the kubelet",
+      "Requests are set for CPU only, and limits are set for memory only",
       "A request is what the scheduler reserves, a limit is the most the container may use"
      ],
      "answer": 3,
@@ -1172,10 +1172,10 @@
     {
      "text": "What do HPA, VPA and the Cluster Autoscaler do?",
      "options": [
-      "They all scale nodes",
-      "They all scale Pods",
+      "They all scale nodes, by adding or removing machines when the load changes",
+      "They all scale Pods, by changing the number of replicas when the load changes",
       "HPA changes the number of Pods, VPA changes their resources, and the Cluster Autoscaler changes the number of nodes",
-      "They back up data"
+      "They back up the data of the cluster and restore it after a failure"
      ],
      "answer": 2,
      "why": "The three work on different levels."
@@ -1183,10 +1183,10 @@
     {
      "text": "What does a CNI plugin do?",
      "options": [
-      "Runs containers",
+      "Runs the containers of the Pods on a node, and reports their status to the kubelet",
       "Gives Pods network interfaces and IP addresses, and connects them to the cluster network",
-      "Stores images",
-      "Schedules Pods"
+      "Stores the images that the nodes pull and serves them to the container runtime",
+      "Schedules Pods onto the nodes and takes the network topology into account"
      ],
      "answer": 1,
      "why": "Calico, Cilium and Flannel are examples."
@@ -1206,9 +1206,9 @@
      "text": "What does an Ingress controller do?",
      "options": [
       "Implements the rules of Ingress objects, usually with a reverse proxy",
-      "Creates Ingress objects",
-      "Secures the cluster",
-      "Schedules Pods"
+      "Creates the Ingress objects from the Services, and keeps them in sync with them",
+      "Secures the cluster, by blocking all traffic that doesn't come through the proxy",
+      "Schedules Pods onto the nodes, near to the Services that they talk to most"
      ],
      "answer": 0,
      "why": "NGINX, Traefik and HAProxy are examples."
@@ -1216,9 +1216,9 @@
     {
      "text": "What are a PersistentVolume and a PersistentVolumeClaim?",
      "options": [
-      "A PV is a Pod, a PVC is a Service",
-      "Both are temporary volumes",
-      "A PV is a backup, a PVC a restore",
+      "A PV is a Pod that keeps data, and a PVC is a Service that exposes this Pod",
+      "Both of them are temporary volumes that are deleted together with the Pod",
+      "A PV is a backup of the data, and a PVC is the request to restore it",
       "A PV is a piece of storage, a PVC is a request for storage by a user"
      ],
      "answer": 3,
@@ -1227,10 +1227,10 @@
     {
      "text": "What does a StorageClass do?",
      "options": [
-      "Limits the storage of a namespace",
-      "Encrypts storage",
+      "Limits the storage of a namespace, so that teams can't use more than a quota",
+      "Encrypts the storage of the volumes with a key that is kept in the cluster",
       "Describes a kind of storage and lets Kubernetes create volumes on demand",
-      "Backs up volumes"
+      "Backs up the volumes at regular times and keeps the snapshots in the cluster"
      ],
      "answer": 2,
      "why": "It enables dynamic provisioning."
@@ -1238,10 +1238,10 @@
     {
      "text": "What is CSI?",
      "options": [
-      "A security scanner",
+      "A security scanner for container images that reports the known vulnerabilities",
       "The Container Storage Interface, which lets storage vendors write drivers for Kubernetes and other orchestrators",
-      "A network plugin",
-      "A runtime"
+      "A network plugin that gives the Pods an IP address and connects them to the nodes",
+      "A container runtime that pulls images and starts the containers on the node"
      ],
      "answer": 1,
      "why": "The drivers run as Pods in the cluster."
@@ -1249,10 +1249,10 @@
     {
      "text": "What does the sidecar proxy of a service mesh do?",
      "options": [
-      "Stores data",
+      "Stores the data of the application in a local volume, and syncs it to other Pods",
       "Handles the network traffic of the application, adding mTLS, routing and metrics",
-      "Builds images",
-      "Schedules Jobs"
+      "Builds the images of the application and pushes them to the registry of the mesh",
+      "Schedules Jobs of the application and retries them when a Pod has failed"
      ],
      "answer": 1,
      "why": "The application doesn't need to change."
@@ -1271,9 +1271,9 @@
     {
      "text": "What does a NetworkPolicy do?",
      "options": [
-      "Configures the node's firewall",
-      "Sets up DNS",
-      "Creates VPNs",
+      "Configures the firewall of a node, to allow or block the ports of the machine",
+      "Sets up DNS names for the Pods, so that they can find each other by name",
+      "Creates VPN tunnels between the nodes, to protect the traffic of the cluster",
       "Controls which Pods may exchange traffic with each other"
      ],
      "answer": 3,
@@ -1282,10 +1282,10 @@
     {
      "text": "What does RBAC do?",
      "options": [
-      "Balances load",
-      "Backs up clusters",
+      "Balances the load of requests over the API servers of a highly available cluster",
+      "Backs up the clusters and the objects that they hold, and restores them on demand",
       "Controls who may do which actions on which Kubernetes resources",
-      "Routes traffic"
+      "Routes the traffic from outside the cluster to the Services that are exposed"
      ],
      "answer": 2,
      "why": "It uses roles and bindings."
@@ -1293,10 +1293,10 @@
     {
      "text": "What do taints and tolerations do?",
      "options": [
-      "Taints encrypt nodes, tolerations decrypt them",
-      "Taints are for storage",
+      "Taints encrypt the nodes and tolerations decrypt them, to protect the data on the disk",
+      "Taints are used for the storage of a node, and tolerations are used for its network",
       "Taints repel Pods from a node, and tolerations let Pods accept the taints",
-      "Tolerations limit CPU"
+      "Tolerations limit the CPU that Pods may use, and taints limit the memory of a node"
      ],
      "answer": 2,
      "why": "They keep general workloads off special nodes."
@@ -1304,10 +1304,10 @@
     {
      "text": "What does node affinity do?",
      "options": [
-      "Binds a node to a Pod forever",
+      "Binds a node to a Pod forever, so that the Pod is never moved to another machine",
       "Attracts Pods to nodes with certain labels",
-      "Repels Pods from a node",
-      "Limits the Pods per node"
+      "Repels Pods from a node, so that only Pods with a toleration are scheduled there",
+      "Limits the number of Pods per node, to keep enough resources free for each Pod"
      ],
      "answer": 1,
      "why": "It can be a required rule or a preference."
@@ -1316,9 +1316,9 @@
      "text": "What does a liveness probe do?",
      "options": [
       "Checks whether a container is still working, and lets the kubelet restart it if not",
-      "Checks whether it can take traffic",
-      "Checks the node's health",
-      "Checks image versions"
+      "Checks whether the container is ready to take traffic, and removes it from Services if not",
+      "Checks the health of the node, and marks it as NotReady when it has stopped responding",
+      "Checks the versions of the images, and warns when a newer version is available"
      ],
      "answer": 0,
      "why": "A readiness probe controls traffic."

@@ -1,4 +1,4 @@
-# Renaming without breaking links
+# Add a prefix
 
 In `/course/k43` there is a working kustomization: a ConfigMap `settings` and a Deployment `web` which loads it with `envFrom`.
 

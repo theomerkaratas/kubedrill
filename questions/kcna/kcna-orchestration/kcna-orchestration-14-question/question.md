@@ -1,8 +1,8 @@
 Which are the three Pod Security Standards levels?
 
-- [ ] Low, Medium and High
-- [ ] Open, Closed and Strict
-- [ ] Root, User and Guest
+- [ ] Low, Medium and High, as in a risk rating
+- [ ] Open, Closed and Strict, by network access
+- [ ] Root, User and Guest, by account type
 - [x] Privileged, Baseline and Restricted
 
 ---

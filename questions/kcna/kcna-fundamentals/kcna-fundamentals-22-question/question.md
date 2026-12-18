@@ -1,9 +1,9 @@
 What is kubeadm used for?
 
-- [ ] Monitoring applications
-- [ ] Building container images
-- [x] Bootstrapping a Kubernetes cluster: creating the control plane and joining nodes
-- [ ] Managing Helm charts
+- [ ] Monitoring the applications that run in a cluster, and sending alerts
+- [ ] Building container images from a Dockerfile, on the nodes of the cluster
+- [x] Bootstrapping a cluster: creating the control plane and joining nodes
+- [ ] Managing the Helm charts and the releases of the applications in a cluster
 
 ---
 

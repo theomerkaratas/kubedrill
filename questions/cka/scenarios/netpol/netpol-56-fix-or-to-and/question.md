@@ -1,4 +1,4 @@
-# An accidental OR
+# The policy allows too much
 
 NetworkPolicy `billing` in `netpol-56` should allow only Pods labelled `role=cashier` **in Namespace `finance`**. As written, it allows far more. Fix it. Only the object is checked.
 

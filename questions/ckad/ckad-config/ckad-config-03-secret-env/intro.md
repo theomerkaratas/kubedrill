@@ -1,1 +1,1 @@
-A **Secret** looks like a ConfigMap, but its values are meant for credentials. Pods read it through `secretKeyRef` for single keys, or `envFrom.secretRef` for all of them.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

@@ -1,8 +1,8 @@
 Which are the CNCF project maturity levels?
 
-- [ ] Alpha, Beta and Stable
-- [ ] Bronze, Silver and Gold
-- [ ] Draft, Review and Release
+- [ ] Alpha, Beta and Stable, as in Kubernetes
+- [ ] Bronze, Silver and Gold, as in a rating
+- [ ] Draft, Review and Release, as in a process
 - [x] Sandbox, Incubating and Graduated
 
 ---

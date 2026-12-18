@@ -1,1 +1,1 @@
-The scheduler places Pods, not containers: it adds up the requests of all app containers.
+Read the task carefully, then check your result in the cluster before you submit.

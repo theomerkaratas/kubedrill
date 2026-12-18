@@ -1,1 +1,1 @@
-A web server rarely needs to talk to the Kubernetes API.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

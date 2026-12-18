@@ -1,4 +1,4 @@
-# A policy that selects nothing
+# The policy has no effect
 
 NetworkPolicy `cache-guard` in `netpol-59` is supposed to protect Pod `cache`, but it has no effect at all. Fix the policy. Do not relabel the Pod.
 

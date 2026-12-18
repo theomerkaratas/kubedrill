@@ -1,4 +1,4 @@
-# Volume references a claim that does not exist
+# Deployment is stuck
 
 Deployment `wiki` in Namespace `tx-wiki` is stuck. A claim for its data already exists in the Namespace. Make the Deployment use it.
 

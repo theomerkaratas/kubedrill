@@ -1,9 +1,9 @@
 Which meta-argument creates several instances of one module call?
 
-- [ ] `instances` in the `module` block
-- [ ] `repeat` in the `terraform` block
+- [ ] `instances` in the `module` block of the root
+- [ ] `repeat` in the `terraform` block of the root
 - [x] `for_each` or `count` in the `module` block
-- [ ] Modules cannot be repeated
+- [ ] Modules cannot be repeated, you must copy the call
 
 ---
 

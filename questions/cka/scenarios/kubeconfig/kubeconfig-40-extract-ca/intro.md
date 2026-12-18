@@ -1,1 +1,1 @@
-certificate-authority-data is the CA file in base64.
+Read the task carefully, use `kubectl config` and `kubectl`, and check the result before you submit.

@@ -1,6 +1,1 @@
-An overlay is a directory whose kustomization **points at another one** and changes something.
-
-```text
-resources: [../app]
-namePrefix: test-
-```
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

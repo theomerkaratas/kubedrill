@@ -1,1 +1,1 @@
-A server-side dry run goes through validation and admission, and stops before storing.
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

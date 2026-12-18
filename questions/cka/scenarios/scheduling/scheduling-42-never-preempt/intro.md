@@ -1,1 +1,1 @@
-Priority does two things: ordering and preemption. The second can be switched off.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

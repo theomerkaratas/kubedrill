@@ -1,6 +1,1 @@
-When you inherit a broken release, walk through its revisions:
-
-```text
-helm get values app --revision N
-helm get manifest app --revision N
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

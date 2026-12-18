@@ -1,1 +1,1 @@
-The version of a package can be set while packaging it.
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

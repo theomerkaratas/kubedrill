@@ -1,7 +1,1 @@
-A schema can have defaults, which the API server writes into the object:
-
-```text
-format:
-  type: string
-  default: pdf
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

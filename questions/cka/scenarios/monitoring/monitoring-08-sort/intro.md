@@ -1,6 +1,1 @@
-`kubectl get` can sort by any field, given as a JSONPath:
-
-```text
-kubectl get pods --sort-by=.metadata.creationTimestamp
-kubectl get pv   --sort-by=.spec.capacity.storage
-```
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

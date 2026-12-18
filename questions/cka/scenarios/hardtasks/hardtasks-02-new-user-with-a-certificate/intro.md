@@ -1,1 +1,1 @@
-Kubernetes has no User objects. A human user is whoever holds a client certificate signed by the cluster CA with their name as CN. The CertificateSigningRequest API gets you such a certificate without touching the CA key.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

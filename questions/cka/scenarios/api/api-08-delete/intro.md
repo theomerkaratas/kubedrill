@@ -1,3 +1,1 @@
-`DELETE` on the URL of an object removes it. No body needed.
-
-Get the URL right before you press Enter: `DELETE` on `.../pods`, without a name, means **all Pods in the Namespace**.
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

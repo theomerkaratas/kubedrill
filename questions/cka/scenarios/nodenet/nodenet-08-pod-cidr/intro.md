@@ -1,1 +1,1 @@
-The cluster's Pod network is cut into one slice per node, stored in `spec.podCIDR`.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

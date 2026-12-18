@@ -1,1 +1,1 @@
-runAsNonRoot is only a check. Something still has to choose the user.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

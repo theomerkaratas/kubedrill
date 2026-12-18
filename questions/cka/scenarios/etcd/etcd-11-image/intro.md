@@ -1,5 +1,1 @@
-etcd runs as a static Pod. Its manifest is the source of truth for how it is started:
-
-```text
-/etc/kubernetes/manifests/etcd.yaml
-```
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

@@ -1,4 +1,4 @@
-# Too big for any node
+# Deployment can't be scheduled
 
 Deployment `embed` in Namespace `sx-ai` can't be scheduled. Its owner says it needs `200m` CPU, and that the value in the manifest is a unit mistake. Fix the request.
 

@@ -1,7 +1,1 @@
-Kustomize is built into kubectl and needs only one extra file to manage existing manifests.
-
-### What you will practice
-
-- Writing a `kustomization.yaml`
-- Listing resources
-- Setting the Namespace
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

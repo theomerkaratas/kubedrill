@@ -1,1 +1,1 @@
-Replicas of a Deployment share a claim. Replicas of a StatefulSet each get their own.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

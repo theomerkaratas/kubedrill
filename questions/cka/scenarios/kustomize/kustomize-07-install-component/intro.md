@@ -1,7 +1,1 @@
-Third-party manifests often assume a Namespace that doesn't match your policy.
-
-### What you will practice
-
-- Reading someone else's kustomization
-- Overriding the Namespace
-- Deploying and verifying
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

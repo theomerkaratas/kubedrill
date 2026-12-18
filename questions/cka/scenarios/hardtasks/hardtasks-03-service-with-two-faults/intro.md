@@ -1,1 +1,1 @@
-Real incidents often have more than one cause. After each fix, test the actual symptom again instead of assuming that was it.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

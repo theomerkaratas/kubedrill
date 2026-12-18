@@ -1,1 +1,1 @@
-`helm upgrade` creates a new **revision** of a release. Without `--reuse-values` the chart defaults apply again, so state every value you want.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

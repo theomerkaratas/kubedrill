@@ -1,6 +1,6 @@
 # The new node is NotReady
 
-A control plane has just been initialized with kubeadm on `kube-new` (`ssh kube-new`), and `kubectl` already works there. But the node is `NotReady`, because nobody has installed a pod network yet.
+A control plane has just been initialized with kubeadm on `kube-new` (`ssh kube-new`), and `kubectl` already works there. But the node is `NotReady`.
 
 The manifest of the CNI plugin is at `/root/cni.yaml` on `kube-new`. It contains the placeholder `CHANGE_ME` where the Pod network CIDR belongs.
 

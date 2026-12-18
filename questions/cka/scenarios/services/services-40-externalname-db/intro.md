@@ -1,1 +1,1 @@
-An ExternalName Service is nothing but a CNAME in cluster DNS.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

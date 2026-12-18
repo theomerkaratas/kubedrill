@@ -1,9 +1,9 @@
 What does deployment frequency measure?
 
 - [x] How often an organization successfully releases to production
-- [ ] How many servers are deployed
-- [ ] How many tests run per deployment
-- [ ] How long a deployment takes
+- [ ] How many servers are deployed in a data centre in a given month
+- [ ] How many tests are run per deployment, and how long each of them takes
+- [ ] How long a deployment takes from the merge of a change until it is live
 
 ---
 

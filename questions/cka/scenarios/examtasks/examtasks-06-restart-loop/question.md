@@ -1,6 +1,6 @@
 # Pod restarts every minute
 
-The Pods of Deployment `indexer` in Namespace `search` are restarted again and again, although nginx itself is healthy and serves on port `80`.
+The Pods of Deployment `indexer` in Namespace `search` are restarted again and again, The application is nginx and serves on port `80`.
 
 Fix the cause.
 

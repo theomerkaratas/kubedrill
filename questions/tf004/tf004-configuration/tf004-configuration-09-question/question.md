@@ -1,8 +1,8 @@
 What is the type constraint `map(string)`?
 
-- [ ] A list of strings in a fixed order
-- [ ] A single string with a name
-- [ ] An object with fixed attributes of different types
+- [ ] A list of strings that are kept in a fixed order
+- [ ] A single string value that has a name attached
+- [ ] An object with fixed attributes that have different types each
 - [x] A collection of key-value pairs where all values are strings
 
 ---

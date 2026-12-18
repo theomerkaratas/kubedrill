@@ -1,1 +1,1 @@
-A taint keeps Pods off a node unless they tolerate it. A toleration only *allows* scheduling there. If the Pod must land on that node, combine it with a selector or affinity.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

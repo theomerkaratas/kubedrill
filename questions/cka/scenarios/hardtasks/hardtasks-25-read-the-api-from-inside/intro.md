@@ -1,1 +1,1 @@
-Every Pod can reach the API at `https://kubernetes.default` with the token mounted into it. What it gets back is decided by RBAC for its ServiceAccount.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

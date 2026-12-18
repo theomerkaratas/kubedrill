@@ -1,7 +1,1 @@
-When an app is not where you expect, the Namespace settings are the first suspect.
-
-### What you will practice
-
-- Finding the resources
-- How Namespaces are resolved
-- Fixing and cleaning up
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

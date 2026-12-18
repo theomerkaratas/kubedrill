@@ -1,9 +1,9 @@
-# Let a Job finish with a sidecar
+# A Job with a helper container
 
 In Namespace `ckad-native-sidecar` create a Job `export` that completes once. Its Pod has:
 
 - a main container `main` (`busybox:1.36`) that runs `sh -c 'echo exporting; sleep 5'`
-- a native sidecar `heartbeat` (`busybox:1.36`) that runs `sh -c 'while true; do echo alive; sleep 2; done'`
+- a second container `heartbeat` (`busybox:1.36`) that runs `sh -c 'while true; do echo alive; sleep 2; done'`
 
 The Job must reach `Complete`.
 

@@ -1,10 +1,1 @@
-Between "only me" and "everyone" there is a label selector:
-
-```text
-allowedRoutes:
-  namespaces:
-    from: Selector
-    selector:
-      matchLabels:
-        expose: "true"
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

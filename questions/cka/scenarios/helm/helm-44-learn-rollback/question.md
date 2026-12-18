@@ -1,4 +1,4 @@
-# A rollback goes forward
+# Undo a mistaken upgrade
 
 Release `paint` in Namespace `h44` was installed with message `blue` and then upgraded to `red`. Red was a mistake.
 

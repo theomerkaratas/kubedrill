@@ -1,1 +1,1 @@
-Custom resources don't show up in `kubectl get all`. You have to ask for them by type, which is why people overlook them.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

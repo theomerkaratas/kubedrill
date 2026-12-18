@@ -1,9 +1,9 @@
 What is the difference between monitoring and observability?
 
-- [ ] Monitoring uses logs only, observability uses metrics only
-- [ ] Observability is monitoring of the network layer
-- [ ] There is no difference, the words are interchangeable
-- [x] Monitoring watches for known failure conditions, observability lets you ask new questions about system behaviour from its outputs
+- [ ] Monitoring uses logs only, and observability uses metrics only, from the same system
+- [ ] Observability is the monitoring of the network layer, and monitoring covers the rest
+- [ ] There is no difference, and the words are interchangeable in all of the contexts
+- [x] Monitoring watches known failure conditions; observability lets you ask new questions of the outputs
 
 ---
 

@@ -1,7 +1,1 @@
-Charts can ship their own tests, which check that a Release actually works.
-
-### What you will practice
-
-- Running `helm test`
-- Reading test failures
-- Fixing a Release through Helm
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

@@ -1,7 +1,1 @@
-A StorageClass describes how volumes are created on demand and what happens to them afterwards.
-
-### What you will practice
-
-- Provisioners
-- Reclaim policies
-- Volume binding modes
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

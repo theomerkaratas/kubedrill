@@ -1,1 +1,1 @@
-Before you trust a backup, check that it opens.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

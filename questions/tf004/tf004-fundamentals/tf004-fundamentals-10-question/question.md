@@ -1,9 +1,9 @@
 Which statement about a provider block is correct?
 
-- [x] It configures a provider, for example the region or the credentials source, and is separate from the `required_providers` entry
-- [ ] It installs the provider and must come last in the file
-- [ ] It must be repeated in every resource
-- [ ] It is optional only for the `aws` provider
+- [x] It configures a provider, such as its region, and is separate from `required_providers`
+- [ ] It installs the provider and must come last in the file, after all the resources
+- [ ] It must be repeated in every resource that uses the provider, with all its settings
+- [ ] It is optional only for the `aws` provider, and required for all other providers
 
 ---
 

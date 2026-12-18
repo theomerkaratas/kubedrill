@@ -1,8 +1,1 @@
-Once the CRD exists, its objects are ordinary YAML.
-
-```text
-apiVersion: GROUP/VERSION
-kind: KIND
-metadata: {name: ..., namespace: ...}
-spec: {...}
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

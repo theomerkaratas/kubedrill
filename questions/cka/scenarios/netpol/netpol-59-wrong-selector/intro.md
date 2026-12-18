@@ -1,1 +1,1 @@
-A policy whose selector matches no Pod is valid, and useless.
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

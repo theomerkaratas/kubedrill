@@ -1,1 +1,1 @@
-A chart's identity is in `Chart.yaml`: `name` and `version` (the chart's own SemVer version), plus `appVersion` for the software it deploys. They change independently.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

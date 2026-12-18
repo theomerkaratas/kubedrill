@@ -1,4 +1,4 @@
-# Refused because of root
+# Pod refused to start
 
 Pod `strict` in `security-36` is stuck with `container has runAsNonRoot and image will run as root`. Keep `runAsNonRoot: true` and make the Pod run, as user `10001`.
 

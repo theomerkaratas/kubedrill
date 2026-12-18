@@ -1,7 +1,1 @@
-Real installations combine a values file with a few one-off overrides.
-
-### What you will practice
-
-- Installing with a values file
-- Overriding a value on the command line
-- Creating the Namespace during install
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

@@ -1,1 +1,1 @@
-Init containers have logs like any other container, even after they have finished. You select them with `-c`.
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

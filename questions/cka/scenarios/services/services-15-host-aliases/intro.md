@@ -1,1 +1,1 @@
-Editing `/etc/hosts` inside a container is lost on restart, because the kubelet writes that file. The way to add entries is `hostAliases`.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

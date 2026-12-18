@@ -1,1 +1,1 @@
-`podAffinity` is the opposite of anti-affinity: place me **where a Pod like this already runs**.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

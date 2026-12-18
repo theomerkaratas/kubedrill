@@ -1,1 +1,1 @@
-The resolver reads `/etc/hosts` first (see `/etc/nsswitch.conf`). `getent hosts <name>` resolves a name the same way programs do.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

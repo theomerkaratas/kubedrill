@@ -1,9 +1,9 @@
 What is the difference between continuous integration and continuous delivery?
 
-- [ ] CI deploys to production, CD only runs unit tests
-- [ ] CI is for infrastructure, CD is for applications
-- [ ] They mean the same
-- [x] CI automatically builds and tests every change, CD automatically prepares or releases validated changes
+- [ ] CI deploys every change to production, and CD only runs the unit tests
+- [ ] CI is meant for infrastructure only, and CD is meant for applications only
+- [ ] They mean the same thing, and only the name differs between companies
+- [x] CI builds and tests every change, CD prepares or releases validated changes
 
 ---
 

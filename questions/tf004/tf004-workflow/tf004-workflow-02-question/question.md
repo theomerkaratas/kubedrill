@@ -1,9 +1,9 @@
 What does `terraform init` do?
 
-- [ ] Creates the resources in the configuration
-- [x] Prepares the working directory: it installs providers, downloads modules and sets up the backend
-- [ ] Formats the files
-- [ ] Deletes the state file
+- [ ] Creates the resources of the configuration and writes the state file
+- [x] Prepares the directory: installs providers and modules and sets up the backend
+- [ ] Formats the files of the configuration to the canonical style and checks them
+- [ ] Deletes the state file and the downloaded providers and modules of the project
 
 ---
 

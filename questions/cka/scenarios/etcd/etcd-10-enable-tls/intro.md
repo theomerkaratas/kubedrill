@@ -1,7 +1,1 @@
-An etcd without TLS hands the whole cluster state to anyone who can reach it.
-
-### What you will practice
-
-- Server certificates
-- Client certificate authentication
-- Connecting with etcdctl over TLS
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

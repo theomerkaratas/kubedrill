@@ -1,1 +1,1 @@
-Exceeding a CPU limit slows a container down. Exceeding a memory limit kills it: OOMKilled.
+Read the task carefully, then check your result in the cluster before you submit.

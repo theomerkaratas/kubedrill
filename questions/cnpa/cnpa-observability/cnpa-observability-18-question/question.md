@@ -1,8 +1,8 @@
 How is soft multi-tenancy commonly built on one cluster?
 
-- [ ] Disabling authentication
-- [ ] One shared admin kubeconfig
-- [ ] A single Namespace for everyone
+- [ ] Disabling authentication inside the cluster, so that all teams can reach all objects
+- [ ] One shared admin kubeconfig that every team uses for its own Namespace
+- [ ] A single Namespace for everyone, with labels that tell the teams apart
 - [x] Namespaces with RBAC, quotas and NetworkPolicies
 
 ---

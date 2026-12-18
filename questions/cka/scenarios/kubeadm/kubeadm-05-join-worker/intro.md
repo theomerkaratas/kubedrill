@@ -1,7 +1,1 @@
-Growing a cluster means joining machines to it securely.
-
-### What you will practice
-
-- Bootstrap tokens
-- Generating a join command
-- Verifying the new node
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

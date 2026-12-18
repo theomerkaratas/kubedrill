@@ -1,1 +1,1 @@
-What is guaranteed is the request, what is allowed is the limit.
+Read the task carefully, then check your result in the cluster before you submit.

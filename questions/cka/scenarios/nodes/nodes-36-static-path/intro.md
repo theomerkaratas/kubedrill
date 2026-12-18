@@ -1,1 +1,1 @@
-It is a setting in the kubelet's config file, not a law of nature.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

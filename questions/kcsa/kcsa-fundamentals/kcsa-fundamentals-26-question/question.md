@@ -1,9 +1,9 @@
 Which label key enables the enforce mode of Pod Security Admission for a Namespace?
 
-- [ ] security.kubernetes.io/mode
-- [ ] psp.kubernetes.io/enforce
+- [ ] security.kubernetes.io/enforce-mode, which is read by the API server on admission
+- [ ] psp.kubernetes.io/enforce, which is the label that replaced PodSecurityPolicy
 - [x] pod-security.kubernetes.io/enforce
-- [ ] kubernetes.io/pod-security
+- [ ] kubernetes.io/pod-security-enforce, which is set by the admins of the cluster
 
 ---
 

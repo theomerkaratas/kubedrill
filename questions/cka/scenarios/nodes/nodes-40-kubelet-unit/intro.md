@@ -1,1 +1,1 @@
-active means running now, enabled means it will start after a reboot.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

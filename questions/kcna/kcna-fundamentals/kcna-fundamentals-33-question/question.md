@@ -1,8 +1,8 @@
 What does a taint on a node do?
 
-- [ ] Attracts all Pods to the node
+- [ ] Attracts all the Pods of the cluster to the tainted node
 - [ ] Marks the node as having a failed kubelet
-- [ ] Encrypts the node's disk
+- [ ] Encrypts the disk of the node so Pods cannot read it
 - [x] Repels Pods that do not have a matching toleration
 
 ---

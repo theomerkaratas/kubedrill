@@ -1,1 +1,1 @@
-In a **blue/green** deployment two complete versions run side by side. The Service selects one of them, and switching is a change of its selector.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

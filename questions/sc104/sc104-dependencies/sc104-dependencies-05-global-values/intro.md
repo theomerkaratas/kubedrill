@@ -1,1 +1,1 @@
-Everything under the key `global` is visible to the parent chart and to all of its subcharts as `.Values.global`. Other keys of the parent are not.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

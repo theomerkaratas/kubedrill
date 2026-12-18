@@ -1,9 +1,9 @@
 What is the purpose of labels and selectors?
 
-- [ ] To store large configuration files
-- [ ] To set resource limits
-- [ ] To encrypt objects
-- [x] To identify objects and to select groups of them, for example the Pods behind a Service
+- [ ] To store large configuration files next to the objects that use them
+- [ ] To set the resource limits of the Pods and containers in a namespace
+- [ ] To encrypt the objects that the API server stores in its database
+- [x] To identify objects and select groups of them, such as a Service's Pods
 
 ---
 

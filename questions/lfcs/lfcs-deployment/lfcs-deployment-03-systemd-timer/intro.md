@@ -1,1 +1,1 @@
-A systemd timer starts a service of the same name at a set time. It is the alternative to cron. The script `/opt/lfcs/cleanup.sh` already exists.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

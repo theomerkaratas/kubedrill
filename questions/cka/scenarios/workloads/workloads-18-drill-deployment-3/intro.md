@@ -1,5 +1,1 @@
-Name, image, replicas.
-
-```text
-kubectl create deployment NAME --image=IMAGE --replicas=N
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

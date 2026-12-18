@@ -1,4 +1,1 @@
-```text
-helm upgrade app ./chart                  values from before are forgotten if you pass any new one
-helm upgrade app ./chart --reuse-values   old values + what you pass now
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

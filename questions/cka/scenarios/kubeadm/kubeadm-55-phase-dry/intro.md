@@ -1,1 +1,1 @@
-`kubeadm init` is a list of phases, and each can be run on its own.
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

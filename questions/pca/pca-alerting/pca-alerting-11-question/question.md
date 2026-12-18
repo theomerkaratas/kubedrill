@@ -1,9 +1,9 @@
 In which states can a Prometheus alert be?
 
-- [ ] Open, closed and merged
+- [ ] Open, closed and merged, as used for the tickets of an issue tracker
 - [x] Inactive, pending and firing
-- [ ] Green, blue and red
-- [ ] Queued, running and done
+- [ ] Green, blue and red, which show how urgent an alert is for the team
+- [ ] Queued, running and done, as used for the jobs of a pipeline
 
 ---
 

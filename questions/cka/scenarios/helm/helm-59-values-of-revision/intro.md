@@ -1,5 +1,1 @@
-Helm keeps the values of every revision, not only the current one:
-
-```text
-helm get values app --revision 2
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

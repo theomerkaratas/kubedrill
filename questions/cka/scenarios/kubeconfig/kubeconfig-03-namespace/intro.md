@@ -1,5 +1,1 @@
-A context can carry a default Namespace:
-
-```text
-kubectl config set-context <name> --namespace=<ns>
-```
+Read the task carefully, use `kubectl config` and `kubectl`, and check the result before you submit.

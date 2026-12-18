@@ -1,1 +1,1 @@
-By default an uninstall also deletes the release Secrets that hold the history.
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

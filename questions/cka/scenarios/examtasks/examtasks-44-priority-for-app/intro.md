@@ -1,1 +1,1 @@
-A PriorityClass is cluster-wide, the reference to it lives in the Pod template.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

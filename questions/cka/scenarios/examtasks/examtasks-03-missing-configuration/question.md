@@ -1,8 +1,8 @@
 # Container will not start
 
-Deployment `invoicer` in Namespace `billing` does not come up. The database team tells you the application must connect to host `postgres.internal`.
+Deployment `invoicer` in Namespace `billing` does not come up. The application must connect to the database host `postgres.internal`.
 
-Bring the application up with that database host.
+Bring the application up.
 
 **Constraints**
 - Do **not** modify or recreate Deployment `invoicer`

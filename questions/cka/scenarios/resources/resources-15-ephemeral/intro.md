@@ -1,1 +1,1 @@
-Local disk is a resource like CPU and memory, with the name `ephemeral-storage`.
+Read the task carefully, then check your result in the cluster before you submit.

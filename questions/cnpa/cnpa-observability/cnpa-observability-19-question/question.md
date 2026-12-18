@@ -1,9 +1,9 @@
 What does a conformance check in a platform do?
 
-- [ ] Renames images
-- [ ] Compresses logs
+- [ ] Renames the images of a platform so that they follow the naming standard
+- [ ] Compresses the logs of a cluster so that they fit into the agreed storage
 - [x] Verifies that resources or clusters meet the agreed standards
-- [ ] Measures developer typing speed
+- [ ] Measures the typing speed of developers, to find out who needs more training
 
 ---
 

@@ -1,5 +1,1 @@
-etcd is a static Pod. Everything about it is in one file.
-
-```text
-grep FLAG /etc/kubernetes/manifests/etcd.yaml
-```
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

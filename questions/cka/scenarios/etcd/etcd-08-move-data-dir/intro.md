@@ -1,7 +1,1 @@
-Relocating etcd's data is simple if you do the steps in the right order.
-
-### What you will practice
-
-- Stopping and starting etcd
-- Moving data with correct ownership
-- Updating the service
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

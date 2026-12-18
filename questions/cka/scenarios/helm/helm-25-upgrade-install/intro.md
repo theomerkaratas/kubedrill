@@ -1,7 +1,1 @@
-CI pipelines run the same command again and again, so it must work on the first run and every run after.
-
-### What you will practice
-
-- Idempotent deployments
-- Install vs. upgrade
-- Writing a reusable command
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

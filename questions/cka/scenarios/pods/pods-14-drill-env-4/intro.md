@@ -1,5 +1,1 @@
-kubectl run has a flag for it.
-
-```text
-kubectl run NAME --image=IMAGE --env=KEY=VALUE
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

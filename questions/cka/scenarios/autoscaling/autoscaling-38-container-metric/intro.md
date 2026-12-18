@@ -1,1 +1,1 @@
-A busy sidecar distorts Pod-wide utilisation. ContainerResource looks at one container.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

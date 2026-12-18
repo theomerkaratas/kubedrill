@@ -1,1 +1,1 @@
-Without a time zone, a schedule is read in the controller manager's time zone, usually UTC.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

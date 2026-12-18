@@ -1,1 +1,1 @@
-A weight of 0 keeps a backend configured without sending it traffic.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

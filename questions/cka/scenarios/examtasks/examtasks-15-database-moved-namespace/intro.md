@@ -1,1 +1,1 @@
-A short name such as `db` resolves inside the client's own Namespace. An `ExternalName` Service is a DNS alias, so it can make that short name point at a Service in another Namespace without reconfiguring the client.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

@@ -1,1 +1,1 @@
-TLS on an Ingress is a list of hosts plus the Secret holding their certificate.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

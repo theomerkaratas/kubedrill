@@ -1,6 +1,1 @@
-Paths in a kustomization are relative to **the directory of that kustomization.yaml**, not to where you run the command.
-
-```text
-project/app/
-project/envs/prod/kustomization.yaml   ──▶  ../../app
-```
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

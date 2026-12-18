@@ -1,7 +1,1 @@
-A fresh cluster stays NotReady until something provides Pod networking.
-
-### What you will practice
-
-- Why nodes are NotReady
-- Installing a CNI plugin
-- Matching the Pod CIDR
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

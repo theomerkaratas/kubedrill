@@ -1,10 +1,9 @@
-# Undo an uninstall
+# A release that is gone
 
-A colleague uninstalled Release `atlas-ui` from Namespace `team-atlas` by mistake. Luckily they always uninstall with `--keep-history`.
+A colleague uninstalled Release `atlas-ui` from Namespace `team-atlas` by mistake.
 
-1. Find the uninstalled Release and look at its history
-2. Restore the Release exactly as it was right before it was uninstalled
-3. Do not install it from scratch. The existing history must be kept
+1. Restore the Release exactly as it was right before it was uninstalled
+2. Do not install it from scratch. The existing history must be kept
 
 <details>
 <summary>Hint 1</summary>

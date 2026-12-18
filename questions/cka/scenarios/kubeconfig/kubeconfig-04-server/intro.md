@@ -1,5 +1,1 @@
-The address of the API server is part of the **cluster** entry:
-
-```text
-clusters[].cluster.server
-```
+Read the task carefully, use `kubectl config` and `kubectl`, and check the result before you submit.

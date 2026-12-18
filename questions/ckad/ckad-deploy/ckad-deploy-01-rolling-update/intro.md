@@ -1,1 +1,1 @@
-A Deployment replaces Pods gradually. `maxSurge` is how many Pods may exist above the desired number, `maxUnavailable` how many may be missing. With `maxUnavailable: 0` the capacity never drops.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

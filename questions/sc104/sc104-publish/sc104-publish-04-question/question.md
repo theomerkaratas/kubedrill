@@ -1,8 +1,8 @@
 Which command signs a package?
 
-- [ ] `helm sign ./chart`
-- [ ] `helm package --gpg ./chart`
-- [ ] `helm repo sign ./chart`
+- [ ] `helm sign --key 'name' --keyring ~/.gnupg/secring.gpg ./chart`
+- [ ] `helm package --gpg --key 'name' --keyring ~/.gnupg/secring.gpg ./chart`
+- [ ] `helm repo sign --key 'name' --keyring ~/.gnupg/secring.gpg ./chart`
 - [x] `helm package --sign --key 'name' --keyring ~/.gnupg/secring.gpg ./chart`
 
 ---

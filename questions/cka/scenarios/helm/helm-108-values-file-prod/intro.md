@@ -1,1 +1,1 @@
-`--set` wins over `-f`, and `-f` wins over the chart defaults.
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

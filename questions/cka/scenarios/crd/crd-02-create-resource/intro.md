@@ -1,8 +1,1 @@
-Once the CRD exists, a custom resource is just YAML:
-
-```text
-apiVersion: <group>/<version>
-kind: <Kind>
-metadata: ...
-spec:      <whatever the CRD's schema allows>
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

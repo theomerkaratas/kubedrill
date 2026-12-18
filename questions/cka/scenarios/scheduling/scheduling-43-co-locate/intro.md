@@ -1,1 +1,1 @@
-Pod affinity is relative to other Pods, and the topologyKey says what "same place" means.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

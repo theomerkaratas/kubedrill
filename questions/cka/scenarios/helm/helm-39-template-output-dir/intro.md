@@ -1,7 +1,1 @@
-Reviewing one huge manifest is painful. Helm can write one file per template.
-
-### What you will practice
-
-- Rendering to a directory
-- Setting values while rendering
-- Working without a cluster change
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

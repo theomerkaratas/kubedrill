@@ -1,7 +1,1 @@
-Teams are often pinned to a certified minor version but still want the newest patch.
-
-### What you will practice
-
-- Searching all versions of a chart
-- Version constraints
-- Installing a specific version
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

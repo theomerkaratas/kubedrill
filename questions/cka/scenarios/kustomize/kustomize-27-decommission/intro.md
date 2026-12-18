@@ -1,7 +1,1 @@
-Kustomize can remove an application as precisely as it deployed it.
-
-### What you will practice
-
-- Deleting with a kustomization
-- Scoping a deletion
-- Verifying what stayed
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,1 +1,1 @@
-A kubeconfig is three things put together: how to reach and trust the cluster, a credential, and a context tying them up. `kubectl config set-*` with `--kubeconfig` builds one from nothing.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

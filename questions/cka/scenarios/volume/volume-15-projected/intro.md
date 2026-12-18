@@ -1,8 +1,1 @@
-A **projected** volume merges several sources into one directory:
-
-```text
-projected:
-  sources:
-  - configMap: {name: a}
-  - secret:    {name: b}
-```
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

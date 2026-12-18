@@ -1,1 +1,1 @@
-By default every Pod gets a token for the API mounted into it. A web server has no use for one, and an attacker who gets in does.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

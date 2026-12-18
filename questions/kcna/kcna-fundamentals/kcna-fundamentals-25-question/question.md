@@ -1,9 +1,9 @@
 What does `kubectl cordon <node>` do?
 
-- [ ] Evicts all Pods from the node
-- [ ] Shuts the node down
-- [ ] Removes the node from the cluster
-- [x] Marks the node unschedulable without touching the Pods already running on it
+- [ ] Evicts all the Pods from the node and marks it unschedulable
+- [ ] Shuts the node down once it has evicted all of its Pods
+- [ ] Removes the node from the cluster and deletes the Pods that ran on it
+- [x] Marks the node unschedulable and leaves its running Pods alone
 
 ---
 

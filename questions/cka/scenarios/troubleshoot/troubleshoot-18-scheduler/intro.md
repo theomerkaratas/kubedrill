@@ -1,7 +1,1 @@
-If nothing schedules Pods, they wait forever, often without a single event.
-
-### What you will practice
-
-- Control plane components
-- Static Pod manifests
-- Reading component logs
+Read the task carefully, investigate before you change anything, and check the result before you submit.

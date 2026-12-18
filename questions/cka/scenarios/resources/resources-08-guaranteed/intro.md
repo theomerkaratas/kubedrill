@@ -1,1 +1,1 @@
-Guaranteed means: every container has CPU and memory limits, and requests equal to them.
+Read the task carefully, then check your result in the cluster before you submit.

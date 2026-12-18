@@ -1,5 +1,1 @@
-kube-proxy can implement Services with `iptables`, `ipvs` or `nftables`. Its configuration is a ConfigMap:
-
-```text
-kubectl -n kube-system get configmap kube-proxy -o yaml
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

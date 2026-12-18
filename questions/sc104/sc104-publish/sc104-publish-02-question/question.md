@@ -1,9 +1,9 @@
 What does `helm repo index --merge old.yaml .` do?
 
-- [ ] Merges all packages into one
+- [ ] Merges all the packages in the folder into a single archive file
 - [x] Adds the new packages to the entries of the existing index
-- [ ] Deletes the old packages
-- [ ] Signs the index
+- [ ] Deletes the old packages that are not in the index
+- [ ] Signs the merged index with your PGP key
 
 ---
 

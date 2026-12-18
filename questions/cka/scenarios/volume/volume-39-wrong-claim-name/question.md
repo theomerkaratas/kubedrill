@@ -1,4 +1,4 @@
-# A Pod waiting for a claim
+# A Pod that stays Pending
 
 Pod `reader` in `volume-39` is Pending. A bound claim for it exists already. Fix the Pod.
 

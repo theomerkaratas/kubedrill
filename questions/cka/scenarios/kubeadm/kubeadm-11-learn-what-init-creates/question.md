@@ -2,9 +2,7 @@
 
 Look at how this cluster's control plane was built. You are already on the control plane.
 
-1. List `/etc/kubernetes`, and then `/etc/kubernetes/manifests`
-2. Compare with `kubectl -n kube-system get pods`: can you find a Pod for each file?
-3. Write the names of the files in `manifests/`, **without `.yaml`**, one per line, into `/course/ka11/components.txt`
+Write the names of the files in `manifests/`, **without `.yaml`**, one per line, into `/course/ka11/components.txt`
 
 <details>
 <summary>Hint 1</summary>

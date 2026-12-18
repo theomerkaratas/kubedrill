@@ -1,7 +1,1 @@
-Env files are a convenient source for Secrets with several keys.
-
-### What you will practice
-
-- Generating a Secret from an env file
-- `envs` vs. `files`
-- Consuming the Secret
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,1 +1,1 @@
-An ordinary second container that sleeps forever keeps a Job running forever. A native sidecar does not.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

@@ -1,7 +1,1 @@
-Everything starts with telling Helm where the charts live.
-
-### What you will practice
-
-- Adding and updating a repository
-- Listing repositories
-- Installing from a named repository
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

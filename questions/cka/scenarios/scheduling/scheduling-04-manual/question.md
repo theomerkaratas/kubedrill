@@ -1,6 +1,6 @@
 # Schedule a Pod by hand
 
-Pod `orphan` in Namespace `sc04` is `Pending`, because it asks for a scheduler called `nobody`, which doesn't exist. The manifest is in `/course/sc04/pod.yaml`.
+Pod `orphan` in Namespace `sc04` is `Pending`. The manifest is in `/course/sc04/pod.yaml`.
 
 Get the Pod running on `cka-worker` **without changing `schedulerName`**.
 

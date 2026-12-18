@@ -1,4 +1,4 @@
-# Affinity for a node that does not exist
+# A Pending Deployment
 
 Deployment `meter` in `troubleshoot-48` is Pending. It should run on `cka-worker`. Fix the Deployment; do not label any node.
 

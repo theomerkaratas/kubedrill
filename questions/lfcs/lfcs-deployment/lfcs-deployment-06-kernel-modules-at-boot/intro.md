@@ -1,1 +1,1 @@
-`systemd-modules-load` reads `/etc/modules-load.d/*.conf` at boot and loads the modules named in them, one per line.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

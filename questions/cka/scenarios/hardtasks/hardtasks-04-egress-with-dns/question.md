@@ -1,4 +1,4 @@
-# Lock down egress without breaking DNS
+# Restrict egress of a Pod
 
 Pod `app` in Namespace `hard-ledger` may currently connect anywhere. Create a NetworkPolicy named `app-egress` so that it can only:
 

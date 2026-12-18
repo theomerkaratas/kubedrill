@@ -1,9 +1,9 @@
 What does `terraform plan -destroy` do?
 
-- [ ] It destroys the resources without asking
-- [x] It previews what `terraform destroy` would remove, without destroying anything
-- [ ] It removes the state file
-- [ ] It destroys only the data sources
+- [ ] It destroys the resources without asking for any confirmation first
+- [x] It previews what `terraform destroy` would remove, destroying nothing
+- [ ] It removes the state file and the plan of the workspace
+- [ ] It destroys only the data sources of the configuration
 
 ---
 

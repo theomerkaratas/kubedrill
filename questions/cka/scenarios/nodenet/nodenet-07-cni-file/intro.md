@@ -1,6 +1,1 @@
-The container runtime learns how to network Pods from a file in one well-known directory:
-
-```text
-/etc/cni/net.d/     config
-/opt/cni/bin/       plugin binaries
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

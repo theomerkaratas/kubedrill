@@ -1,1 +1,1 @@
-PreferNoSchedule asks the scheduler to avoid the node, without forbidding it.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

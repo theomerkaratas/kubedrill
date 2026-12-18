@@ -1,9 +1,9 @@
 You package a chart with `helm package .` but forgot to update its dependencies. What happens?
 
-- [ ] The package silently contains the dependencies
+- [ ] The package silently contains the dependencies it needs
 - [x] The package fails if `charts/` doesn't match the declared dependencies
-- [ ] Helm downloads them during the install
-- [ ] The package is created, and the dependencies are skipped
+- [ ] Helm downloads them later, when the chart is installed
+- [ ] The package is created, but the missing dependencies are skipped silently
 
 ---
 

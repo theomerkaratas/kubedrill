@@ -1,7 +1,1 @@
-There is a difference between what somebody set and what a Release actually runs with.
-
-### What you will practice
-
-- User-supplied values
-- Computed values
-- YAML and JSON output
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

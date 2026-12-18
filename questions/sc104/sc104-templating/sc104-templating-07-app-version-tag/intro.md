@@ -1,1 +1,1 @@
-The built-in object `.Chart` holds the fields of `Chart.yaml`, for example `.Chart.AppVersion`. Many charts use it as the default image tag, so a release of the chart brings its own application version.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

@@ -1,8 +1,1 @@
-It works exactly like a ConfigMap, with `secretKeyRef` instead of `configMapKeyRef`:
-
-```text
-env:
-- name: DB_PASSWORD
-  valueFrom:
-    secretKeyRef: {name: db, key: password}
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

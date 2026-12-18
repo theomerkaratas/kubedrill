@@ -1,9 +1,9 @@
 What is the Gateway API?
 
-- [x] A set of Kubernetes APIs for modelling and routing traffic, a more expressive successor to Ingress
-- [ ] The component that authenticates API requests
-- [ ] A CNI plugin
-- [ ] A way to expose the kube-apiserver
+- [x] Kubernetes APIs for modelling and routing traffic, a successor to Ingress
+- [ ] The component that authenticates and authorizes requests to the API server
+- [ ] A CNI plugin that connects the Pods of a node to the cluster network
+- [ ] A way to expose the kube-apiserver to clients outside the cluster network
 
 ---
 

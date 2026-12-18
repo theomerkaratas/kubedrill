@@ -1,1 +1,1 @@
-`crictl` talks to the container runtime directly. It works also when the API server does not, which is why the exam likes it.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

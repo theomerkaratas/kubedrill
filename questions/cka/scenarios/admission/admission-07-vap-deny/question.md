@@ -1,4 +1,4 @@
-# The policy that only whispers
+# The policy does not stop anything
 
 Policy `ad07-team-label` is bound to Namespace `ad07`, but people keep creating ConfigMaps without a team label: it only warns. Make it **deny** them.
 

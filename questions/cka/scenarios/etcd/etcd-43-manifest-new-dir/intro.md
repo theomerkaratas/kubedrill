@@ -1,1 +1,1 @@
-After a restore, the usual change is one line: the hostPath of the volume etcd-data.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

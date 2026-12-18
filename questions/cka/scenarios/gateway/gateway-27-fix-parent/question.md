@@ -1,4 +1,4 @@
-# The route that is attached to nothing
+# The route serves no traffic
 
 HTTPRoute `blog` in Namespace `gw27` never serves any traffic. The Gateway and the Service it should use both exist. Find what is wrong and fix the route.
 

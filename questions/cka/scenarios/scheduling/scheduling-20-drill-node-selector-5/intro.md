@@ -1,7 +1,1 @@
-The simplest way to choose a node.
-
-```text
-spec:
-  nodeSelector:
-    key: value
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,1 +1,1 @@
-`Running` and `Ready` are different things. A Pod whose readiness probe fails runs, shows `0/1`, and receives no traffic.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

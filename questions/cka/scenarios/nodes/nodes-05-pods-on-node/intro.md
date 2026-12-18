@@ -1,5 +1,1 @@
-Before you touch a node you want to know who will notice:
-
-```text
-kubectl get pods -A --field-selector spec.nodeName=cka-worker
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

@@ -1,6 +1,6 @@
-# A route attached to nothing
+# The route is never picked up
 
-HTTPRoute `mail` in `gateway-62` is never picked up. Exactly one Gateway exists in the Namespace. Attach the route to it. Only the object is checked.
+HTTPRoute `mail` in `gateway-62` is never picked up. Exactly one Gateway exists in the Namespace. Fix the route. Only the object is checked.
 
 <details>
 <summary>Hint</summary>

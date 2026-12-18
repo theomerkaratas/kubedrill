@@ -1,4 +1,4 @@
-# Environment variables from the wrong Secret keys
+# A database that never becomes ready
 
 Deployment `records-db` in Namespace `h-records` has `0` of `1` Pods ready.
 

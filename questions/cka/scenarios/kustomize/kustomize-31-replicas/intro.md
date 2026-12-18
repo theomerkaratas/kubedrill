@@ -1,7 +1,1 @@
-Scaling is common enough that Kustomize has a dedicated field for it.
-
-### What you will practice
-
-- The `replicas` field
-- Declarative scaling
-- Applying the change
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,8 +1,8 @@
-# An urgent upgrade is blocked
+# An urgent upgrade
 
-Release `checkout` in Namespace `team-aquila` must be scaled to `3` replicas right now. The chart in `/course/30/chart` has a `pre-upgrade` hook which runs a database migration, and that Job is currently broken. The database team has confirmed that no migration is needed for this change.
+Release `checkout` in Namespace `team-aquila` must be scaled to `3` replicas right now. The upgrade does not go through. The chart is in `/course/30/chart`. The database team has confirmed that no migration is needed for this change.
 
-1. Upgrade the Release to `3` replicas **without running the hooks**
+1. Get the Release to `3` replicas, without running any migration
 2. Do not modify the chart
 
 <details>

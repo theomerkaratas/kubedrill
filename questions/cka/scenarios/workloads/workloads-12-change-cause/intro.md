@@ -1,5 +1,1 @@
-`kubectl rollout history` has a column CHANGE-CAUSE. It is filled from an annotation:
-
-```text
-kubernetes.io/change-cause: <your text>
-```
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

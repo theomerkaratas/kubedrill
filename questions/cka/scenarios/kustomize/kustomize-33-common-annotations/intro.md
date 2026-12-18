@@ -1,7 +1,1 @@
-Ownership information is most useful when it is on every object.
-
-### What you will practice
-
-- Common annotations
-- Previewing the output
-- Applying the change
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

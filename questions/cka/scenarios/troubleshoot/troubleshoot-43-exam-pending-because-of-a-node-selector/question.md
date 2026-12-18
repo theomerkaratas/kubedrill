@@ -1,4 +1,4 @@
-# Pending because of a node selector
+# Pending on a specific node
 
 The Pod of Deployment `trainer` in Namespace `tx-ml` is `Pending`. It is meant to run on the node `cka-worker`. Fix it **by changing the node**, not the Deployment. The Deployment must stay as it is.
 

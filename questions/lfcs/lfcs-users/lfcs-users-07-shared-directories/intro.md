@@ -1,1 +1,1 @@
-The setgid bit on a directory makes new files take the directory's group. The sticky bit lets only the owner of a file delete it, like in `/tmp`.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

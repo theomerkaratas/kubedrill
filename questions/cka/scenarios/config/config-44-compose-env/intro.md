@@ -1,1 +1,1 @@
-$(VAR) in an env value is expanded from variables defined earlier in the list.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

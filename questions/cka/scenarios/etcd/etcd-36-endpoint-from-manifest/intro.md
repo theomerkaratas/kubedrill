@@ -1,1 +1,1 @@
-On a kubeadm cluster every etcd setting is a flag in /etc/kubernetes/manifests/etcd.yaml.
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

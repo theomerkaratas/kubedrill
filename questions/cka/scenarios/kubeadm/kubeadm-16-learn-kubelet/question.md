@@ -1,6 +1,6 @@
 # The one thing that is not a Pod
 
-1. Run `systemctl status kubelet`, and find the path of its config file in the command line
+1. Find the path of the kubelet's config file
 2. In that config file, find the setting which tells the kubelet **which directory to watch for static Pods**. Write the directory into `/course/ka16/static-path.txt`
 3. In the same file, find the IP address that every Pod is given as its **DNS server**. Write it into `/course/ka16/dns.txt`
 

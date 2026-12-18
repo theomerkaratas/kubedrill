@@ -1,5 +1,1 @@
-Node labels are how you give placement rules something to match:
-
-```text
-kubectl label node cka-worker key=value
-```
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

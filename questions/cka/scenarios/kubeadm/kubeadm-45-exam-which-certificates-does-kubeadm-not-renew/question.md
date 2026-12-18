@@ -1,4 +1,4 @@
-# Which certificates does kubeadm not renew
+# The kubelet's client certificate
 
 Write the path of the **client certificate the kubelet on the control plane currently uses** to talk to the API server into `/course/kubeadm-45/path`, and its issuer line (as printed by `openssl x509 -noout -issuer`) into `/course/kubeadm-45/issuer`.
 

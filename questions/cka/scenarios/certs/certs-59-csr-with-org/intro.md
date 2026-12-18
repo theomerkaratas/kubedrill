@@ -1,1 +1,1 @@
-In a client certificate, CN is the user name and O is a group.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

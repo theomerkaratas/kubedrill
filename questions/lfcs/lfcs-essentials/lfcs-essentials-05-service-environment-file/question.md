@@ -1,8 +1,8 @@
-# Read the journal and fix a service without changing it
+# A service that does not start
 
 The service `lfcs-api` does not start. You are not allowed to change its unit file or the program `/opt/lfcs/api.sh`.
 
-- Find the reason in `systemctl status` and the journal
+- Find out why it does not start
 - Fix it so that the program gets `PORT=8443`, and start the service
 
 <details>

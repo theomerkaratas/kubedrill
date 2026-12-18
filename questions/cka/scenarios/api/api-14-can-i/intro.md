@@ -1,5 +1,1 @@
-Even `can-i` is just a request. You **POST a question** and get the answer back in `status`:
-
-```text
-POST /apis/authorization.k8s.io/v1/selfsubjectaccessreviews
-```
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

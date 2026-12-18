@@ -1,1 +1,1 @@
-A Gateway is a list of listeners: name, protocol, port.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

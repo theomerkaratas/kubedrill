@@ -1,7 +1,1 @@
-Without dynamic provisioning, an admin creates the volume and a user claims it.
-
-### What you will practice
-
-- PersistentVolumes
-- PersistentVolumeClaims
-- How a claim binds to a volume
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

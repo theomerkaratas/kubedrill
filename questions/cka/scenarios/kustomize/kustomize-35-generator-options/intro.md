@@ -1,7 +1,1 @@
-Hash suffixes are great for rollouts and terrible for tools that look things up by name.
-
-### What you will practice
-
-- Multiple generators
-- Per-generator options
-- When to keep the hash
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

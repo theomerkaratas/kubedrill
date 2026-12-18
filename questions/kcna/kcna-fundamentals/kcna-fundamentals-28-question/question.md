@@ -1,9 +1,9 @@
 What does a PodDisruptionBudget limit?
 
-- [x] How many Pods of an application can be down at the same time during voluntary disruptions
-- [ ] How much CPU a Pod may use
-- [ ] Which nodes a Pod may run on
-- [ ] How long a Pod may live
+- [x] How many Pods of an application may be down during voluntary disruptions
+- [ ] How much CPU and memory the Pods of an application may use in total
+- [ ] Which nodes the Pods of an application may run on, depending on their labels
+- [ ] How long the Pods of an application may live before they are replaced
 
 ---
 

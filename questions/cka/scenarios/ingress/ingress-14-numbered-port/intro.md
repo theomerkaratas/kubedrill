@@ -1,10 +1,1 @@
-An Ingress is a set of HTTP routing rules, read by an ingress controller. This lab has no controller, so you work on the rules themselves.
-
-A backend can name its port instead of numbering it:
-
-```text
-service:
-  name: web
-  port:
-    name: http
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

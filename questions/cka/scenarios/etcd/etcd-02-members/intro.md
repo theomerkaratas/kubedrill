@@ -1,7 +1,1 @@
-`etcdctl` is the tool for asking etcd how it is doing, once you can authenticate to it.
-
-### What you will practice
-
-- Connecting with TLS certificates
-- Listing members
-- Endpoint status
+Read the task carefully, investigate with `etcdctl` and the node's shell, and check the result before you submit.

@@ -1,1 +1,1 @@
-A wrong MTU produces the worst kind of network bug: small requests work, big ones hang.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

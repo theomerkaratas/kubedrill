@@ -1,1 +1,1 @@
-An ACL gives rights to more users and groups than the owner, the group and others of the classic mode bits. A *default* ACL on a directory is copied to everything created in it. Use `getfacl` to read them.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

@@ -1,1 +1,1 @@
-A context names a cluster, and the cluster holds the server URL.
+Read the task carefully, use `kubectl config` and `kubectl`, and check the result before you submit.

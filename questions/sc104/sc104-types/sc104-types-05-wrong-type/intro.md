@@ -1,1 +1,1 @@
-There are two chart types. An `application` chart renders objects and can be installed. A `library` chart only offers named templates to other charts, and Helm refuses to install it.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

@@ -1,5 +1,1 @@
-You do not have to recreate a ConfigMap to change it:
-
-```text
-kubectl patch configmap X --type=merge -p '{"data":{"key":"value"}}'
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

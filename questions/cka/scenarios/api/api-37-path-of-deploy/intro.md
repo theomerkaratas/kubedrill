@@ -1,1 +1,1 @@
-Objects outside the core group live under /apis/<group>/<version>/.
+Read the task carefully, talk to the API server with `curl` or `kubectl`, and check the result before you submit.

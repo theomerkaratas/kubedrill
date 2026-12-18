@@ -1,1 +1,1 @@
-A **ConfigMap** holds configuration apart from the image. `envFrom` turns all its keys into environment variables, `env[].valueFrom.configMapKeyRef` picks one key and can give it another name.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

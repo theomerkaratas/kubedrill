@@ -1,6 +1,6 @@
 # The object that will not die
 
-Backup `stuck` in Namespace `cr09` was deleted, but it is still there. Its operator was uninstalled months ago.
+Backup `stuck` in Namespace `cr09` was deleted, but it is still there.
 
 1. Find out why it is not going away
 2. Get rid of it

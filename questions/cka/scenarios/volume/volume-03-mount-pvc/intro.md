@@ -1,7 +1,1 @@
-A container's filesystem is gone when the Pod is replaced. A claim makes the data outlive it.
-
-### What you will practice
-
-- Referencing a PVC
-- Volume mounts
-- Updating a Deployment
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

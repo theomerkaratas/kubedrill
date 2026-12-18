@@ -1,6 +1,1 @@
-Egress is the same idea seen from the sender:
-
-```text
-podSelector   who is restricted
-egress.to     where they may go
-```
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

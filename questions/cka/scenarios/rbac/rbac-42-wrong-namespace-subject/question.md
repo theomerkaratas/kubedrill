@@ -1,4 +1,4 @@
-# A binding that grants nothing
+# Still Forbidden
 
 ServiceAccount `ci` in `rbac-42` is bound to Role `ci-role` and still gets `Forbidden`. Fix the RoleBinding.
 

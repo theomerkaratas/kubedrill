@@ -1,1 +1,1 @@
-A bind mount shows an existing directory at another path. In `/etc/fstab` it has the option `bind` and the type `none`.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

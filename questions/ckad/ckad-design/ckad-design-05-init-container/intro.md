@@ -1,1 +1,1 @@
-**Init containers** run one after another, each to completion, before the app containers start. They are used for preparation: fetching files, waiting for a dependency, setting permissions.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

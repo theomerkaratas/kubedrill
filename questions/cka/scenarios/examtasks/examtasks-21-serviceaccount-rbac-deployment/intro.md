@@ -1,1 +1,1 @@
-An app that talks to the Kubernetes API needs three things that are easy to forget one of: a **ServiceAccount** (who it is), a **Role + RoleBinding** (what it may do) and `serviceAccountName` in the **Pod template** (that it actually runs as that identity).
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

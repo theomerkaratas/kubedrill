@@ -1,1 +1,1 @@
-Read the init container's logs before you touch anything: it usually says what it wants.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

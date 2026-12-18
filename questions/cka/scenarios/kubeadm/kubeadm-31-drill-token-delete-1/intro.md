@@ -1,6 +1,1 @@
-A token that is no longer needed should go.
-
-```text
-kubeadm token list
-kubeadm token delete TOKEN-ID
-```
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

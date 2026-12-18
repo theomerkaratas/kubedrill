@@ -1,1 +1,1 @@
-kubeadm's leaf certificates live one year, its CA ten.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

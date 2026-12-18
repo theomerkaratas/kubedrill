@@ -1,1 +1,1 @@
-An **Ingress** routes HTTP requests by host and path to Services. It needs an Ingress controller to take effect, and `ingressClassName` says which one. `pathType: Prefix` matches a path and everything below it.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

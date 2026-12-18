@@ -1,4 +1,4 @@
-# Wrong target port
+# Every connection is refused
 
 Service `docs` in Namespace `tx-docs` has endpoints, but every connection is refused. The Pods run nginx on its default port. Fix the Service.
 

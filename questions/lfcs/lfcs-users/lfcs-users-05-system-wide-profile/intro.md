@@ -1,1 +1,1 @@
-Login shells read `/etc/profile`, which runs every `*.sh` file in `/etc/profile.d/`. This is the place for settings that all users share. `bash -l` starts a login shell.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

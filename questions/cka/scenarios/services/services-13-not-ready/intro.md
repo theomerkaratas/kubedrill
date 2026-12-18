@@ -1,5 +1,1 @@
-Members of a database cluster often must find each other **before** any of them is ready. Normally DNS hides Pods that are not ready.
-
-```text
-publishNotReadyAddresses: true
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,3 +1,1 @@
-The lab runs metrics-server, so about a minute after the HPA exists, `kubectl get hpa` shows the real usage instead of `<unknown>`. The check reads the HPA, so you don't have to generate load.
-
-The same window exists for the other direction, under `scaleUp`. Its default is 0.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

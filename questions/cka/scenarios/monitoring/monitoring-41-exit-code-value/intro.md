@@ -1,1 +1,1 @@
-The exit code is in the container status, under state.terminated.
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

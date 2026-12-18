@@ -1,1 +1,1 @@
-An exec probe succeeds when its command exits with 0.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

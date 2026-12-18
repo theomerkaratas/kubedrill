@@ -1,1 +1,1 @@
-Desired 0 means no node matches the DaemonSet's template.
+Read the task carefully, investigate before you change anything, and check the result before you submit.

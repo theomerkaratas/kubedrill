@@ -1,1 +1,1 @@
-`systemctl status` and `journalctl -u <unit>` tell you why a unit failed. After editing a unit file you need `systemctl daemon-reload`.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

@@ -1,7 +1,1 @@
-If a Gateway has several listeners, a route attaches to all of them unless you pick one:
-
-```text
-parentRefs:
-- name: web
-  sectionName: internal     the listener's name
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

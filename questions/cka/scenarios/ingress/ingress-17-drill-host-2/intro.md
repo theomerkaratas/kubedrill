@@ -1,5 +1,1 @@
-kubectl can create a simple Ingress without YAML.
-
-```text
-kubectl create ingress NAME --rule="HOST/PATH*=SERVICE:PORT"
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

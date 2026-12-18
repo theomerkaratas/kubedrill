@@ -1,9 +1,9 @@
 Which entity kinds does the Backstage software catalog commonly use?
 
-- [ ] Pod, Service, Deployment and Node
-- [ ] Chart, Release and Repository
+- [ ] Pod, Service, Deployment and Node, as they are read from the cluster
+- [ ] Chart, Release and Repository, as they are read from the package registry
 - [x] Component, API, Resource, System and Group
-- [ ] Task, Epic and Story
+- [ ] Task, Epic and Story, as they are read from the tracker of the team
 
 ---
 

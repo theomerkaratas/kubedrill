@@ -1,7 +1,1 @@
-Components bundle an optional feature so overlays can opt in without copying patches.
-
-### What you will practice
-
-- Writing a Component
-- Including it in an overlay
-- Keeping other environments unchanged
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,1 +1,1 @@
-`dpkg -S <file>` tells which package installed a file. `apt-mark hold` stops a package from being upgraded or removed by apt.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

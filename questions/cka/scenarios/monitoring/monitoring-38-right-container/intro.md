@@ -1,1 +1,1 @@
-With more than one container, say which one you mean.
+Read the task carefully, use `kubectl` (and the node's shell where needed) to investigate, and check your output before you submit.

@@ -1,7 +1,1 @@
-Sometimes the fix is to take a field away, and only in one environment.
-
-### What you will practice
-
-- Diagnosing a Pending Pod
-- JSON patch `remove`
-- Leaving the base untouched
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

@@ -1,4 +1,1 @@
-```text
-pathType: Prefix   /api   matches  /api  /api/users  /api/v2
-pathType: Exact    /health matches  /health   and nothing else
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

@@ -1,1 +1,1 @@
-An image is described by a **Dockerfile**. `ENTRYPOINT` is the fixed program, `CMD` its default arguments. They map to `command` and `args` of a container in a Pod.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

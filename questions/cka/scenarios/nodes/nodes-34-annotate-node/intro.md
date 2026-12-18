@@ -1,1 +1,1 @@
-Annotations hold information for humans and tools. Selectors cannot use them.
+Read the task carefully, use `kubectl` and the node's shell, and check the result before you submit.

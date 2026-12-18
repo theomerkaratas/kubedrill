@@ -1,4 +1,1 @@
-```text
-dnsPolicy: ClusterFirst   default, asks CoreDNS
-dnsPolicy: None           ignore that, use dnsConfig
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

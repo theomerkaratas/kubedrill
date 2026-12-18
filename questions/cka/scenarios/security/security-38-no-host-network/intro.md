@@ -1,1 +1,1 @@
-hostNetwork gives a Pod the node's interfaces, including everything listening on localhost.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

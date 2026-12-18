@@ -1,4 +1,4 @@
-# A patch that matches nothing
+# The kustomization does not build
 
 `kubectl kustomize /course/kustomize/110/app` fails. The patch is meant to set `2` replicas on the Deployment of this app. Fix it and apply.
 

@@ -1,1 +1,1 @@
-Policies are additive: a default deny plus small allow rules.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

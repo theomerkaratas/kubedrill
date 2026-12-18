@@ -1,1 +1,1 @@
-Plain CRD manifests in a chart's `crds/` directory are installed before the templates. They are not templated, not upgraded and not deleted by Helm. `helm template` shows them only with `--include-crds`.
+Read the task carefully, work with `helm` and `kubectl`, and check the result before you submit.

@@ -1,7 +1,1 @@
-Once everything is denied, you open up exactly the paths the application needs.
-
-### What you will practice
-
-- Allow rules
-- Pod selectors as sources
-- Restricting by port
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

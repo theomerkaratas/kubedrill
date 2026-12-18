@@ -1,9 +1,9 @@
 Which of these makes a value of a variable hidden in the plan and apply output?
 
-- [ ] `hidden = true`
+- [ ] `hidden = true` in the variable block
 - [x] `sensitive = true` in the variable block
-- [ ] `secret = true`
-- [ ] `encrypted = true`
+- [ ] `secret = true` in the variable block
+- [ ] `encrypted = true` inside the variable block
 
 ---
 

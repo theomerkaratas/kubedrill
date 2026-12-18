@@ -1,1 +1,1 @@
-Never edit `/etc/sudoers` by hand. Put rules in a file in `/etc/sudoers.d/` and check the syntax with `visudo -cf <file>`. A syntax error there locks everyone out of sudo.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

@@ -1,1 +1,1 @@
-`kubectl logs <pod> -c <container>` selects a container of a multi-container Pod. After a crash, `--previous` shows the output of the container instance that died.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

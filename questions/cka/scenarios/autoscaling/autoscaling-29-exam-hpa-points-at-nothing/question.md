@@ -1,6 +1,6 @@
-# HPA points at nothing
+# HPA does nothing
 
-HPA `mailer` in Namespace `ux-mail` never does anything. Its events say that its target can't be found. Fix the HPA so that it scales Deployment `mailer`.
+HPA `mailer` in Namespace `ux-mail` never does anything. Fix the HPA so that it scales Deployment `mailer`.
 
 <details>
 <summary>Hint</summary>

@@ -1,7 +1,1 @@
-In a shared cluster, the first problem is often finding where something is running.
-
-### What you will practice
-
-- Listing Releases across Namespaces
-- Chart version vs. app version
-- Uninstalling a Release
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

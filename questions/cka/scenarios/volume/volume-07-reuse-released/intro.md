@@ -1,7 +1,1 @@
-A retained volume doesn't become usable again by itself after its claim is gone.
-
-### What you will practice
-
-- The Released phase
-- Making a PV Available again
-- Rebinding and mounting
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

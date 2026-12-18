@@ -1,1 +1,1 @@
-A **CronJob** creates a Job on a schedule. `concurrencyPolicy` says what happens when the previous run is still going: `Allow`, `Forbid` (skip the new run) or `Replace`.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

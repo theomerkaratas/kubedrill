@@ -5,8 +5,6 @@ Deployment `blog` in Namespace `vol-blog` loses all its content whenever its Pod
 1. Mount the claim `blog-content` into the `nginx` container at `/usr/share/nginx/html`
 2. Make sure the Deployment is running again
 
-The claim is `Pending` right now. Find out whether that is a problem.
-
 <details>
 <summary>Hint 1</summary>
 

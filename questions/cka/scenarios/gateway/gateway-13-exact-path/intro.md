@@ -1,6 +1,1 @@
-There are two path types you will use:
-
-```text
-PathPrefix  /admin   matches /admin, /admin/users
-Exact       /healthz matches /healthz and nothing else
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

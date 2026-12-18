@@ -1,8 +1,1 @@
-Matches are not limited to paths:
-
-```text
-matches:
-- headers:
-  - name: x-version
-    value: beta
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

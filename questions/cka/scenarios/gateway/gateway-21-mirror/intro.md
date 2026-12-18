@@ -1,6 +1,1 @@
-`RequestMirror` sends a **copy** of each request somewhere else and throws the answer away:
-
-```text
-request ──▶ app        (client gets this answer)
-        └─▶ app-next   (answer is discarded)
-```
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

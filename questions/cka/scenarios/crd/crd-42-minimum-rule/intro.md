@@ -1,1 +1,1 @@
-OpenAPI validation in the schema is enforced by the API server.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

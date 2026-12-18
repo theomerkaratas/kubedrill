@@ -1,9 +1,9 @@
 What is the risk of mounting /var/run/docker.sock (or another container runtime socket) into a Pod?
 
-- [ ] The Pod can only read logs
-- [x] The Pod can start privileged containers on the node, which is close to root access to the node
-- [ ] The Pod can reach the API server through it
-- [ ] It makes the Pod use more memory
+- [ ] The Pod can only read the logs of the other containers that run on the node
+- [x] The Pod can start privileged containers on the node, which is close to root there
+- [ ] The Pod can reach the API server through the socket, with the rights of the node
+- [ ] It makes the Pod use more memory, because the runtime keeps its state in the Pod
 
 ---
 

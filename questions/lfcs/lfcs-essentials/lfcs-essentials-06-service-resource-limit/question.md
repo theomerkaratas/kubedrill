@@ -2,7 +2,7 @@
 
 The service `lfcs-worker` runs out of file descriptors.
 
-- Give it a limit of `4096` open files (`LimitNOFILE`), in a drop-in file in `/etc/systemd/system/lfcs-worker.service.d/`. Don't edit the unit file itself
+- Give it a limit of `4096` open files, in a drop-in file in `/etc/systemd/system/lfcs-worker.service.d/`. Don't edit the unit file itself
 - Restart the service and check the limit of the running process in `/proc/<pid>/limits`
 
 <details>

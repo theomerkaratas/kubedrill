@@ -1,1 +1,1 @@
-With OnDelete you decide node by node when the new version arrives.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

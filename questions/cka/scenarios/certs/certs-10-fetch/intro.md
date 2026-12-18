@@ -1,3 +1,1 @@
-```text
-kubectl get csr X -o jsonpath='{.status.certificate}' | base64 -d > user.crt
-```
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

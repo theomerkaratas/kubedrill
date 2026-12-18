@@ -1,9 +1,9 @@
 What is *drift*?
 
-- [x] The real infrastructure no longer matches what the state and configuration describe, because something changed it outside of Terraform
-- [ ] A provider that is out of date
-- [ ] A plan that takes too long
-- [ ] A module with too many variables
+- [x] The real infrastructure no longer matches the state, because it changed outside Terraform
+- [ ] A provider that is out of date and has not received an update for a long time
+- [ ] A plan that takes far too long to finish, because the dependency graph is so large
+- [ ] A module with too many variables and outputs, so that the plan is hard to read
 
 ---
 

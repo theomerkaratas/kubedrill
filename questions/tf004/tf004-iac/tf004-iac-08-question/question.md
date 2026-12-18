@@ -1,9 +1,9 @@
 What is a benefit of Terraform for a multi-cloud setup?
 
-- [ ] Resources are portable between clouds without changes
-- [x] One workflow and one language for several platforms, with the provider-specific resources kept apart
-- [ ] It picks the cheapest cloud automatically
-- [ ] It removes the need for provider accounts
+- [ ] Resources are portable between clouds without any changes
+- [x] One workflow and one language for several different platforms
+- [ ] It picks the cheapest cloud automatically for each resource
+- [ ] It removes the need for provider accounts and credentials
 
 ---
 

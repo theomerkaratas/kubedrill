@@ -1,1 +1,1 @@
-A failing **liveness** probe makes the kubelet restart the container. A failing **readiness** probe keeps the Pod out of the Service endpoints, but does not restart it. `kubectl describe pod` shows probe failures in its events.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

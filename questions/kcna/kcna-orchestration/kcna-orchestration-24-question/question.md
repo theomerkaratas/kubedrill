@@ -1,9 +1,9 @@
 What does a StorageClass make possible?
 
-- [ ] Encryption of all Secrets
+- [ ] Encryption of all the Secrets that the cluster stores in etcd by default
 - [x] Dynamic provisioning of PersistentVolumes when a claim is created
-- [ ] Scheduling Pods to fast nodes
-- [ ] Backing up etcd
+- [ ] Scheduling Pods to nodes that have fast disks and a lot of memory
+- [ ] Backing up etcd on a schedule and storing the copies in a bucket
 
 ---
 

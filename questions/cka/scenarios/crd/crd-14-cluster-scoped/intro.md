@@ -1,1 +1,1 @@
-Some things do not belong to a Namespace: Nodes, PersistentVolumes, and custom types with `scope: Cluster`. Scope can not be changed after creation.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

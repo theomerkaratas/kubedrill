@@ -1,7 +1,1 @@
-```text
-configMapGenerator:
-- name: settings
-  envs: [app.env]                  each line becomes a key
-  options:
-    disableNameSuffixHash: true    no random suffix on the name
-```
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

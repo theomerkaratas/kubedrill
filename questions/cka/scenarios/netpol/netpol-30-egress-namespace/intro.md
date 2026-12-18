@@ -1,1 +1,1 @@
-`namespaceSelector` works under `egress.to` exactly as it does under `ingress.from`.
+Read the task carefully, investigate with `kubectl`, and check the result with real traffic before you submit.

@@ -1,4 +1,4 @@
-# The binary that isn't there
+# The container never starts
 
 Deployment `pinger` in `troubleshoot-46` never starts its container. Fix it so that it runs `sleep infinity`.
 

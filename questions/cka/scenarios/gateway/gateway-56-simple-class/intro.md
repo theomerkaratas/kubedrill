@@ -1,1 +1,1 @@
-A GatewayClass is to a Gateway what an IngressClass is to an Ingress.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

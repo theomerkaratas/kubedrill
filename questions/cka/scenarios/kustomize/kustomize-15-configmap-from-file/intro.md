@@ -1,7 +1,1 @@
-Generators can turn a file on disk into a ConfigMap key.
-
-### What you will practice
-
-- Generating from files
-- Mounted ConfigMaps
-- Verifying the served content
+Read the task carefully, use `kubectl kustomize` and `kubectl` to investigate, and check the result before you submit.

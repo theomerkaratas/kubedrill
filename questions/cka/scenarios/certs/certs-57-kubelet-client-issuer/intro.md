@@ -1,1 +1,1 @@
-On a kubeadm cluster there are several CAs. Know which one signed what.
+Read the task carefully, use `openssl`, `kubeadm` and `kubectl` as needed, and check the result before you submit.

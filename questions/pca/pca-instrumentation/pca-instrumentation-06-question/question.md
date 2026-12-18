@@ -1,9 +1,9 @@
 Which name follows Prometheus naming conventions for a counter of processed bytes?
 
-- [ ] `IngestProcessedKB`
-- [ ] `bytes_processed_ms`
+- [ ] `IngestProcessedKB`, which names the unit in the style of a class
+- [ ] `bytes_processed_ms`, which names the unit and the time in the same name
 - [x] `ingest_processed_bytes_total`
-- [ ] `ingest.bytes.count`
+- [ ] `ingest.bytes.count`, which separates the parts of the name with dots
 
 ---
 

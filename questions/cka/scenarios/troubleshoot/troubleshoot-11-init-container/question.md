@@ -1,9 +1,8 @@
 # Init:0/1
 
-Deployment `crm` in Namespace `ts-crm` never gets past `Init:0/1`. Its database, Deployment `database`, is running.
+Deployment `crm` in Namespace `ts-crm` never gets past `Init:0/1`. Its database, Deployment `database`, is running and serves on port `80`.
 
-1. Find out what the Pod is waiting for
-2. Provide it, so that `crm` starts. The database serves on port `80`. Do not change either Deployment
+Make `crm` start. Do not change either Deployment.
 
 <details>
 <summary>Hint 1</summary>

@@ -1,7 +1,1 @@
-A careless upgrade can silently reset settings that someone configured months ago.
-
-### What you will practice
-
-- Inspecting a Release's values
-- Upgrading the chart version
-- Preserving existing values
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

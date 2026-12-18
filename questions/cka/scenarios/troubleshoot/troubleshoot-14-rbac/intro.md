@@ -1,7 +1,1 @@
-A 403 from the API server is an authorization problem, and the message names all the parts.
-
-### What you will practice
-
-- Reading RBAC errors
-- Roles and RoleBindings
-- Least privilege
+Read the task carefully, investigate before you change anything, and check the result before you submit.

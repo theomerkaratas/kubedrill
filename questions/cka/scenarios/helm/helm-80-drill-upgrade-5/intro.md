@@ -1,5 +1,1 @@
-Change a value of something that is already installed.
-
-```text
-helm upgrade RELEASE ./chart -n NS --set key=value
-```
+Read the task carefully, use `helm` and `kubectl` to investigate, and check the result before you submit.

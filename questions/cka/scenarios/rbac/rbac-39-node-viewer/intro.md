@@ -1,1 +1,1 @@
-Nodes don't live in a Namespace, so a Role cannot grant access to them.
+Read the task carefully, use `kubectl` to investigate and configure, and check the result before you submit.

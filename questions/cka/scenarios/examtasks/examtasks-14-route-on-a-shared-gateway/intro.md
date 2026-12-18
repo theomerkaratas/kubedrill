@@ -1,1 +1,1 @@
-With the Gateway API, the infrastructure team owns the `Gateway` and application teams own their `HTTPRoute`s. A route attaches itself with `parentRefs`, so publishing an app does not require editing the Gateway.
+A task in the style of the real exam. Read it carefully, investigate the cluster, then fix it within the constraints.

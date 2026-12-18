@@ -1,9 +1,9 @@
 What is needed for an Ingress resource to have any effect?
 
-- [ ] A NetworkPolicy
+- [ ] A NetworkPolicy that allows the Ingress traffic
 - [x] An Ingress controller running in the cluster
-- [ ] A StatefulSet
-- [ ] A LoadBalancer Service for every path
+- [ ] A StatefulSet for each backend of the Ingress
+- [ ] A LoadBalancer Service for every single path
 
 ---
 

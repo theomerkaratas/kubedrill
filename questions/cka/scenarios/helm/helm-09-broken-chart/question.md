@@ -2,7 +2,7 @@
 
 A developer wrote a small chart at `/course/9/inventory` and says: *"It worked before I cleaned it up, now Helm refuses it. Can you get it running?"*
 
-1. Find and fix all errors in the chart. There is more than one
+1. Find and fix the errors in the chart
 2. The application must use image `nginx:1.27-alpine` and run `2` replicas by default
 3. Install the chart as Release `inventory` in Namespace `warehouse`. The Namespace does not exist yet
 

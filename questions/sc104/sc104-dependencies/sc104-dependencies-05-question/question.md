@@ -1,9 +1,9 @@
 What does `Chart.lock` guarantee?
 
-- [ ] The chart can't be changed
-- [ ] The chart is signed
-- [ ] The dependencies are installed in order
-- [x] The same exact versions of the dependencies are used when charts are rebuilt
+- [ ] The chart can't be changed after it has been packaged
+- [ ] The chart is signed by the maintainers of its repository
+- [ ] The dependencies are installed in the order of the file
+- [x] The same exact versions are used whenever the chart is rebuilt
 
 ---
 

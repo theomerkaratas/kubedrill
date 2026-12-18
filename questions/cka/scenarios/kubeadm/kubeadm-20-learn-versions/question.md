@@ -1,4 +1,4 @@
-# Three version numbers, and why upgrades have an order
+# Three version numbers
 
 Collect the three numbers for this cluster, each in the form `v1.2.3`:
 

@@ -1,9 +1,9 @@
 What is the NSA and CISA Kubernetes Hardening Guidance?
 
-- [ ] A certification exam
-- [x] A guide with recommendations for hardening a cluster, such as Pod security, network separation and audit logging
-- [ ] A Kubernetes distribution
-- [ ] A compliance law
+- [ ] A certification exam that tests how well an administrator can harden a cluster
+- [x] A guide with recommendations for hardening, such as Pod security, network separation and audit logs
+- [ ] A Kubernetes distribution that has all of the hardening settings turned on by default
+- [ ] A compliance law that sets the security duties of operators of government clusters
 
 ---
 

@@ -1,6 +1,1 @@
-You do not write a kubeadm configuration from memory:
-
-```text
-kubeadm config print init-defaults > init.yaml
-edit, then:  kubeadm init --config init.yaml
-```
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

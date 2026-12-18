@@ -4,7 +4,7 @@ Somebody pasted a bootstrap token of this cluster into a public chat. With it, a
 
 On the control plane:
 
-1. List the bootstrap tokens and **delete the leaked one**. Its description gives it away
+1. List the bootstrap tokens and **delete the leaked one**
 2. Create a new token which is valid for `2` hours and has the description `ci-runner`
 3. Save the complete join command for the new token to `/course/kubeadm-06/join.sh`
 

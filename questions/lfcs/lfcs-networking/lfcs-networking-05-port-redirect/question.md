@@ -1,9 +1,9 @@
-# Redirect a port with NAT
+# Make an application reachable on another port
 
 Clients use port `8080`, but the application listens on `18080` on this server.
 
-- Redirect incoming TCP traffic to port `8080` to port `18080` (the `PREROUTING` chain of the `nat` table, target `REDIRECT`)
-- Do the same for connections that start on this server itself (the `OUTPUT` chain)
+- Make TCP port `8080` reach the application on `18080`, for traffic that arrives from other hosts
+- Do the same for connections that start on this server itself
 
 <details>
 <summary>Hint</summary>

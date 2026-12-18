@@ -1,1 +1,1 @@
-A StatefulSet gives each replica a stable name, its own claim and, together with a headless Service, its own DNS record.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

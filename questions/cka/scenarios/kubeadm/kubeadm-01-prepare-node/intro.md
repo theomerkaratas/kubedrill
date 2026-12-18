@@ -1,7 +1,1 @@
-Before kubeadm can do anything, the operating system has to be ready for Kubernetes networking.
-
-### What you will practice
-
-- Kernel settings
-- Making them persistent
-- Checking prerequisites
+Read the task carefully, investigate with `kubeadm`, `kubectl` and the node's shell, and check the result before you submit.

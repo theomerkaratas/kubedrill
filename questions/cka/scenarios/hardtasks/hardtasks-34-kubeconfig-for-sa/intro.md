@@ -1,1 +1,1 @@
-A kubeconfig is three things: where the cluster is, who you are, and which pair to use.
+A harder task in the style of the real exam. Read it carefully, investigate the cluster, and check your work before you submit.

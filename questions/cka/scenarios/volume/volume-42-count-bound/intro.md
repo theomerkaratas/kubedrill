@@ -1,1 +1,1 @@
-`kubectl get pvc` shows the phase in the STATUS column.
+Read the task carefully, investigate with `kubectl`, and check the result before you submit.

@@ -1,1 +1,1 @@
-`pam_limits` applies the rules in `/etc/security/limits.conf` and `/etc/security/limits.d/*.conf` to login sessions. A rule is `<domain> <type> <item> <value>`, where the domain is a user, a `@group` or `*`.
+Your terminal is a root shell on a Linux server. Read the task carefully, work from the command line, and check the result before you submit.

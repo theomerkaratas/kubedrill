@@ -1,4 +1,4 @@
-# Fix a badly indented include
+# A chart that renders invalid YAML
 
 The chart in `/course/sc104/testing/4/hello` fails to render since someone added resource limits to `values.yaml` and to the Deployment template. Fix the template, keeping the limits configurable.
 

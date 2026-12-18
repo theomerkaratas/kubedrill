@@ -1,1 +1,1 @@
-A **Service** gives a group of Pods one stable address. `port` is what clients connect to, `targetPort` the port of the container. The default type `ClusterIP` is reachable only inside the cluster.
+Read the task carefully, use `kubectl` to build and inspect the result, and check it before you submit.

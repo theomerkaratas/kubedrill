@@ -1,6 +1,6 @@
-# Too big for any node
+# Render never runs
 
-Deployment `render` in Namespace `resources-14` asks for `400` CPUs; the author meant `400` **millicores**. Fix it and get the Pod running.
+Deployment `render` in Namespace `resources-14` never gets a running Pod. It was meant to request `400` **millicores** of CPU. Fix it and get the Pod running.
 
 <details>
 <summary>Hint</summary>

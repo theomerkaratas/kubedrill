@@ -1,6 +1,7 @@
 // An exam simulator is one timed sitting. It opens on an info screen, starts only after
 // the candidate confirms, can be paused, and is scored when it is ended or the time is up.
 import { currentQuestion, onQuestionChange, onScenarioStart, openQuestion, userKey, forgetPreparedOf, refreshSimNav } from './questions.js';
+import { addExam } from './sessions.js';
 import { prepareExam, scoreExam, cancelExamJob, offerExamRetry } from './environment.js';
 
 const DURATION = 2 * 60 * 60 * 1000;
@@ -113,6 +114,9 @@ async function end() {
   });
   if (mine !== token || !results) return;
   save(c, { status: 'ended', elapsed, results });
+  const correct = results.filter(Boolean).length;
+  addExam({ examKey: c.exam.key, exam: c.exam.label, topic: `Simulator ${c.label.replace(/^.*\s/, '')}`, solved: correct,
+    total: results.length, minutes: Math.max(1, Math.round(elapsed / 60000)), passed: Math.round((100 * correct) / results.length) >= PASSING });
   refreshSimNav();
   show(null);
 }

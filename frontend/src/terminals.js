@@ -82,6 +82,10 @@ function createSession() {
   const fit = new FitAddon();
   term.loadAddon(fit);
   term.open(el);
+  // The exam terminal has no mouse support: vi and less ask for it with these modes, and a click
+  // must not move the cursor. Drop the requests, so that the mouse only selects text.
+  const mouseModes = new Set([9, 1000, 1001, 1002, 1003, 1005, 1006, 1015, 1016]);
+  term.parser.registerCsiHandler({ prefix: '?', final: 'h' }, (params) => params.every((p) => mouseModes.has(p)));
 
   const s = { name: `Terminal ${++counter}`, el, term, fit, ws: null, closed: false, connect };
   const encoder = new TextEncoder();

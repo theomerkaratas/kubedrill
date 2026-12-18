@@ -104,7 +104,7 @@ services:
   db:
     <<: *hardened
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     environment:
       POSTGRES_USER: kubedrill
       POSTGRES_DB: kubedrill

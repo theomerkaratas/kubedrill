@@ -1,0 +1,62 @@
+version: 2
+
+# Weekly, one grouped pull request for minor and patch updates per ecosystem. A major
+# version (a new Node, Python or Docker release) comes on its own, so it can be judged alone.
+# Base images are pinned by digest next to their tag: Dependabot moves both together.
+#
+# Not updated here: the kind node image (NODE_IMAGE in backend/env/Dockerfile, an ENV that
+# Dependabot doesn't read). It must match questions/manifest.json requires.nodeImages,
+# and moves with a release of the questions pack.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /frontend
+      - /backend/auth
+      - /backend/checker
+      - /backend/env
+      - /backend/questions
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    groups:
+      base-images:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # postgres in the three compose files
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /install
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    groups:
+      compose-images:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    groups:
+      frontend:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /backend/auth
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    groups:
+      auth:
+        patterns: ["*"]
+        update-types: [minor, patch]

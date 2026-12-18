@@ -1,0 +1,1 @@
+An ACL gives rights to more users and groups than the owner, the group and others of the classic mode bits. A *default* ACL on a directory is copied to everything created in it. Use `getfacl` to read them.

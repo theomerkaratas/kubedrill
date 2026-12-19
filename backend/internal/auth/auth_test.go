@@ -228,3 +228,50 @@ func TestFlowWithPostgres(t *testing.T) {
 		t.Fatalf("%d expired sessions were not purged", n)
 	}
 }
+
+// The progress API is served by this binary and learns the user from the session cookie.
+func TestProgressUsesTheSessionCookie(t *testing.T) {
+	srv, _ := testServer(t)
+	h := srv.Handler()
+	signup := func(email string) *http.Cookie {
+		rec := post(h, "/api/auth/signup", `{"email":"`+email+`","password":"password1"}`)
+		if rec.Code != 201 {
+			t.Fatalf("signup %s: %d %s", email, rec.Code, rec.Body)
+		}
+		return rec.Result().Cookies()[0]
+	}
+	do := func(c *http.Cookie, method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		if c != nil {
+			req.AddCookie(c)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	alice, bob := signup("alice@example.com"), signup("bob@example.com")
+
+	if rec := do(nil, "GET", "/api/progress/all", ""); rec.Code != 401 {
+		t.Fatalf("signed out: %d", rec.Code)
+	}
+	if rec := do(&http.Cookie{Name: CookieName, Value: "not-a-session"}, "GET", "/api/progress/all", ""); rec.Code != 401 {
+		t.Fatalf("unknown session: %d", rec.Code)
+	}
+	if rec := do(alice, "PUT", "/api/progress/solved/helm-01-a", `{"minutes":3}`); rec.Code != 204 {
+		t.Fatalf("alice saves: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(alice, "GET", "/api/progress/all", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"helm-01-a":{"minutes":3}`) {
+		t.Fatalf("alice reads: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(bob, "GET", "/api/progress/all", ""); rec.Code != 200 || strings.Contains(rec.Body.String(), "helm-01-a") {
+		t.Fatalf("bob sees alice's progress: %d %s", rec.Code, rec.Body)
+	}
+	// A header cannot stand in for the cookie.
+	req := httptest.NewRequest("GET", "/api/progress/all", nil)
+	req.Header.Set("X-User-Id", "1")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 401 {
+		t.Fatalf("header identity accepted: %d", rec.Code)
+	}
+}

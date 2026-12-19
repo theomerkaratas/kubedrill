@@ -65,6 +65,7 @@ type Identify func(r *http.Request) (userID int64, ok bool, err error)
 type Server struct {
 	db  *pgxpool.Pool
 	who Identify
+	max struct{ solved, answers, sessions int } // per user; the constants, smaller in tests
 }
 
 // New creates the tables if needed (the users table must exist) and returns the server.
@@ -72,7 +73,9 @@ func New(ctx context.Context, db *pgxpool.Pool, who Identify) (*Server, error) {
 	if _, err := db.Exec(ctx, schema); err != nil {
 		return nil, err
 	}
-	return &Server{db: db, who: who}, nil
+	s := &Server{db: db, who: who}
+	s.max.solved, s.max.answers, s.max.sessions = maxSolved, maxAnswers, maxSessions
+	return s, nil
 }
 
 func (s *Server) Handler() http.Handler {
@@ -303,7 +306,7 @@ func (s *Server) putSolved(w http.ResponseWriter, r *http.Request, user int64) {
 		fail(w, http.StatusBadRequest, "The request is not valid.")
 		return
 	}
-	tag, err := s.db.Exec(r.Context(), upsertSolved, user, id, res.Minutes, res.Score, maxSolved)
+	tag, err := s.db.Exec(r.Context(), upsertSolved, user, id, res.Minutes, res.Score, s.max.solved)
 	if err != nil {
 		internalError(w, "save solved", err)
 		return
@@ -335,7 +338,7 @@ SELECT $1, $2, $3, $4
 WHERE EXISTS (SELECT 1 FROM progress_answers WHERE user_id = $1 AND question_id = $2)
    OR (SELECT count(*) FROM progress_answers WHERE user_id = $1) < $5
 ON CONFLICT (user_id, question_id) DO UPDATE SET text = EXCLUDED.text, correct = EXCLUDED.correct, updated_at = now()`,
-		user, id, a.Text, a.Correct, maxAnswers)
+		user, id, a.Text, a.Correct, s.max.answers)
 	if err != nil {
 		internalError(w, "save answer", err)
 		return
@@ -405,7 +408,7 @@ func (s *Server) putSession(w http.ResponseWriter, r *http.Request, user int64) 
 		internalError(w, "save session", err)
 		return
 	}
-	if _, err := tx.Exec(r.Context(), trimSessions, user, maxSessions); err != nil {
+	if _, err := tx.Exec(r.Context(), trimSessions, user, s.max.sessions); err != nil {
 		internalError(w, "trim sessions", err)
 		return
 	}
@@ -446,7 +449,7 @@ WHERE EXISTS (SELECT 1 FROM progress_solved WHERE user_id = $1 AND question_id =
 ON CONFLICT (user_id, question_id) DO UPDATE
   SET minutes = COALESCE(progress_solved.minutes, EXCLUDED.minutes),
       score   = COALESCE(progress_solved.score, EXCLUDED.score)`,
-			user, id, res.Minutes, res.Score, maxSolved)
+			user, id, res.Minutes, res.Score, s.max.solved)
 		if err != nil {
 			internalError(w, "import solved", err)
 			return
@@ -471,7 +474,7 @@ ON CONFLICT (user_id, id) DO NOTHING`, user, x.ID, x.Ended, data); err != nil {
 			return
 		}
 	}
-	if _, err := tx.Exec(ctx, trimSessions, user, maxSessions); err != nil {
+	if _, err := tx.Exec(ctx, trimSessions, user, s.max.sessions); err != nil {
 		internalError(w, "trim sessions", err)
 		return
 	}
@@ -485,7 +488,7 @@ ON CONFLICT (user_id, id) DO NOTHING`, user, x.ID, x.Ended, data); err != nil {
 INSERT INTO progress_answers (user_id, question_id, text, correct)
 SELECT $1, $2, $3, $4
 WHERE (SELECT count(*) FROM progress_answers WHERE user_id = $1) < $5
-ON CONFLICT (user_id, question_id) DO NOTHING`, user, id, a.Text, a.Correct, maxAnswers); err != nil {
+ON CONFLICT (user_id, question_id) DO NOTHING`, user, id, a.Text, a.Correct, s.max.answers); err != nil {
 			internalError(w, "import answers", err)
 			return
 		}

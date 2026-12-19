@@ -9,6 +9,7 @@ import { initExam, examRemaining } from './exam.js';
 import { initLimit, scenarioRemaining } from './limit.js';
 import { copyText } from './clipboard.js';
 import { initSessions } from './sessions.js';
+import { initDisk } from './disk.js';
 import { initProgress } from './progress.js';
 
 const $ = (id) => document.getElementById(id);
@@ -141,6 +142,7 @@ requireUser().then(async (user) => {
     });
   }
   initSessions();
+  initDisk();
   // Last: it routes to the current URL, which notifies the modules above.
   initQuestions();
 });

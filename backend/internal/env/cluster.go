@@ -27,6 +27,8 @@ type Config struct {
 	MarkerDir  string // in the Docker volume, so the markers survive a restart of this service
 	CheckLock  string // shared with the checker
 	APIPollGap time.Duration
+	// RecycleTimeout is how long a cleaned cluster may take to finish deleting, before it is replaced.
+	RecycleTimeout time.Duration
 
 	// MaxTerminals: every terminal is a `docker exec bash` in the control plane, so there is a ceiling.
 	MaxTerminals int
@@ -39,7 +41,7 @@ type Config struct {
 func Defaults(nodeImage string) Config {
 	return Config{NodeImage: nodeImage, Cluster: "cka", Questions: "/questions", LabDir: "/lab",
 		MarkerDir: "/var/lib/docker", CheckLock: "/run/dind/kubedrill-check.lock",
-		APIPollGap: 3 * time.Second, MaxTerminals: 8, SetupTimeout: 600 * time.Second}
+		APIPollGap: 3 * time.Second, RecycleTimeout: 120 * time.Second, MaxTerminals: 8, SetupTimeout: 600 * time.Second}
 }
 
 // Env is the lab cluster and what is done to it.
@@ -50,6 +52,12 @@ type Env struct {
 	base context.Context
 
 	terminals atomic.Int32
+
+	// What the cleanup of a left scenario compares the cluster with (see recycle.go). Guarded by the
+	// operation lock.
+	pristine bool      // nothing but the cluster's own things are in it
+	before   *snapshot // how it looked before the first setup since then, if that is known
+	reused   int       // how many scenarios in a row were cleaned up instead of replaced
 }
 
 // New wires an Env. run is Exec in production.
@@ -57,7 +65,7 @@ func New(base context.Context, cfg Config, run Runner, log func(string)) *Env {
 	e := &Env{cfg: cfg, run: run, base: base}
 	e.Life = NewLifecycle(base, Hooks{
 		StopCluster: e.stopCluster, StartCluster: e.startCluster, DeleteCluster: e.deleteCluster,
-		CreateSpare: e.createSpare, PauseSpare: e.pauseSpare, CheckGuard: e.checkGuard,
+		CreateSpare: e.createSpare, PauseSpare: e.pauseSpare, CheckGuard: e.checkGuard, Recycle: e.recycle,
 	}, Options{Log: log})
 	return e
 }
@@ -110,6 +118,7 @@ func removeIfExists(paths ...string) error {
 }
 
 func (e *Env) deleteCluster(ctx context.Context) error {
+	e.unknownCluster()
 	if code, out := e.run(ctx, 180*time.Second, nil, "kind", "delete", "cluster", "--name", e.cfg.Cluster); code != 0 {
 		return tail(out, 500)
 	}
@@ -281,6 +290,7 @@ func (e *Env) checkGuard() func() {
 }
 
 func (e *Env) createCluster(ctx context.Context, state string) error {
+	e.unknownCluster() // the old one is deleted first, and the new one may not come
 	e.Life.SetState(state, "Creating the cluster (the first run downloads ~1 GB)")
 	e.Life.Step("Deleting the old cluster, if there is one")
 	e.run(ctx, 600*time.Second, nil, "kind", "delete", "cluster", "--name", e.cfg.Cluster)
@@ -300,7 +310,11 @@ func (e *Env) createCluster(ctx context.Context, state string) error {
 	if code, out := e.installTools(ctx); code != 0 {
 		fmt.Fprintf(os.Stderr, "warning: could not install terminal tools:\n%s\n", out)
 	}
-	return e.installHelm(ctx)
+	if err := e.installHelm(ctx); err != nil {
+		return err
+	}
+	e.freshCluster()
+	return nil
 }
 
 const toolsScript = `

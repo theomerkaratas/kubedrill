@@ -48,6 +48,7 @@ func (e *Env) Prepare(ctx context.Context, qid string) (res PrepareResult, found
 			return nil, fmt.Errorf("could not start the node reset: %s", out)
 		}
 		if code != 124 {
+			e.noteSetup(e.base, qid)
 			e.Life.Step("Running the setup script")
 			resetOut := out
 			remaining := max(time.Second, e.cfg.SetupTimeout-time.Since(started))
@@ -57,6 +58,7 @@ func (e *Env) Prepare(ctx context.Context, qid string) (res PrepareResult, found
 		took := fmt.Sprintf("%.0fs", time.Since(started).Seconds())
 		switch code {
 		case 124:
+			e.unknownCluster() // the control plane may not be healthy
 			e.Life.Step(fmt.Sprintf("Setup timed out after %s, checking the control plane", took))
 		case 0:
 			e.Life.Step(fmt.Sprintf("Setup finished in %s", took))
@@ -121,6 +123,7 @@ func (e *Env) PrepareParallel(ctx context.Context, ids []string) (done []string,
 	index := paths.ReadIndex(e.cfg.Questions)
 
 	work := func() (any, error) {
+		e.unknownCluster() // many setups at once: there is no telling what each one added
 		e.Life.Step(resetStep)
 		if code, out := e.run(e.base, e.cfg.SetupTimeout, nil, "bash", "-c", resetNodes); code == NotStarted {
 			return nil, fmt.Errorf("could not start the node reset: %s", out)

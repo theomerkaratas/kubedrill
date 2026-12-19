@@ -780,3 +780,74 @@ func TestAStoppedClusterIsWokenOnce(t *testing.T) {
 	f.life.Wait()
 	f.expect("start")
 }
+
+func TestAScenarioIsCleanedInPlaceWhenTheClusterCanBeKept(t *testing.T) {
+	f := newFixture(t)
+	f.life.Recycle = func(_ context.Context, interrupted func() bool) bool {
+		f.call("recycle")
+		f.is(interrupted(), false, "somebody waits")
+		return true
+	}
+	f.leaveScenario()
+	f.is(f.tick(), true, "tick")
+	f.expect("recycle", "pause")
+	f.state("stopped")
+	if !strings.Contains(f.life.Detail(), "waiting for your next scenario") {
+		t.Fatal(f.life.Detail())
+	}
+	// And the next scenario wakes it like any paused cluster.
+	f.life.Acquire("tab")
+	f.life.Wait()
+	f.expect("recycle", "pause", "start")
+	f.state("ready")
+}
+
+func TestACleanedClusterGoesStraightToWhoeverWaits(t *testing.T) {
+	f := newFixture(t)
+	f.life.Recycle = func(_ context.Context, interrupted func() bool) bool {
+		f.call("recycle")
+		f.life.Acquire("next") // the next scenario is opened while it is cleaned
+		f.is(interrupted(), true, "somebody waits")
+		return true
+	}
+	f.leaveScenario()
+	f.is(f.tick(), true, "tick")
+	f.expect("recycle")
+	f.state("ready")
+	f.is(f.life.Locked(), false, "locked")
+	_, ok, err := f.life.Prepare(context.Background(), "a-1-x", nil, func() (any, error) { return nil, nil })
+	if !ok || err != nil {
+		t.Fatalf("the next setup can start at once: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestAClusterThatCannotBeKeptIsReplaced(t *testing.T) {
+	f := newFixture(t)
+	f.life.Recycle = func(context.Context, func() bool) bool { f.call("recycle"); return false }
+	f.leaveScenario()
+	f.is(f.tick(), true, "tick")
+	f.expect("recycle", "delete", "create spare", "pause")
+	f.state("stopped")
+}
+
+func TestOnlyALeftScenarioIsCleanedUp(t *testing.T) {
+	f := newFixture(t)
+	f.life.Recycle = func(context.Context, func() bool) bool { f.call("recycle"); return true }
+	f.openAndLeave() // an exam, or a tab that went away: the cluster is only stopped
+	f.is(f.tick(), true, "tick")
+	f.expect("stop")
+	f.state("stopped")
+}
+
+func TestAnErrorFromTheCleanupKeepsNothingBack(t *testing.T) {
+	f := newFixture(t)
+	f.life.Recycle = func(context.Context, func() bool) bool { return false }
+	f.spareErr = errors.New("no")
+	f.leaveScenario()
+	f.tick()
+	f.expect("delete", "create spare")
+	f.state("stopped")
+	if f.life.Detail() != Deleted {
+		t.Fatal(f.life.Detail())
+	}
+}

@@ -123,11 +123,12 @@ type limits struct {
 	ip    *window
 	email *window
 
-	proxy    string // host of the one peer allowed to say who the client is
-	mu       sync.Mutex
-	resolved []netip.Addr
-	at       time.Time
-	lookup   func(ctx context.Context, host string) ([]netip.Addr, error)
+	proxy      string // host of the one peer allowed to say who the client is
+	mu         sync.Mutex
+	resolved   []netip.Addr
+	at         time.Time
+	refreshing bool // a lookup is in flight
+	lookup     func(ctx context.Context, host string) ([]netip.Addr, error)
 }
 
 func newLimits() *limits {
@@ -151,28 +152,41 @@ func (s *Server) TrustProxy(host string) {
 }
 
 // trusted reports whether peer is the proxy. The name is resolved again every trustedTTL, because
-// the proxy's container may be recreated with another address.
+// the proxy's container may be recreated with another address. The lookup runs outside the lock and
+// at most one at a time: other requests meanwhile use the addresses they already know (or trust
+// nobody, before the first lookup has finished) instead of waiting for DNS.
 func (l *limits) trusted(ctx context.Context, peer netip.Addr) bool {
 	if l == nil || l.proxy == "" {
 		return false
 	}
 	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.resolved == nil || time.Since(l.at) > trustedTTL {
-		cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		addrs, err := l.lookup(cctx, l.proxy)
+	addrs := l.resolved
+	refresh := (addrs == nil || time.Since(l.at) > trustedTTL) && !l.refreshing
+	if refresh {
+		l.refreshing = true
+	}
+	l.mu.Unlock()
+
+	if refresh {
+		// Not tied to the request: if its client goes away, the answer is still good for the next one.
+		cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		found, err := l.lookup(cctx, l.proxy)
 		cancel()
+		l.mu.Lock()
 		switch {
 		case err == nil:
-			l.resolved, l.at = addrs, time.Now()
+			l.resolved, l.at = found, time.Now()
 		case l.resolved == nil:
 			// Never resolved: trust nobody, and don't ask again for trustedTTL.
 			l.resolved, l.at = []netip.Addr{}, time.Now()
 		default:
 			l.at = time.Now() // keep the last known addresses
 		}
+		l.refreshing = false
+		addrs = l.resolved
+		l.mu.Unlock()
 	}
-	for _, a := range l.resolved {
+	for _, a := range addrs {
 		if a.Unmap() == peer.Unmap() {
 			return true
 		}

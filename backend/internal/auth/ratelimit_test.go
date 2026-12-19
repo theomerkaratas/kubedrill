@@ -198,6 +198,66 @@ func TestTrustedLookupFailureTrustsNobody(t *testing.T) {
 	}
 }
 
+func TestTrustedLookupSurvivesCancelledRequest(t *testing.T) {
+	l := newLimits()
+	l.proxy = "frontend"
+	l.lookup = func(ctx context.Context, _ string) ([]netip.Addr, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return []netip.Addr{netip.MustParseAddr("172.18.0.5")}, nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // the client of the first request is already gone
+	if !l.trusted(ctx, netip.MustParseAddr("172.18.0.5")) {
+		t.Fatal("a cancelled request left the proxy unresolved")
+	}
+	if !l.trusted(context.Background(), netip.MustParseAddr("172.18.0.5")) {
+		t.Fatal("the proxy was not remembered")
+	}
+}
+
+func TestTrustedDoesNotWaitForDNS(t *testing.T) {
+	l := proxyLimits("frontend", "172.18.0.5")
+	peer := netip.MustParseAddr("172.18.0.5")
+	if !l.trusted(context.Background(), peer) {
+		t.Fatal("first lookup")
+	}
+	// The cached answer is stale and the next lookup hangs until released.
+	release := make(chan struct{})
+	started := make(chan struct{}, 1)
+	calls := 0
+	l.lookup = func(context.Context, string) ([]netip.Addr, error) {
+		calls++
+		started <- struct{}{}
+		<-release
+		return []netip.Addr{peer}, nil
+	}
+	l.mu.Lock()
+	l.at = time.Now().Add(-2 * trustedTTL)
+	l.mu.Unlock()
+
+	done := make(chan bool)
+	go func() { done <- l.trusted(context.Background(), peer) }() // starts the refresh
+	<-started
+	for range 5 { // other requests answer from the stored addresses, at once
+		got := make(chan bool, 1)
+		go func() { got <- l.trusted(context.Background(), peer) }()
+		select {
+		case ok := <-got:
+			if !ok {
+				t.Fatal("stored addresses were not used during a refresh")
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("a request waited for the DNS refresh")
+		}
+	}
+	close(release)
+	if !<-done || calls != 1 {
+		t.Fatalf("refresh result or count wrong (calls=%d)", calls)
+	}
+}
+
 // These need no database: a request is refused before it reaches it.
 func newLimitedServer() (*Server, http.Handler, *clock) {
 	s := &Server{hashing: make(chan struct{}, 1), limits: newLimits()}

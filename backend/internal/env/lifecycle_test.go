@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,6 +25,8 @@ type fixture struct {
 	startErr, spareErr, pauseErr error
 	stopHook                     func()
 	startHold                    chan struct{} // while set, a start waits for it to be closed
+	cleanHold                    chan struct{} // while set, a cleanup waits for it to be closed
+	cleanErr                     error
 }
 
 // holdStart makes the next start wait, so that a test can look at the cluster while it is starting.
@@ -779,4 +782,410 @@ func TestAStoppedClusterIsWokenOnce(t *testing.T) {
 	close(hold)
 	f.life.Wait()
 	f.expect("start")
+}
+
+// The fast path: leaving a scenario whose setups are all parallel safe keeps the cluster and removes only
+// what they created.
+
+// canKeep makes the scenarios in safe parallel safe (every other one is not) and records what is cleaned.
+func (f *fixture) canKeep(safe ...string) {
+	f.life.ParallelSafe = func(qid string) (bool, string) {
+		if slices.Contains(safe, qid) {
+			return true, ""
+		}
+		return false, "not in the list"
+	}
+	f.life.CleanScenario = func(_ context.Context, qid string) error {
+		f.call("clean " + qid)
+		if f.cleanHold != nil {
+			<-f.cleanHold
+		}
+		return f.cleanErr
+	}
+}
+
+// setup runs the setup of qid on the cluster, like a page that opened the scenario.
+func (f *fixture) setup(qid string) {
+	f.t.Helper()
+	_, ok, err := f.life.Prepare(context.Background(), qid, nil, func() (any, error) {
+		f.call("setup " + qid)
+		return nil, nil
+	})
+	if !ok || err != nil {
+		f.t.Fatalf("setup %s: ok=%v err=%v", qid, ok, err)
+	}
+}
+
+// waitFor ends the test if cond does not become true: a deadlock shows up as a failure and not a hang.
+func (f *fixture) waitFor(what string, cond func() bool) {
+	f.t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); !cond(); {
+		if time.Now().After(deadline) {
+			f.t.Fatalf("timed out waiting for %s (calls %q, state %s)", what, f.got(), f.life.State())
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestLeavingASafeScenarioKeepsTheCluster(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.state("ready") // the next scenario can start at once
+	f.life.Wait()
+	f.expect("setup a-1-x", "clean a-1-x")
+	f.state("ready")
+	f.is(f.life.cleaning(), false, "cleaning")
+	// Nothing is left to clean, and the idle stop is as before, counted from the end of the cleanup.
+	f.is(f.tick(), false, "tick during the grace period")
+	f.advance(31)
+	f.is(f.tick(), true, "tick after it")
+	f.expect("setup a-1-x", "clean a-1-x", "stop")
+}
+
+func TestLeavingAnUnsafeScenarioStillReplacesTheCluster(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("other-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.expect("setup a-1-x", "delete", "create spare", "pause")
+	f.state("stopped")
+}
+
+func TestOneUnsafeScenarioOnTheClusterReplacesIt(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("safe-1-x")
+	f.life.Acquire("tab")
+	f.setup("unsafe-1-x")
+	f.life.Release("tab", false, false) // closed the tab: the cluster is only stopped, with what it left
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.life.Wait()
+	f.calls = nil
+	f.life.Acquire("tab")
+	f.life.Wait() // wakes the stopped cluster
+	f.setup("safe-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.expect("start", "setup safe-1-x", "delete", "create spare", "pause")
+}
+
+func TestWithoutHooksTheClusterIsAlwaysReplaced(t *testing.T) {
+	f := newFixture(t)
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.expect("setup a-1-x", "delete", "create spare", "pause")
+}
+
+func TestNoSetupMeansNothingToCleanAndTheOldPath(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.leaveScenario() // a scenario without a setup: what the terminal did is not recorded
+	f.is(f.tick(), true, "tick")
+	f.expect("delete", "create spare", "pause")
+}
+
+func TestAClusterThatIsNotRunningIsReplaced(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.life.SetState("stopped", "")
+	f.is(f.tick(), true, "tick")
+	f.expect("setup a-1-x", "delete", "create spare", "pause")
+}
+
+func TestEveryScenarioThatRanIsCleaned(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x", "b-1-x", "c-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.setup("b-1-x")
+	f.setup("a-1-x") // once
+	// A batch of setups is one run of many scenarios.
+	_, ok, _ := f.life.PrepareFor(context.Background(), "parallel:c-1-x,b-1-x", []string{"b-1-x", "c-1-x"}, nil,
+		func() (any, error) { f.call("batch"); return nil, nil })
+	f.is(ok, true, "batch")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.life.Wait()
+	f.expect("setup a-1-x", "setup b-1-x", "setup a-1-x", "batch", "clean a-1-x", "clean b-1-x", "clean c-1-x")
+}
+
+func TestACleanedClusterIsNotCleanedAgain(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.life.Wait()
+	f.life.Acquire("tab")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "pause") // nothing ran since: old path
+}
+
+func TestAFailedCleanupReplacesTheClusterNextTime(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x", "b-1-x")
+	f.cleanErr = errors.New("kubectl timed out")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.life.Wait()
+	f.state("ready") // the cluster is still usable
+	if !slices.ContainsFunc(f.texts(), func(s string) bool { return strings.Contains(s, "kubectl timed out") }) {
+		t.Fatal(f.texts())
+	}
+	f.cleanErr = nil
+	f.life.Acquire("tab")
+	f.setup("b-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.expect("setup a-1-x", "clean a-1-x", "setup b-1-x", "delete", "create spare", "pause")
+	// The new cluster is trusted again.
+	f.life.Acquire("tab")
+	f.life.Wait() // wakes the spare
+	f.setup("b-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.life.Wait()
+	if got := f.got(); got[len(got)-1] != "clean b-1-x" {
+		t.Fatal(got)
+	}
+}
+
+func TestACleanupThatPanicsDoesNotWedgeTheCluster(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.CleanScenario = func(context.Context, string) error { panic("boom") }
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.life.Wait()
+	f.is(f.life.cleaning(), false, "cleaning")
+	f.life.Lock() // would hang
+	f.life.Unlock()
+}
+
+// The next scenario is accepted at once, but its setup starts after the removal: both may use the same
+// namespace or the same /course directory.
+func TestTheNextScenarioIsAcceptedAtOnceAndSetsUpAfterTheCleanup(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x", "b-1-x")
+	f.cleanHold = make(chan struct{})
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, true) // spawns the Tick, which hands the lock back; the cleanup waits for cleanHold
+	f.waitFor("the cleanup", func() bool { return len(f.got()) == 2 })
+	f.state("ready")
+	f.is(f.life.Locked(), false, "the cleanup does not hold the lock")
+
+	f.life.Acquire("tab2")
+	done := make(chan struct{})
+	go func() {
+		f.setup("b-1-x")
+		close(done)
+	}()
+	f.waitFor("the setup to be accepted", func() bool { return f.life.State() == "preparing" })
+	time.Sleep(20 * time.Millisecond)
+	f.expect("setup a-1-x", "clean a-1-x") // accepted, not started
+	if !slices.Contains(f.texts(), "Waiting for what the scenario you left created to be removed") {
+		t.Fatal(f.texts())
+	}
+	close(f.cleanHold)
+	<-done
+	f.expect("setup a-1-x", "clean a-1-x", "setup b-1-x")
+	f.state("ready")
+}
+
+func TestNothingActsOnTheWholeClusterWhileItIsCleaned(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.cleanHold = make(chan struct{})
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.waitFor("the cleanup", func() bool { return len(f.got()) == 2 })
+
+	f.advance(1000)
+	f.is(f.tick(), false, "an idle stop during the cleanup")
+	f.is(f.life.TryLock(), false, "TryLock")
+	f.is(f.life.Locked(), false, "the lock itself is free")
+	locked := make(chan struct{})
+	go func() {
+		f.life.Lock()
+		close(locked)
+		f.life.Unlock()
+	}()
+	select {
+	case <-locked:
+		t.Fatal("Lock did not wait for the cleanup")
+	case <-time.After(20 * time.Millisecond):
+	}
+	f.life.WakeIfWaiting() // the cluster is not stopped: nothing to wake
+	f.life.Acquire("tab")  // nothing to wake either
+	close(f.cleanHold)
+	f.waitFor("Lock", func() bool {
+		select {
+		case <-locked:
+			return true
+		default:
+			return false
+		}
+	})
+	f.expect("setup a-1-x", "clean a-1-x")
+	f.life.Wait()
+}
+
+func TestReleaseFollowedByAnImmediateLease(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, true) // spawns the Tick
+	f.life.Wait()
+	// Whichever came first, a lease that arrives right after must find a cluster that is ready, and the
+	// scenario is cleaned if the Tick got there first, or the cluster is kept as it is for a reload.
+	f.life.Acquire("tab2")
+	f.state("ready")
+	f.setup("b-1-x")
+	got := f.got()
+	if slices.Contains(got, "delete") || slices.Contains(got, "stop") {
+		t.Fatal(got)
+	}
+	f.state("ready")
+}
+
+func TestALeaseThatComesBeforeTheTickKeepsTheScenario(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.life.Acquire("tab2") // a reload
+	f.advance(31)
+	f.is(f.tick(), false, "tick")
+	f.expect("setup a-1-x")
+}
+
+func TestAReplacedClusterForgetsWhatRanOnIt(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.ClusterReplaced() // a reset
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.expect("setup a-1-x", "delete", "create spare", "pause") // nothing ran on the new cluster
+}
+
+// Many things at once, with the race detector on: nothing hangs, a setup never overlaps a cleanup, and
+// the cluster is never stopped or deleted while one runs.
+func TestEverythingAtOnceDoesNotDeadlock(t *testing.T) {
+	f := newFixture(t)
+	var cleaning, cleaned, overlaps, wholeCluster atomic.Int32
+	f.life.ParallelSafe = func(string) (bool, string) { return true, "" }
+	f.life.CleanScenario = func(_ context.Context, qid string) error {
+		cleaning.Add(1)
+		time.Sleep(time.Millisecond)
+		cleaning.Add(-1)
+		cleaned.Add(1)
+		return nil
+	}
+	f.life.StopCluster = func(context.Context) error {
+		if cleaning.Load() != 0 {
+			wholeCluster.Add(1)
+		}
+		f.life.Touch()
+		return nil
+	}
+	f.life.DeleteCluster = func(context.Context) error {
+		if cleaning.Load() != 0 {
+			wholeCluster.Add(1)
+		}
+		return nil
+	}
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	run := func(f func(i int)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; ; i++ {
+				select {
+				case <-stop:
+					return
+				default:
+					f(i)
+				}
+			}
+		}()
+	}
+	run(func(i int) {
+		f.life.Acquire("tab")
+		f.life.Prepare(context.Background(), fmt.Sprintf("s-%d-x", i%3), nil, func() (any, error) {
+			if cleaning.Load() != 0 {
+				overlaps.Add(1)
+			}
+			return nil, nil
+		})
+		f.life.Release("tab", true, i%2 == 0)
+		time.Sleep(100 * time.Microsecond) // long enough for a Tick to see it idle
+	})
+	// Time passes slowly enough for the lease of the tab not to expire between two of its renewals.
+	run(func(int) { f.advance(31); f.life.Tick(context.Background()); time.Sleep(time.Millisecond) })
+	run(func(int) { f.life.Tick(context.Background()) })
+	run(func(int) { f.life.WakeIfWaiting(); f.life.Touch() })
+	run(func(int) {
+		if f.life.TryLock() {
+			if cleaning.Load() != 0 {
+				wholeCluster.Add(1)
+			}
+			f.life.Unlock()
+		}
+		time.Sleep(50 * time.Microsecond) // or it holds the lock most of the time
+	})
+	time.Sleep(300 * time.Millisecond)
+	close(stop)
+	finished := make(chan struct{})
+	go func() { wg.Wait(); f.life.Wait(); close(finished) }()
+	select {
+	case <-finished:
+	case <-time.After(10 * time.Second):
+		t.Fatal("deadlock")
+	}
+	if cleaned.Load() == 0 {
+		t.Fatal("the fast path was never taken")
+	}
+	if overlaps.Load() != 0 || wholeCluster.Load() != 0 {
+		t.Fatalf("a setup ran during a cleanup %d times; the whole cluster was acted on during one %d times",
+			overlaps.Load(), wholeCluster.Load())
+	}
 }

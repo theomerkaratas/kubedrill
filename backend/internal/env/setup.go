@@ -170,7 +170,7 @@ func (e *Env) PrepareParallel(ctx context.Context, ids []string) (done []string,
 	}
 	sortStrings(names)
 	key := "parallel:" + strings.Join(names, ",")
-	val, ok, err := e.Life.Prepare(ctx, key, Job{"title": fmt.Sprintf("%d questions at once", len(scripts))}, work)
+	val, ok, err := e.Life.PrepareFor(ctx, key, names, Job{"title": fmt.Sprintf("%d questions at once", len(scripts))}, work)
 	if err != nil || !ok {
 		return nil, !ok && err == nil, err
 	}

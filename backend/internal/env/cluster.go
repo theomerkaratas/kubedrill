@@ -59,9 +59,15 @@ func New(base context.Context, cfg Config, run Runner, log func(string)) *Env {
 	e.Life = NewLifecycle(base, Hooks{
 		StopCluster: e.stopCluster, StartCluster: e.startCluster, DeleteCluster: e.deleteCluster,
 		CreateSpare: e.createSpare, PauseSpare: e.pauseSpare, CheckGuard: e.checkGuard,
-		ParallelSafe: e.SetupParallelSafe,
+		ParallelSafe: e.SetupParallelSafe, CleanScenario: e.cleanScenario,
 	}, Options{Log: log})
 	return e
+}
+
+// cleanScenario is the hook that removes what a scenario created, without deleting the cluster.
+func (e *Env) cleanScenario(ctx context.Context, qid string) error {
+	_, err := e.CleanScenario(ctx, qid)
+	return err
 }
 
 func (e *Env) controlPlane() string { return e.cfg.Cluster + "-control-plane" }
@@ -444,7 +450,9 @@ func (e *Env) Reset() bool {
 	e.Life.SetState("starting", "Resetting the cluster")
 	e.Life.Spawn(func() {
 		defer e.Life.Unlock()
-		if err := e.createCluster(e.base, "starting"); err != nil {
+		err := e.createCluster(e.base, "starting")
+		e.Life.ClusterReplaced() // the old cluster is deleted first, even if the new one then fails
+		if err != nil {
 			e.Life.SetState("error", err.Error())
 			return
 		}

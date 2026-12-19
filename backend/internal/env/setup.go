@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,7 +32,14 @@ type prepared struct {
 type PrepareResult struct {
 	OK     bool
 	Output string
+	// NeedsFullLab: the scenario needs the worker node, and this lab has only the control plane.
+	// Nothing was run.
+	NeedsFullLab bool
 }
+
+// NeedsFullLabText is what the page shows for a scenario this lab can't run.
+const NeedsFullLabText = "This scenario needs the full lab, with a worker node. " +
+	"This lab runs a single node (LAB_NODES=1): start it without LAB_NODES=1 to run this one."
 
 // Prepare resets the nodes and runs the setup of qid. found is false if there is no such setup,
 // busy if the environment can't take it now.
@@ -39,6 +47,9 @@ func (e *Env) Prepare(ctx context.Context, qid string) (res PrepareResult, found
 	script := paths.QuestionFile(e.cfg.Questions, qid, "setup.sh")
 	if script == "" {
 		return PrepareResult{}, false, false, nil
+	}
+	if q, ok := paths.Find(paths.ReadIndex(e.cfg.Questions), qid); ok && q.NeedsWorker() && e.nodes() == 1 {
+		return PrepareResult{Output: NeedsFullLabText, NeedsFullLab: true}, true, false, nil
 	}
 	work := func() (any, error) {
 		started := time.Now()
@@ -119,6 +130,16 @@ func (e *Env) PrepareParallel(ctx context.Context, ids []string) (done []string,
 		return []string{}, false, nil
 	}
 	index := paths.ReadIndex(e.cfg.Questions)
+	if e.nodes() == 1 {
+		// Those which need the worker are left to the one-by-one path, which says why they can't run.
+		scripts = slices.DeleteFunc(scripts, func(s setup) bool {
+			q, ok := paths.Find(index, s.id)
+			return ok && q.NeedsWorker()
+		})
+		if len(scripts) < 2 {
+			return []string{}, false, nil
+		}
+	}
 
 	work := func() (any, error) {
 		e.Life.Step(resetStep)

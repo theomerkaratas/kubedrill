@@ -13,7 +13,9 @@ import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "backend"))
+sys.path.insert(0, os.path.dirname(__file__))
 import content  # noqa: E402
+import needs_worker  # noqa: E402
 from paths import QUESTION_ID, category_dir  # noqa: E402
 
 QUESTIONS = os.path.join(REPO, "questions")
@@ -41,6 +43,9 @@ def problems(root=QUESTIONS, lab_version=None, node_image=None):
     # Every problem of the alias map, not just the first one verify() raised.
     found += [f"manifest.json: {line}" for line in content.alias_problems(
         manifest, [q.get("id") for q in index if isinstance(q, dict)])[1]]
+    if root == QUESTIONS:
+        found += [f"{qid}: \"needs\" in index.json does not match the scripts, run backend/tools/needs_worker.py --write"
+                  for qid in needs_worker.stale(index=index)]
     seen = set()
     expected = set()
     for q in index:

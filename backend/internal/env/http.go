@@ -72,6 +72,8 @@ func (e *Env) prepare(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusNotFound, outcome{false, "This question has no setup.sh"})
 	case busy:
 		reply(w, http.StatusConflict, outcome{false, "The environment is busy or not ready"})
+	case res.NeedsFullLab:
+		reply(w, http.StatusUnprocessableEntity, map[string]any{"ok": false, "output": res.Output, "needsFullLab": true})
 	case err != nil && r.Context().Err() != nil:
 		// The page gave up waiting. The setup carries on without it.
 		reply(w, http.StatusServiceUnavailable, outcome{false, err.Error()})

@@ -1,6 +1,7 @@
 package env
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -21,9 +22,11 @@ import (
 type Config struct {
 	NodeImage string
 	Cluster   string // the kind cluster's name; its nodes are <Cluster>-control-plane and so on
+	// Nodes is 2 (a control plane and a worker, the full lab) or 1 (a schedulable control plane, LAB_NODES=1).
+	Nodes int
 
 	Questions  string // the questions volume
-	LabDir     string // lib.sh, kind.yaml, bin/helm, VERSION
+	LabDir     string // lib.sh, kind.yaml, kind-single.yaml, bin/helm, VERSION
 	MarkerDir  string // in the Docker volume, so the markers survive a restart of this service
 	CheckLock  string // shared with the checker
 	APIPollGap time.Duration
@@ -37,9 +40,41 @@ type Config struct {
 
 // Defaults is what the container runs with.
 func Defaults(nodeImage string) Config {
-	return Config{NodeImage: nodeImage, Cluster: "cka", Questions: "/questions", LabDir: "/lab",
+	return Config{NodeImage: nodeImage, Cluster: "cka", Nodes: 2, Questions: "/questions", LabDir: "/lab",
 		MarkerDir: "/var/lib/docker", CheckLock: "/run/dind/kubedrill-check.lock",
 		APIPollGap: 3 * time.Second, MaxTerminals: 8, SetupTimeout: 600 * time.Second}
+}
+
+// ParseNodes reads LAB_NODES: empty or 2 is the full lab, 1 is the single-node lab.
+func ParseNodes(s string) (int, error) {
+	switch strings.TrimSpace(s) {
+	case "", "2":
+		return 2, nil
+	case "1":
+		return 1, nil
+	}
+	return 0, fmt.Errorf("LAB_NODES must be 1 or 2, not %q", s)
+}
+
+func (e *Env) nodes() int { return cmp.Or(e.cfg.Nodes, 2) }
+
+// kindConfig is the file the cluster is created from.
+func (e *Env) kindConfig() string {
+	if e.nodes() == 1 {
+		return filepath.Join(e.cfg.LabDir, "kind-single.yaml")
+	}
+	return filepath.Join(e.cfg.LabDir, "kind.yaml")
+}
+
+// nodesMarker records how many nodes the cluster in the Docker volume was created with.
+func (e *Env) nodesMarker() string { return filepath.Join(e.cfg.MarkerDir, "kubedrill-nodes") }
+
+// clusterNodes is the node count of the existing cluster. A cluster from before the marker had two.
+func (e *Env) clusterNodes() int {
+	if data, err := os.ReadFile(e.nodesMarker()); err == nil && strings.TrimSpace(string(data)) == "1" {
+		return 1
+	}
+	return 2
 }
 
 // Env is the lab cluster and what is done to it.
@@ -58,7 +93,7 @@ func New(base context.Context, cfg Config, run Runner, log func(string)) *Env {
 	e.Life = NewLifecycle(base, Hooks{
 		StopCluster: e.stopCluster, StartCluster: e.startCluster, DeleteCluster: e.deleteCluster,
 		CreateSpare: e.createSpare, PauseSpare: e.pauseSpare, CheckGuard: e.checkGuard,
-	}, Options{Log: log})
+	}, Options{Log: log, Nodes: cfg.Nodes})
 	return e
 }
 
@@ -292,9 +327,12 @@ func (e *Env) createCluster(ctx context.Context, state string) error {
 		}
 	}
 	code, out := e.run(ctx, 900*time.Second, progress, "kind", "create", "cluster", "--name", e.cfg.Cluster,
-		"--image", e.cfg.NodeImage, "--config", filepath.Join(e.cfg.LabDir, "kind.yaml"), "--wait", "180s")
+		"--image", e.cfg.NodeImage, "--config", e.kindConfig(), "--wait", "180s")
 	if code != 0 {
 		return tail(out, 2000)
+	}
+	if err := os.WriteFile(e.nodesMarker(), []byte(fmt.Sprint(e.nodes())), 0o644); err != nil {
+		return err
 	}
 	e.Life.SetState(state, "Installing terminal tools")
 	if code, out := e.installTools(ctx); code != 0 {
@@ -392,6 +430,20 @@ func (e *Env) boot(ctx context.Context) error {
 	}
 	if !dockerUp {
 		return errors.New("Docker did not start. Is the container privileged?")
+	}
+
+	// LAB_NODES changed since the cluster was made: it has the wrong nodes, so it is replaced.
+	if _, clusters := e.run(ctx, 600*time.Second, nil, "kind", "get", "clusters"); slices.Contains(strings.Fields(clusters), e.cfg.Cluster) &&
+		e.clusterNodes() != e.nodes() {
+		e.Life.SetState("starting", fmt.Sprintf("LAB_NODES changed: replacing the %d-node cluster", e.clusterNodes()))
+		if err := e.createCluster(ctx, "starting"); err != nil {
+			return err
+		}
+		if err := removeIfExists(e.stoppedMarker(), e.deletedMarker(), e.warmMarker()); err != nil {
+			return err
+		}
+		e.Life.SetState("ready", "")
+		return nil
 	}
 
 	var away []string

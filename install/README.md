@@ -26,6 +26,10 @@ bash ~/.kubedrill/start.sh destroy   # remove everything, including your account
 
 Another port: `LAB_PORT=9000 bash ~/.kubedrill/start.sh`.
 
+A lighter lab: `LAB_NODES=1 bash ~/.kubedrill/start.sh` runs one node (a control plane that also runs workloads) instead of two,
+about 140 MB less memory. The scenarios which need the worker (cordon, drain, node taints, joining a node, one Pod per
+node) are marked "needs the full lab" and don't run. Changing it replaces the cluster on the next start.
+
 ### Without the installer
 
 If you prefer, clone the repository and use Docker Compose:

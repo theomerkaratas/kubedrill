@@ -220,6 +220,8 @@ body[data-page="auth"] #sessions-button { display: none; }
 .difficulty.easy { color: var(--ok); }
 .difficulty.medium { color: var(--warn); }
 .difficulty.hard { color: var(--bad); }
+.difficulty.needs-full-lab { color: var(--muted); border-style: dashed; }
+.row.needs-full-lab .row-title, .row.needs-full-lab .row-desc { opacity: .6; }
 .levels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .level { padding: 4px 10px; font: 12px var(--mono); }
 .level[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }

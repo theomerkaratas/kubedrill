@@ -1,7 +1,9 @@
 # Helpers available in every question's setup.sh and check.sh.
 
 CONTROLPLANE=cka-control-plane
-WORKER=cka-worker
+# LAB_NODES=1 is the single-node lab: there is no worker, and WORKER is empty. The scenarios which
+# need it are marked "needs": ["worker"] in index.json (backend/tools/needs_worker.py) and don't run.
+if [ "${LAB_NODES:-2}" = 1 ]; then WORKER=""; else WORKER=cka-worker; fi
 
 # kubectl against the lab cluster. stdin is forwarded, so heredocs work:
 #   kubectl apply -f - <<EOF ... EOF
@@ -23,6 +25,10 @@ put() {
 on() {
   local node=$1
   shift
+  if [ -z "$node" ]; then
+    echo "on: no such node (this lab has no worker, LAB_NODES=1)" >&2
+    return 1
+  fi
   docker exec "$node" bash -c "$*" </dev/null
 }
 
@@ -55,7 +61,7 @@ reset_nodes() {
     True | none) ;;
     *) kubectl delete apiservice v1beta1.metrics.k8s.io --ignore-not-found || true ;;
   esac
-  for node in "$CONTROLPLANE" "$WORKER"; do
+  for node in "$CONTROLPLANE" ${WORKER:+"$WORKER"}; do
     kubectl uncordon "$node" >/dev/null 2>&1 || true
     for key in $(kubectl get node "$node" -o jsonpath='{range .spec.taints[*]}{.key}{"\n"}{end}' 2>/dev/null | grep '^kubedrill.io/' || true); do
       kubectl taint node "$node" "$key-" >/dev/null 2>&1 || true

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -59,6 +60,21 @@ type Question struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Exam  string `json:"exam"`
+	// Needs lists what a scenario needs from the lab beyond the control plane. "worker": a second node.
+	// Optional, and old labs ignore it (manifest format 1).
+	Needs []string `json:"needs,omitempty"`
+}
+
+// NeedsWorker says whether the scenario can only run in the full lab, with its worker node.
+func (q Question) NeedsWorker() bool { return slices.Contains(q.Needs, "worker") }
+
+// Find returns the entry of qid in index.
+func Find(index []Question, qid string) (Question, bool) {
+	i := slices.IndexFunc(index, func(q Question) bool { return q.ID == qid })
+	if i < 0 {
+		return Question{}, false
+	}
+	return index[i], true
 }
 
 // ReadIndex returns the questions in root/index.json, or nil if it can't be read.

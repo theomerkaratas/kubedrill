@@ -54,7 +54,7 @@ function iconTile(kind) {
   return tile;
 }
 
-export function row({ href, tile, icon, title, description, meta, done, total, solvedMark, difficulty }) {
+export function row({ href, tile, icon, title, description, meta, done, total, solvedMark, difficulty, needsFullLab }) {
   const node = el(href ? 'a' : 'div', href ? 'row' : 'row soon');
   if (href) node.href = href;
   if (solvedMark) node.classList.add('solved');
@@ -63,6 +63,11 @@ export function row({ href, tile, icon, title, description, meta, done, total, s
   if (difficulty) {
     heading.append(el('span', `difficulty ${difficulty}`, difficulty));
     node.dataset.difficulty = difficulty;
+  }
+  if (needsFullLab) {
+    heading.append(el('span', 'difficulty needs-full-lab', 'needs the full lab'));
+    node.classList.add('needs-full-lab');
+    node.title = 'This scenario needs the worker node. This lab runs one node (LAB_NODES=1).';
   }
   text.append(heading);
   if (description) text.append(el('span', 'row-desc', description));

@@ -4,6 +4,7 @@
 fresh_ns() {
   kubectl delete namespace "$1" --ignore-not-found --timeout=120s
   kubectl create namespace "$1"
+  if declare -F kd_own >/dev/null; then kd_own namespace "$1"; fi
   wait_serviceaccount "$1"
   if [ -n "${2:-}" ]; then kubectl label namespace "$1" "$2"; fi
 }

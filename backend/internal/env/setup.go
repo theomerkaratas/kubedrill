@@ -16,8 +16,9 @@ const (
 	// ParallelSetups is how many setups of one batch run at a time.
 	ParallelSetups = 4
 
-	resetNodes  = "source /lab/lib.sh; reset_nodes"
-	runSetup    = `source /lab/lib.sh; set -eo pipefail; source "$1"`
+	resetNodes = "source /lab/lib.sh; reset_nodes"
+	// The scenario's id is the name of the directory its setup.sh is in. lib.sh uses it to record what the setup creates.
+	runSetup    = `source /lab/lib.sh; KUBEDRILL_SCENARIO=$(basename "$(dirname "$1")"); export KUBEDRILL_SCENARIO; set -eo pipefail; source "$1"`
 	resetStep   = "Resetting what earlier scenarios changed on the nodes"
 	outputLimit = 10000
 )

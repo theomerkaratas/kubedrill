@@ -73,6 +73,10 @@ func TestRejectsBadInputWithoutDatabase(t *testing.T) {
 		{"session ids list holds a bad id", "PUT", "/api/progress/sessions/a",
 			strings.Replace(session("a"), `"solved":[]`, `"solved":["bad id"]`, 1), 400},
 		{"session negative total", "PUT", "/api/progress/sessions/a", strings.Replace(session("a"), `"total":1`, `"total":-1`, 1), 400},
+		{"attempt with ok above total", "PUT", "/api/progress/attempts/a", `{"at":1,"ok":3,"total":2}`, 400},
+		{"attempt with a negative time", "PUT", "/api/progress/attempts/a", `{"at":-1,"ok":0,"total":0}`, 400},
+		{"attempt with a bad id", "PUT", "/api/progress/attempts/a.b", `{"at":1,"ok":0,"total":1}`, 400},
+		{"attempt needs a body", "PUT", "/api/progress/attempts/a", ``, 400},
 		{"clear with a bad id", "POST", "/api/progress/answers/clear", `{"ids":["ok","not ok"]}`, 400},
 		{"clear with too many ids", "POST", "/api/progress/answers/clear", `{"ids":[` + strings.Repeat(`"a",`, maxClear) + `"a"]}`, 400},
 		{"import too big", "POST", "/api/progress/import", `{"solved":{},"pad":"` + strings.Repeat("x", maxImportBody) + `"}`, 413},
@@ -224,6 +228,21 @@ func TestAnswersPutAndClear(t *testing.T) {
 	}
 }
 
+func TestAttemptsKeepTheNewest(t *testing.T) {
+	s, _ := testServer(t)
+	s.max.attempts = 1
+	h := s.Handler()
+	mustCode(t, call(h, "1", "PUT", "/api/progress/attempts/lab-1", `{"at":100,"ok":1,"total":4}`), 204)
+	mustCode(t, call(h, "1", "PUT", "/api/progress/attempts/lab-1", `{"at":200,"ok":3,"total":4}`), 204)
+	mustCode(t, call(h, "1", "PUT", "/api/progress/attempts/lab-1", `{"at":150,"ok":0,"total":4}`), 204) // late: ignored
+	mustCode(t, call(h, "1", "PUT", "/api/progress/attempts/lab-2", `{"at":1,"ok":0,"total":1}`), 413)   // over the limit
+	mustCode(t, call(h, "2", "PUT", "/api/progress/attempts/lab-2", `{"at":1,"ok":0,"total":1}`), 204)
+	snap := snapshot(t, h, "1")
+	if a := snap.Attempts["lab-1"]; len(snap.Attempts) != 1 || a.At != 200 || a.OK != 3 {
+		t.Fatalf("attempts: %+v", snap.Attempts)
+	}
+}
+
 func TestQuotas(t *testing.T) {
 	s, _ := testServer(t)
 	s.max.solved, s.max.answers = 2, 2
@@ -310,10 +329,11 @@ func TestRowsGoWithTheUser(t *testing.T) {
 	mustCode(t, call(h, "2", "PUT", "/api/progress/solved/a", ``), 204)
 	mustCode(t, call(h, "2", "PUT", "/api/progress/answers/a", `{"text":"x","correct":true}`), 204)
 	mustCode(t, call(h, "2", "PUT", "/api/progress/sessions/s", sessionJSON("s", 5000)), 204)
+	mustCode(t, call(h, "2", "PUT", "/api/progress/attempts/a", `{"at":1,"ok":0,"total":1}`), 204)
 	if _, err := db.Exec(context.Background(), "DELETE FROM users WHERE id = 2"); err != nil {
 		t.Fatal(err)
 	}
-	for _, table := range []string{"progress_solved", "progress_answers", "progress_sessions"} {
+	for _, table := range []string{"progress_solved", "progress_answers", "progress_sessions", "progress_attempts"} {
 		var n int
 		db.QueryRow(context.Background(), "SELECT count(*) FROM "+table).Scan(&n)
 		if n != 0 {

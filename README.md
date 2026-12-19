@@ -85,8 +85,9 @@ The lab and the questions are released separately. Neither image set contains th
 | `format` | The contract between the questions and the lab (`lib.sh`, the helpers in `_shared/`, the tools on the node image). The lab names the formats it runs in `backend/content.py`. Raise it, in both, when a change could break questions that are already written |
 | `requires.lab` | The oldest lab that can run the pack |
 | `requires.nodeImages` | The node images its scenarios were written for. Must include the one in `backend/env/Dockerfile` |
+| `aliases` | Optional, `{"old-id": "new-id"}`. Rename a question by adding its old id here, so its saved progress and its old link still work. Targets must be in `index.json`, an old id must not be in it, and no chains or cycles (CI lint refuses them). A pack without it is the same format 1 |
 
-When the pack doesn't fit, env doesn't start the cluster. It reports why, and `start.sh` shows the message. Question ids are never changed: progress is saved under them, per account, on the server.
+When the pack doesn't fit, env doesn't start the cluster. It reports why, and `start.sh` shows the message. Progress is saved under the question id, per account, on the server: to rename an id, add it to `aliases` (progress is not rewritten; it is read through the alias). An old link keeps working while the old id's topic still exists, because a link is `<topic>/<number>`.
 
 Scripts in a pack run as root in the lab, so a pack is only ever taken from the project's own registry, by tag set in the compose file.
 

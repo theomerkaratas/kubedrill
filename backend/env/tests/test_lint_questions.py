@@ -55,6 +55,20 @@ class Lint(unittest.TestCase):
         Path(root, "manifest.json").write_text(json.dumps({"contentVersion": "1.0.0", "format": 9}))
         self.assertIn("format 9", self.problems(root)[0])
 
+    def test_aliases_are_checked_against_the_index(self):
+        base = "cka/scenarios/etcd/etcd-01-inspect/"
+        root = self.make([base + n for n in ("question.md", "check.sh", "setup.sh")],
+                         [{"exam": "cka", "id": "etcd-01-inspect", "title": "Etcd: inspect"}])
+        manifest = Path(root, "manifest.json")
+        good = json.loads(manifest.read_text())
+        manifest.write_text(json.dumps({**good, "aliases": {"etcd-01-old": "etcd-01-inspect"}}))
+        self.assertEqual(self.problems(root), [])
+        for aliases, text in [({"etcd-01-old": "etcd-09-gone"}, "not in index.json"),
+                              ({"a-01-x": "b-01-x", "b-01-x": "etcd-01-inspect"}, "a chain"),
+                              ({"a-01-x": "b-01-x", "b-01-x": "a-01-x"}, "a cycle")]:
+            manifest.write_text(json.dumps({**good, "aliases": aliases}))
+            self.assertIn(text, "\n".join(self.problems(root)))
+
 
 if __name__ == "__main__":
     unittest.main()

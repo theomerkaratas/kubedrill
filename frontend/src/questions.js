@@ -2,8 +2,10 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
 import { weekdays, weekSchedule } from './schedule.js';
-import { describeAttempt, lastAttempt, noteAnswer, noteSolved, resetSessions, resultOf, sessions, visitTopic } from './sessions.js';
-import { markSolved as storeSolved, savedAnswers, setAnswers, solvedSet } from './progress.js';
+import { attempts, describeAttempt, lastAttempt, noteAnswer, noteSolved, resetSessions, resultOf, sessions, visitTopic } from './sessions.js';
+import { markSolved as storeSolved, saveAttempt, savedAnswers, setAliases, setAnswers, solvedSet } from './progress.js';
+import { cleanAliases, renamedPaths } from './aliases.js';
+import { ago, clampCount, DEFAULT_SESSION, MAX_SESSION, pick, select } from './review.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -128,6 +130,12 @@ export function markSolved(id, result) {
   noteSolved(id);
 }
 
+// A check of a hands-on question that ran and did not pass, for the Review view. `score` is
+// { ok, total } (requirements met), or null when the check does not count them.
+export function recordFailure(id, score) {
+  saveAttempt(id, { at: Date.now(), ok: score?.ok ?? 0, total: score?.total ?? 0 });
+}
+
 // A small window over the page: what a finished item took and scored.
 function showResultDialog(title, lines, href) {
   const dialog = el('dialog', 'result-dialog');
@@ -192,7 +200,7 @@ function groupByCategory(all) {
       // The URL from before /scenarios, /questions and /exam existed. Old links and saved quiz answers use it.
       const quiz = q.type === 'quiz';
       const legacy = quiz && !exam.choice ? path : `${exam.path}/${slug}`;
-      const group = { label, path, legacy, exam, items: [], sim, quiz,
+      const group = { label, key, path, legacy, exam, items: [], sim, quiz,
         listName: quiz ? 'Questions' : 'Scenarios', listPath: quiz ? exam.questionsPath : exam.scenariosPath };
       groups.set(gkey, group);
       exam.categories.push(group);
@@ -321,16 +329,97 @@ function progress(items) {
 const noun = (items) => (items.every((q) => q.type === 'quiz') ? 'questions' : 'scenarios');
 
 function renderHome() {
+  const waiting = reviewEntries().length;
   renderMenu('Choose a track', 'Hands-on labs, exam simulators and practice questions.', [{
     grid: 2,
-    rows: exams.map((exam) => {
+    rows: [...exams.map((exam) => {
       const items = exam.categories.flatMap((c) => c.items);
       if (!items.length) return row({ tile: exam.label, title: exam.name || exam.label, meta: 'Coming soon' });
       const done = progress(items);
       return row({ href: exam.path, tile: exam.label, title: exam.name || exam.label,
         meta: `${done} / ${items.length} ${noun(items)}`, done, total: items.length });
-    }),
+    }), row({ href: '/review', icon: 'questions', title: 'Review', description: 'Questions and tasks you got wrong, to try again',
+      meta: waiting ? `${waiting} to review` : 'All clear' })],
   }]);
+}
+
+// Review: what was answered wrong and not solved since, newest first. Each is a question of the
+// lists above (the first one with that id: a quiz question is also in the weekly schedule).
+const REVIEW = { key: 'review', label: 'Review', path: '/review' };
+const retrying = new Set(); // questions opened from Review: shown unanswered, the old answer kept until a new one
+let reviewCount = DEFAULT_SESSION;
+
+function reviewEntries() {
+  const byId = new Map();
+  for (const q of questions) if (!q.category?.review && !byId.has(q.id)) byId.set(q.id, q);
+  return select(attempts([...byId.keys()]), solved()).flatMap((e) => (byId.has(e.id) ? [{ ...e, q: byId.get(e.id) }] : []));
+}
+
+// The picked questions as one topic, at /review/session/<n>: multiple choice or hands-on, not both,
+// because the two are different screens.
+function startReview(entries) {
+  questions = questions.filter((q) => !q.category?.review);
+  categories = categories.filter((c) => !c.review);
+  const path = '/review/session';
+  const quiz = entries[0].q.type === 'quiz';
+  const group = { label: 'Review session', path, legacy: path, exam: REVIEW, items: [], sim: false, quiz, review: true,
+    listName: 'Review', listPath: REVIEW.path };
+  group.items = entries.map(({ q }, n) => ({ ...q, category: group, topic: q.category.label, path: `${path}/${n + 1}` }));
+  categories.push(group);
+  questions.push(...group.items);
+  if (quiz) for (const { id } of entries) retrying.add(id);
+  openQuestion(group.items[0]);
+}
+
+function renderReview() {
+  const entries = reviewEntries();
+  if (!entries.length) {
+    const empty = el('div', 'review-empty');
+    const home = el('a', 'action', 'Back to the tracks');
+    home.href = '/menu';
+    empty.append(el('h2', '', 'Nothing to review'),
+      el('p', '', 'Everything you have tried is right so far. Wrong answers and tasks that did not pass show up here, newest first, so you can try them again.'),
+      home);
+    renderMenu('Review', 'Questions to try again.', [{ rows: [empty] }]);
+    return;
+  }
+  const form = el('form', 'review-controls');
+  const label = el('label', '', `Questions in a session (up to ${MAX_SESSION})`);
+  const input = el('input');
+  Object.assign(input, { type: 'number', min: 1, max: MAX_SESSION, step: 1, value: String(reviewCount) });
+  label.append(input);
+  form.append(label);
+  // A session is all multiple choice or all hands-on; with both waiting, you choose. Exam tasks are
+  // only retried one by one, from the list: they belong to their simulator's cluster.
+  const kinds = [['quiz', 'Multiple choice', entries.filter((e) => e.q.type === 'quiz')],
+    ['lab', 'Hands-on', entries.filter((e) => e.q.type !== 'quiz' && !e.q.category.sim)]].filter(([, , list]) => list.length);
+  let kind = null;
+  if (kinds.length > 1) {
+    const choose = el('label', '', 'Kind');
+    kind = el('select');
+    kind.append(...kinds.map(([value, name, list]) => Object.assign(el('option', '', `${name} (${list.length})`), { value })));
+    choose.append(kind);
+    form.append(choose);
+  }
+  const start = el('button', 'action primary', 'Start session');
+  start.type = 'submit';
+  form.append(start);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    reviewCount = clampCount(input.value);
+    const [, , list] = kinds.find(([value]) => !kind || value === kind.value);
+    startReview(pick(list, reviewCount));
+  };
+  const rows = entries.map(({ q, kind, at, ok, total }) => {
+    const text = q.name.length > 140 ? `${q.name.slice(0, 137)}...` : q.name;
+    const node = row({ href: q.path, icon: 'questions', title: text,
+      description: [q.category.exam.label, q.category.label, ago(at)].filter(Boolean).join(' · '),
+      meta: kind === 'partial' ? `Partly passed ${ok} / ${total}` : q.type === 'quiz' ? 'Wrong' : 'Not passed' });
+    node.addEventListener('click', () => retrying.add(q.id));
+    return node;
+  });
+  renderMenu('Review', `${entries.length} ${entries.length === 1 ? 'question' : 'questions'} to try again, newest first.`, [
+    ...(kinds.length ? [{ title: 'Practice session', rows: [form] }] : []), { title: 'To review', rows }]);
 }
 
 function categoryRow(c, i) {
@@ -560,8 +649,23 @@ export function solvedActions() {
   return box;
 }
 
+// questions/manifest.json says which questions were renamed. Without it (an older pack, or the
+// request failing) nothing is renamed.
+let renamed = new Map(); // the URL a renamed question used to have -> its URL now
+async function loadAliases() {
+  try {
+    const res = await fetch('/questions/manifest.json', { cache: 'no-store' });
+    if (!res.ok) return;
+    const aliases = cleanAliases((await res.json()).aliases);
+    setAliases(aliases);
+    renamed = renamedPaths(aliases, categories, (id) => questions.find((q) => q.id === id));
+  } catch {}
+}
+
 function resolve() {
   let path = location.pathname.replace(/\/+$/, '');
+  // A renamed question's old link, unless the old path is somebody's now.
+  if (renamed.has(path) && !questions.some((q) => q.path === path)) path = renamed.get(path);
   const within = (p, base) => p === base || p.startsWith(`${base}/`);
   // Links from before the exam was part of the URL: /helm/4
   if (categories.some((c) => c.exam.key === 'cka' && within(`/cka${path}`, c.legacy))) {
@@ -588,7 +692,10 @@ function resolve() {
     path = (category.items.find((q) => !(q.id in answers) && !done.has(q.id)) ?? category.items[0]).path;
     category = null;
   }
+  // A review session is not kept: after a reload its links lead back to the list.
+  if (path.startsWith('/review/') && !questions.some((q) => q.path === path)) path = '/review';
   const question = questions.find((q) => q.path === path) ?? null;
+  const review = path === '/review';
   const exam = exams.find((e) => e.path === path && e.categories.length) ?? null;
   const mock = exams.find((e) => mocks[e.key] && e.categories.length && `${e.examPath}/1` === path) ?? null;
   const scenarios = exams.find((e) => e.scenariosPath === path && e.categories.some((c) => !c.sim && c.quiz === e.choice)) ?? null;
@@ -596,9 +703,9 @@ function resolve() {
   const sims = exams.find((e) => e.examPath === path && e.categories.some((c) => c.sim)) ?? null;
   const mobile = exams.find((e) => e.mobilePath === path && e.mobile.length) ?? null;
   const mobileTopics = exams.find((e) => e.mobileTopicsPath === path && e.mobile.length) ?? null;
-  const canonical = question || category || exam || mock || scenarios || questionsList || sims || mobile || mobileTopics ? path : '/menu';
+  const canonical = question || category || review || exam || mock || scenarios || questionsList || sims || mobile || mobileTopics ? path : '/menu';
   if (location.pathname !== canonical || location.hash) history.replaceState(null, '', canonical);
-  return { question, category, exam, mock, scenarios, questionsList, sims, mobile, mobileTopics };
+  return { question, category, exam, mock, scenarios, questionsList, sims, mobile, mobileTopics, review };
 }
 
 function navigate(e) {
@@ -615,14 +722,14 @@ function navigate(e) {
 }
 
 function route() {
-  const { question, category, exam, mock, scenarios, questionsList, sims, mobile, mobileTopics } = resolve();
+  const { question, category, exam, mock, scenarios, questionsList, sims, mobile, mobileTopics, review } = resolve();
   const c = question ? question.category : category;
 
   // Show the right page first: listeners open terminals, which need a visible size.
-  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam || scenarios || questionsList || sims || mobile || mobileTopics ? 'exam' : mock ? 'mock' : 'home';
+  document.body.dataset.page = question ? 'scenario' : category ? 'category' : exam || scenarios || questionsList || sims || mobile || mobileTopics || review ? 'exam' : mock ? 'mock' : 'home';
   document.body.dataset.kind = question ? (question.type ?? (c.sim ? 'sim' : 'lab')) : '';
   // One level up, also when the page was opened from a bookmark.
-  document.getElementById('back').href = question ? (c.sim ? c.exam.examPath : c.quiz ? topicsPath(c) : c.path)
+  document.getElementById('back').href = question ? (c.sim ? c.exam.examPath : c.review ? REVIEW.path : c.quiz ? topicsPath(c) : c.path)
     : category ? c.listPath : mobileTopics?.mobilePath ?? (scenarios || questionsList || sims || mock || mobile)?.path ?? '/menu';
   // On an exam screen (an exam simulator task or a timed exam) the way out is called Exit.
   document.getElementById('back').textContent = (question && !c.quiz) || mock ? '← Exit' : '← Back';
@@ -632,7 +739,9 @@ function route() {
       ids: c.items.map((item) => item.id), total: c.items.length });
   }
 
-  if (question && (c.sim || c.quiz)) {
+  if (question && c.review) {
+    setCrumbs(['Exams', '/menu'], ['Review', REVIEW.path], [c.label]);
+  } else if (question && (c.sim || c.quiz)) {
     setCrumbs([c.exam.label, c.exam.path], c.sim ? ['Exam', c.exam.examPath] : [c.mobile ? 'Quiz' : c.listName, topicsPath(c)], [c.label]);
   } else if (question) {
     setCrumbs([c.exam.label, c.exam.path], [c.listName, c.listPath], [c.label, c.path], [question.name]);
@@ -654,6 +763,9 @@ function route() {
   } else if (mobileTopics) {
     setCrumbs(['Exams', '/menu'], [mobileTopics.label, mobileTopics.path], ['Quiz', mobileTopics.mobilePath], ['Topics']);
     renderMobileTopics(mobileTopics);
+  } else if (review) {
+    setCrumbs(['Exams', '/menu'], ['Review']);
+    renderReview();
   } else if (exam) {
     setCrumbs(['Exams', '/menu'], [exam.label]);
     renderExam(exam);
@@ -665,7 +777,7 @@ function route() {
     renderHome();
   }
   const name = (question && c.quiz ? c.label : question?.name) ?? category?.label ?? exam?.label
-    ?? (mobile && `${mobile.label} Quiz`) ?? (mobileTopics && `${mobileTopics.label} Quiz topics`) ?? (scenarios && `${scenarios.label} ${listName(scenarios)}`) ?? (questionsList && `${questionsList.label} Questions`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
+    ?? (review && 'Review') ?? (mobile && `${mobile.label} Quiz`) ?? (mobileTopics && `${mobileTopics.label} Quiz topics`) ?? (scenarios && `${scenarios.label} ${listName(scenarios)}`) ?? (questionsList && `${questionsList.label} Questions`) ?? (sims && `${sims.label} Exams`) ?? (mock && `${mock.label} Exam`);
   document.title = name ? `${name} · kubedrill` : 'kubedrill';
 
   if (question === current) return;
@@ -823,6 +935,7 @@ async function loadQuiz(q) {
       saveQuizAnswers(c, { ...quizAnswers(c), [q.id]: { text: o.text, correct: o.correct } });
       if (o.correct) markSolved(q.id, { minutes: Math.max(1, Math.round((Date.now() - openedAt) / 60000)), score: '1 / 1 correct' });
       noteAnswer(q.id);
+      retrying.delete(q.id);
       drawSteps();
       reveal(o);
     });
@@ -842,7 +955,7 @@ async function loadQuiz(q) {
     steps, text, list, after, nav);
   drawSteps();
   const saved = quizAnswers(c)[q.id];
-  if (saved && options.some((o) => o.text === saved.text)) reveal(saved);
+  if (saved && !retrying.has(q.id) && options.some((o) => o.text === saved.text)) reveal(saved);
   box.replaceChildren(card);
   box.scrollTop = 0;
   steps.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
@@ -899,6 +1012,7 @@ export async function initQuestions() {
   }
   categories = groupByCategory(questions);
   await loadMobile();
+  await loadAliases();
   addEventListener('popstate', route);
   document.addEventListener('click', navigate);
   route();

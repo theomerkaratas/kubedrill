@@ -9,6 +9,8 @@
 //	                     or to the node image could break questions that are already written
 //	requires.lab         the oldest lab that can run it
 //	requires.nodeImages  the node images its scenarios were written for
+//	aliases              optional, {"old-id": "new-id"}: a renamed question keeps its saved progress
+//	                     and its old URL. Targets must be in index.json; no chains, no cycles
 //
 // The lab names the formats it can run in Formats. A pack it can't run is refused with a
 // message, instead of failing in the middle of a scenario.
@@ -22,8 +24,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/theomerkaratas/kubedrill/backend/internal/paths"
 )
 
 // Formats are the pack formats this lab runs.
@@ -39,6 +44,7 @@ type Manifest struct {
 	ContentVersion any `json:"contentVersion"`
 	Format         any `json:"format"`
 	Requires       any `json:"requires"`
+	Aliases        any `json:"aliases"`
 }
 
 func versionTuple(v any) ([3]int, error) {
@@ -165,13 +171,97 @@ func requiresObject(v any) (map[string]any, error) {
 	return nil, errors.New("The questions pack's \"requires\" is not an object.")
 }
 
+var questionID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]*-[0-9]+-[a-zA-Z0-9_-]+$`)
+
+// AliasMap is the "aliases" of a manifest: old question id -> current id. A missing key, null and {}
+// all mean no aliases. ids are the ids in index.json; when it is nil the targets are not looked up.
+// Every problem found is returned, one line each.
+func AliasMap(m Manifest, ids []string) (map[string]string, []error) {
+	switch raw := m.Aliases.(type) {
+	case nil:
+		return nil, nil
+	case map[string]any:
+		known := map[string]bool{}
+		for _, id := range ids {
+			known[id] = true
+		}
+		out := map[string]string{}
+		var errs []error
+		keys := make([]string, 0, len(raw))
+		for k := range raw {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, old := range keys {
+			target, ok := raw[old].(string)
+			switch {
+			case !ok:
+				errs = append(errs, fmt.Errorf("aliases: %s must map to an id (a string), not %v", quote(old), quote(raw[old])))
+				continue
+			case !questionID.MatchString(old):
+				errs = append(errs, fmt.Errorf("aliases: %s is not a valid question id", quote(old)))
+				continue
+			case !questionID.MatchString(target):
+				errs = append(errs, fmt.Errorf("aliases: %s -> %s: the target is not a valid question id", old, quote(target)))
+				continue
+			case old == target:
+				errs = append(errs, fmt.Errorf("aliases: %s points at itself", old))
+				continue
+			}
+			out[old] = target
+		}
+		for _, old := range keys {
+			target, ok := out[old]
+			if !ok {
+				continue
+			}
+			if _, chained := out[target]; chained {
+				kind := "a chain: point it at the final id"
+				if out[target] == old {
+					kind = "a cycle"
+				}
+				errs = append(errs, fmt.Errorf("aliases: %s -> %s -> %s is %s", old, target, out[target], kind))
+			}
+			if ids != nil {
+				if known[old] {
+					errs = append(errs, fmt.Errorf("aliases: %s is still in index.json, so it is not an old id", old))
+				}
+				if !known[target] {
+					errs = append(errs, fmt.Errorf("aliases: %s -> %s: %s is not in index.json", old, target, target))
+				}
+			}
+		}
+		return out, errs
+	default:
+		return nil, []error{errors.New("The questions pack's \"aliases\" is not an object.")}
+	}
+}
+
+// Resolve is the current id of a question: the id itself, unless it was renamed.
+func Resolve(aliases map[string]string, id string) string {
+	if target, ok := aliases[id]; ok {
+		return target
+	}
+	return id
+}
+
 // Verify returns the manifest of the pack in root, after checking it.
 func Verify(root, labVersion, nodeImage string) (Manifest, error) {
 	m, err := Load(root)
 	if err != nil {
 		return m, err
 	}
-	return m, Check(m, labVersion, nodeImage, Formats)
+	if err := Check(m, labVersion, nodeImage, Formats); err != nil {
+		return m, err
+	}
+	var ids []string
+	for _, q := range paths.ReadIndex(root) {
+		ids = append(ids, q.ID)
+	}
+	if _, errs := AliasMap(m, ids); len(errs) > 0 {
+		return m, fmt.Errorf("Questions %s: %w", m.ContentVersion, errs[0])
+	}
+	return m, nil
 }
 
 // LabVersion reads the version of this lab.

@@ -2,6 +2,7 @@
 //   solved      question id -> { minutes?, score? }   the scenarios and questions that were passed
 //   sessions    study sessions and scored exam attempts, oldest first (the newest KEEP are kept)
 //   answers     question id -> { text, correct }      the chosen options of the multiple-choice quizzes
+//   attempts    question id -> { at, ok, total }      the latest check of a hands-on question that did not pass
 //
 // Reads are synchronous and come from memory. Memory is a cache that is also saved in localStorage, so
 // the page works when the API cannot be reached. Writes change memory and the cache at once and are
@@ -9,15 +10,20 @@
 // when the browser comes back online or the tab is hidden. At sign-in the server's copy replaces the
 // cache, with whatever is still waiting in the outbox applied on top of it.
 //
+// Renamed questions (aliases, see aliases.js): what was saved under an old id is read as the current
+// id's, and the current id's own entry wins where both exist. Writes always use the current id.
+//
 // What describes the local lab cluster (prepared marks, an exam attempt that is running, the running
 // mock exam) is not progress and stays in localStorage, in questions.js, exam.js and mock.js.
+import { cleanAliases, oldIdsOf, resolveId } from './aliases.js';
+
 export const KEEP = 500;
 const LOAD_WAIT = 3000; // how long sign-in waits for the server before it starts from the cache
 const REQUEST_TIMEOUT = 8000;
 const RETRY_FROM = 2000;
 const RETRY_MAX = 5 * 60 * 1000;
 
-export const emptyState = () => ({ solved: {}, sessions: [], answers: {} });
+export const emptyState = () => ({ solved: {}, sessions: [], answers: {}, attempts: {} });
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -27,6 +33,14 @@ function cleanResult(r) {
   if (r && Number.isFinite(r.minutes)) out.minutes = r.minutes;
   if (r && typeof r.score === 'string') out.score = r.score;
   return out;
+}
+
+// { at, ok, total } with whole numbers, ok no more than total; or null.
+function cleanAttempt(a) {
+  if (!isObject(a) || !Number.isFinite(a.at) || a.at < 0) return null;
+  const total = Number.isInteger(a.total) && a.total >= 0 ? a.total : 0;
+  const ok = Number.isInteger(a.ok) && a.ok >= 0 ? Math.min(a.ok, total) : 0;
+  return { at: a.at, ok, total };
 }
 
 function upsertSession(sessions, session) {
@@ -50,6 +64,11 @@ export function apply(state, op) {
     case 'answer':
       state.answers[op.id] = { text: op.answer.text, correct: Boolean(op.answer.correct) };
       break;
+    case 'attempt': {
+      const a = cleanAttempt(op.attempt);
+      if (a && !(state.attempts[op.id]?.at > a.at)) state.attempts[op.id] = a;
+      break;
+    }
     case 'clear':
       for (const id of op.ids) delete state.answers[id];
       break;
@@ -72,6 +91,12 @@ export function normalize(raw) {
   if (isObject(raw.answers)) {
     for (const [id, a] of Object.entries(raw.answers)) {
       if (isObject(a) && typeof a.text === 'string') state.answers[id] = { text: a.text, correct: Boolean(a.correct) };
+    }
+  }
+  if (isObject(raw.attempts)) {
+    for (const [id, a] of Object.entries(raw.attempts)) {
+      const clean = cleanAttempt(a);
+      if (clean) state.attempts[id] = clean;
     }
   }
   return state;
@@ -128,6 +153,7 @@ function requestOf(op) {
     case 'solved': return ['PUT', `${PATH}/solved/${encodeURIComponent(op.id)}`, cleanResult(op.result)];
     case 'session': return ['PUT', `${PATH}/sessions/${encodeURIComponent(op.session.id)}`, op.session];
     case 'answer': return ['PUT', `${PATH}/answers/${encodeURIComponent(op.id)}`, op.answer];
+    case 'attempt': return ['PUT', `${PATH}/attempts/${encodeURIComponent(op.id)}`, cleanAttempt(op.attempt)];
     case 'clear': return ['POST', `${PATH}/answers/clear`, { ids: op.ids }];
     default: return null;
   }
@@ -145,6 +171,18 @@ export function createProgress({ storage, fetch: doFetch, timers = realTimers })
   let failures = 0;
   let flushTimer = null;
   let legacy = null; // an older version's data that the server has not confirmed yet
+  let aliases = {};
+  let olds = new Map();
+  const current = (id) => resolveId(aliases, id);
+  const unique = (ids) => [...new Set(ids.map(current))];
+  // What is saved for a current id: under its old ids, then under itself.
+  const merged = (id) => Object.assign({}, ...[...(olds.get(id) ?? []), id].map((x) => state.solved[x]));
+  const answersNow = () => {
+    const out = {};
+    for (const [id, a] of Object.entries(state.answers)) if (current(id) !== id) out[current(id)] = a;
+    for (const [id, a] of Object.entries(state.answers)) if (current(id) === id) out[id] = a;
+    return out;
+  };
 
   const key = (name) => `progress:${uid}:${name}`;
   const put = (name, value) => { try { storage.setItem(key(name), JSON.stringify(value)); } catch {} };
@@ -283,23 +321,45 @@ export function createProgress({ storage, fetch: doFetch, timers = realTimers })
     },
     flush,
     pending: () => outbox.length,
-    solvedSet: () => new Set(Object.keys(state.solved)),
+    setAliases(raw) {
+      aliases = cleanAliases(raw);
+      olds = oldIdsOf(aliases);
+    },
+    solvedSet: () => new Set(Object.keys(state.solved).map(current)),
     resultOf: (id) => {
-      const r = state.solved[id];
-      return r && (r.minutes != null || r.score != null) ? { ...r } : null;
+      const r = merged(current(id));
+      return r.minutes != null || r.score != null ? { ...r } : null;
     },
     markSolved: (id, result) => enqueue({ t: 'solved', id, result }),
-    sessions: () => state.sessions.map(clone),
+    sessions: () => state.sessions.map((s) => {
+      const out = clone(s);
+      if (Array.isArray(out.solved)) out.solved = unique(out.solved);
+      if (Array.isArray(out.answered)) out.answered = unique(out.answered);
+      return out;
+    }),
     saveSession: (session) => enqueue({ t: 'session', session }),
-    answers: () => clone(state.answers),
+    answers: () => clone(answersNow()),
+    // Failed checks, by current id; the newest one when a question was renamed.
+    attempts: () => {
+      const out = {};
+      for (const [id, a] of Object.entries(state.attempts)) {
+        const now = current(id);
+        if (!(out[now]?.at > a.at)) out[now] = { ...a };
+      }
+      return out;
+    },
+    // A check that did not pass: ok of total requirements were met (0 of 0 when it does not say).
+    saveAttempt: (id, attempt) => enqueue({ t: 'attempt', id, attempt }),
     // Makes the answers to `ids` what `wanted` says: set where it has one, removed where it has not.
     setAnswers(ids, wanted) {
       const clear = [];
+      const saved = answersNow();
       for (const id of ids) {
-        const have = state.answers[id];
+        const have = saved[id];
         const want = wanted[id];
         if (!want) {
-          if (have) clear.push(id);
+          // The old ids too, or the answer would come back through the alias.
+          clear.push(...[id, ...(olds.get(id) ?? [])].filter((x) => x in state.answers));
         } else if (!have || have.text !== want.text || Boolean(have.correct) !== Boolean(want.correct)) {
           enqueue({ t: 'answer', id, answer: { text: want.text, correct: Boolean(want.correct) } });
         }
@@ -314,6 +374,7 @@ let shared = null;
 function instance() {
   if (!shared) {
     shared = createProgress({ storage: localStorage, fetch: (...args) => fetch(...args) });
+    shared.setAliases(known);
     const flush = () => shared.flush();
     if (typeof addEventListener === 'function') addEventListener('online', flush);
     if (typeof document !== 'undefined') {
@@ -324,7 +385,14 @@ function instance() {
 }
 
 // For tests: use this instance instead of one on the browser's own storage.
-export const useProgress = (p) => { shared = p; };
+export const useProgress = (p) => { shared = p; p.setAliases(known); };
+
+// The aliases of the questions pack (manifest.json), for every read below.
+let known = {};
+export const setAliases = (raw) => {
+  known = cleanAliases(raw);
+  instance().setAliases(known);
+};
 
 export const initProgress = (user) => instance().load(user);
 export const solvedSet = () => instance().solvedSet();
@@ -336,4 +404,9 @@ export const savedAnswers = (ids) => {
   const all = instance().answers();
   return Object.fromEntries(ids.filter((id) => id in all).map((id) => [id, all[id]]));
 };
+export const savedAttempts = (ids) => {
+  const all = instance().attempts();
+  return Object.fromEntries(ids.filter((id) => id in all).map((id) => [id, all[id]]));
+};
+export const saveAttempt = (id, attempt) => instance().saveAttempt(id, attempt);
 export const setAnswers = (ids, wanted) => instance().setAnswers(ids, wanted);

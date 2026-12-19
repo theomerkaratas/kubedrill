@@ -245,8 +245,10 @@ func TestRemoveLeftoversGoesOnAfterAFailureAndKeepsTheList(t *testing.T) {
 }
 
 func TestCleanScenarioFindsAndRemoves(t *testing.T) {
-	l := newLab(t)
-	l.cluster("dir /course/a\n", object{kind: "Namespace", name: "demo", owner: id}, object{kind: "Namespace", name: "other", owner: "x-01-y"})
+	l, k := newKubeLab(t, "dir /course/a\n")
+	k.ns["demo"] = &fakeNS{owner: id}
+	k.ns["other"] = &fakeNS{owner: "x-01-y"}
+	k.paths["/course/a"] = true
 	got, err := l.CleanScenario(context.Background(), id)
 	if err != nil {
 		t.Fatal(err)
@@ -287,7 +289,8 @@ func TestCleanScenarioWithoutAnyRecordIsAnError(t *testing.T) {
 		t.Fatal("nothing is removed")
 	}
 	// Finding things by their label is a record too: they are removed.
-	l.cluster("", object{kind: "Namespace", name: "demo", owner: id})
+	l, k := newKubeLab(t, "")
+	k.ns["demo"] = &fakeNS{owner: id}
 	if _, err := l.CleanScenario(context.Background(), id); err != nil {
 		t.Fatal(err)
 	}

@@ -84,6 +84,7 @@ func newLab(t *testing.T) *lab {
 	cfg := Defaults("test")
 	cfg.Questions, cfg.LabDir, cfg.MarkerDir, cfg.CheckLock = root, labDir, markers, filepath.Join(dir, "lock")
 	cfg.APIPollGap = time.Millisecond
+	cfg.NamespaceWait, cfg.ForceWait, cfg.SettleGap = 50*time.Millisecond, 50*time.Millisecond, time.Millisecond
 	docker := &fakeDocker{}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)

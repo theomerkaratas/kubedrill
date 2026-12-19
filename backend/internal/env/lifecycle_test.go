@@ -27,6 +27,7 @@ type fixture struct {
 	startHold                    chan struct{} // while set, a start waits for it to be closed
 	cleanHold                    chan struct{} // while set, a cleanup waits for it to be closed
 	cleanErr                     error
+	deleteErr                    error
 }
 
 // holdStart makes the next start wait, so that a test can look at the cluster while it is starting.
@@ -67,7 +68,7 @@ func newFixture(t *testing.T) *fixture {
 			f.call("start")
 			return f.startErr
 		},
-		DeleteCluster: func(context.Context) error { f.call("delete"); return nil },
+		DeleteCluster: func(context.Context) error { f.call("delete"); return f.deleteErr },
 		CreateSpare: func(context.Context) error {
 			f.call("create spare")
 			return f.spareErr
@@ -965,7 +966,9 @@ func TestACleanedClusterIsNotCleanedAgain(t *testing.T) {
 	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "pause") // nothing ran since: old path
 }
 
-func TestAFailedCleanupReplacesTheClusterNextTime(t *testing.T) {
+// The cluster is not left to hold what a failed cleanup did not remove: when nobody is waiting for it, it is
+// replaced as soon as it is idle, which is what leaving a scenario does.
+func TestAFailedCleanupReplacesTheClusterAtOnceWhenIdle(t *testing.T) {
 	f := newFixture(t)
 	f.canKeep("a-1-x", "b-1-x")
 	f.cleanErr = errors.New("kubectl timed out")
@@ -975,18 +978,16 @@ func TestAFailedCleanupReplacesTheClusterNextTime(t *testing.T) {
 	f.advance(31)
 	f.tick()
 	f.settle()
-	f.state("ready") // the cluster is still usable
+	f.state("ready")
 	if !slices.ContainsFunc(f.texts(), func(s string) bool { return strings.Contains(s, "kubectl timed out") }) {
 		t.Fatal(f.texts())
 	}
-	f.cleanErr = nil
-	f.life.Acquire("tab")
-	f.setup("b-1-x")
-	f.life.Release("tab", true, false)
-	f.advance(31)
+	// No lease and no grace period to wait for: the next tick replaces it, with no scenario left in between.
 	f.is(f.tick(), true, "tick")
-	f.expect("setup a-1-x", "clean a-1-x", "setup b-1-x", "delete", "create spare", "pause")
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "pause")
+	f.state("stopped")
 	// The new cluster is trusted again.
+	f.cleanErr = nil
 	f.life.Acquire("tab")
 	f.settle() // wakes the spare
 	f.setup("b-1-x")
@@ -997,6 +998,210 @@ func TestAFailedCleanupReplacesTheClusterNextTime(t *testing.T) {
 	if got := f.got(); got[len(got)-1] != "clean b-1-x" {
 		t.Fatal(got)
 	}
+}
+
+// The next scenario's setup does not run on a cluster that holds what the scenario you left created: it
+// replaces it first.
+func TestASetupAfterAFailedCleanupReplacesTheClusterFirst(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x", "b-1-x")
+	f.cleanErr = errors.New("namespace demo is still there")
+	held := f.guards()
+	f.cleanHold = make(chan struct{})
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, true)
+	f.waitFor("the cleanup", func() bool { return len(f.got()) == 2 })
+	f.waitFor("the lock to be handed back", func() bool { return !f.life.Locked() })
+	f.life.Acquire("tab2")
+	done := make(chan struct{})
+	go func() {
+		f.setup("b-1-x")
+		close(done)
+	}()
+	f.waitFor("the setup to wait", func() bool {
+		return slices.Contains(f.texts(), "Waiting for what the scenario you left created to be removed")
+	})
+	close(f.cleanHold) // the cleanup fails
+	<-done
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "setup b-1-x") // no pause: somebody is waiting
+	f.state("ready")
+	f.is(held.Load() == 0, true, "no guard is left held")
+	if !slices.Contains(f.texts(), "What the scenario you left created could not be removed, so a fresh environment is created first") {
+		t.Fatal(f.texts())
+	}
+	// What ran on the new cluster is recorded, and cleaned when it is left.
+	f.cleanErr = nil
+	f.life.Release("tab2", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.settle()
+	if got := f.got(); got[len(got)-1] != "clean b-1-x" {
+		t.Fatalf("%q", got)
+	}
+	// And the cluster is not replaced again.
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "setup b-1-x", "clean b-1-x")
+}
+
+// The replacement is the one thing that touches the whole cluster from inside a setup, so it does not start
+// under a check, and gives up (without deleting anything) if the check does not end.
+func TestReplacingADirtyClusterWaitsForTheCheckThatIsRunning(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x", "b-1-x")
+	f.cleanErr = errors.New("namespace demo is still there")
+	f.life.guardWait = 5 * time.Second
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.settle()
+	f.life.Acquire("tab")
+
+	f.checking.Store(true)
+	done := make(chan struct{})
+	go func() {
+		f.setup("b-1-x")
+		close(done)
+	}()
+	f.waitFor("the setup to be accepted", func() bool { return f.life.State() == "preparing" })
+	time.Sleep(50 * time.Millisecond)
+	f.expect("setup a-1-x", "clean a-1-x") // nothing was done to the cluster under the check
+	f.checking.Store(false)                // the check ends
+	<-done
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "setup b-1-x")
+}
+
+func TestReplacingADirtyClusterGivesUpIfTheCheckNeverEnds(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x", "b-1-x")
+	f.cleanErr = errors.New("namespace demo is still there")
+	f.life.guardWait = 50 * time.Millisecond
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.settle()
+	f.life.Acquire("tab")
+	f.checking.Store(true)
+	_, ok, err := f.life.Prepare(context.Background(), "b-1-x", nil, func() (any, error) {
+		f.call("setup b-1-x")
+		return nil, nil
+	})
+	if !ok || err == nil || !strings.Contains(err.Error(), "being checked") {
+		t.Fatalf("ok=%v err=%v", ok, err)
+	}
+	f.state("ready")
+	f.expect("setup a-1-x", "clean a-1-x") // it did not run on the dirty cluster, and nothing was deleted
+	// Once the check is over the next try replaces it.
+	f.checking.Store(false)
+	f.setup("b-1-x")
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "setup b-1-x")
+}
+
+func TestAReplacementThatFailsDoesNotRunTheSetup(t *testing.T) {
+	// The old cluster can't be deleted: it is still the dirty one, and says so.
+	f := newFixture(t)
+	f.canKeep("a-1-x", "b-1-x")
+	f.cleanErr = errors.New("namespace demo is still there")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.settle()
+	f.life.Acquire("tab")
+	f.deleteErr = errors.New("kind delete failed")
+	_, ok, err := f.life.Prepare(context.Background(), "b-1-x", nil, func() (any, error) { f.call("setup b-1-x"); return nil, nil })
+	if !ok || err == nil || !strings.Contains(err.Error(), "kind delete failed") {
+		t.Fatalf("ok=%v err=%v", ok, err)
+	}
+	f.state("error")
+	f.expect("setup a-1-x", "clean a-1-x", "delete")
+
+	// The old one is gone but no new one could be made: like a spare that could not be made, the next scenario creates it.
+	f = newFixture(t)
+	f.canKeep("a-1-x", "b-1-x")
+	f.cleanErr = errors.New("namespace demo is still there")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.settle()
+	f.life.Acquire("tab")
+	f.spareErr = errors.New("no space left")
+	_, ok, err = f.life.Prepare(context.Background(), "b-1-x", nil, func() (any, error) { f.call("setup b-1-x"); return nil, nil })
+	if !ok || err == nil || !strings.Contains(err.Error(), "no space left") {
+		t.Fatalf("ok=%v err=%v", ok, err)
+	}
+	f.state("stopped")
+	f.is(f.life.Detail() == Deleted, true, "detail")
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare")
+	// The cluster is not dirty any more: it is not there. The next lease starts it as after any deletion.
+	f.spareErr = nil
+	f.settle()
+	f.life.Acquire("tab")
+	f.settle()
+	f.state("ready")
+}
+
+// A cleanup waits for things that may never happen, so it is bounded, and what it did not finish counts as a failure.
+func TestACleanupThatTakesTooLongEndsAndIsAFailure(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.cleanLimit = 30 * time.Millisecond
+	f.life.CleanScenario = func(ctx context.Context, qid string) error {
+		f.call("clean " + qid)
+		<-ctx.Done() // waits for a namespace that never goes
+		return ctx.Err()
+	}
+	held := f.guards()
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.settle()
+	f.is(f.life.cleaning(), false, "cleaning")
+	f.is(held.Load() == 0, true, "the check guard is released")
+	if !slices.ContainsFunc(f.texts(), func(s string) bool { return strings.Contains(s, "deadline exceeded") }) {
+		t.Fatal(f.texts())
+	}
+	f.is(f.tick(), true, "the cluster is replaced")
+	f.expect("setup a-1-x", "clean a-1-x", "delete", "create spare", "pause")
+}
+
+// A setup that failed is tried again on the same cluster: only a failed cleanup makes the cluster be replaced
+// before a setup.
+func TestARetriedSetupDoesNotReplaceTheCluster(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Untracked() // the setup of another scenario of the batch failed
+	f.setup("a-1-x")
+	f.expect("setup a-1-x", "setup a-1-x")
+}
+
+// An answer that is being checked keeps the cleanup from starting: it is not removing things under a check.
+func TestNothingIsCleanedWhileAnAnswerIsChecked(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.checking.Store(true)
+	f.is(f.tick(), false, "tick under a check")
+	f.settle()
+	f.expect("setup a-1-x")
+	f.checking.Store(false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.settle()
+	f.expect("setup a-1-x", "clean a-1-x")
 }
 
 func TestACleanupThatPanicsDoesNotWedgeTheCluster(t *testing.T) {

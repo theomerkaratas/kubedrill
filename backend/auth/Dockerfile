@@ -5,6 +5,7 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/cmd/auth ./cmd/auth
 COPY backend/internal/auth ./internal/auth
+COPY backend/internal/progress ./internal/progress
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /auth ./cmd/auth
 
 FROM scratch

@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/theomerkaratas/kubedrill/backend/internal/progress"
 )
 
 const (
@@ -47,6 +49,8 @@ type Server struct {
 	hashing chan struct{}
 	dummy   string // hashed for unknown emails, so timing doesn't reveal which accounts exist
 	limits  *limits
+	// Saved progress, under /api/progress/. It asks this server who the caller is.
+	progress *progress.Server
 }
 
 // New creates the schema if needed and returns the server.
@@ -55,6 +59,10 @@ func New(ctx context.Context, db *pgxpool.Pool) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{db: db, hashing: make(chan struct{}, maxHashing), limits: newLimits()}
+	var err error
+	if s.progress, err = progress.New(ctx, db, s.identify); err != nil {
+		return nil, err
+	}
 	token, err := newToken()
 	if err != nil {
 		return nil, err
@@ -72,6 +80,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/signout", s.signout)
 	mux.HandleFunc("GET /api/auth/me", s.me)
 	mux.HandleFunc("GET /api/auth/verify", s.verify)
+	if s.progress != nil {
+		mux.Handle("/api/progress/", s.progress.Handler())
+	}
 	return mux
 }
 
@@ -279,6 +290,15 @@ func (s *Server) currentUser(r *http.Request) (*user, error) {
 		return nil, err
 	}
 	return &u, nil
+}
+
+// identify tells the progress API who is calling, from the session cookie, the way verify does.
+func (s *Server) identify(r *http.Request) (userID int64, ok bool, err error) {
+	u, err := s.currentUser(r)
+	if err != nil || u == nil {
+		return 0, false, err
+	}
+	return u.ID, true, nil
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {

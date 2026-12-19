@@ -50,6 +50,7 @@ type Env struct {
 	base context.Context
 
 	terminals atomic.Int32
+	classes   classifier
 }
 
 // New wires an Env. run is Exec in production.
@@ -58,6 +59,7 @@ func New(base context.Context, cfg Config, run Runner, log func(string)) *Env {
 	e.Life = NewLifecycle(base, Hooks{
 		StopCluster: e.stopCluster, StartCluster: e.startCluster, DeleteCluster: e.deleteCluster,
 		CreateSpare: e.createSpare, PauseSpare: e.pauseSpare, CheckGuard: e.checkGuard,
+		ParallelSafe: e.SetupParallelSafe,
 	}, Options{Log: log})
 	return e
 }

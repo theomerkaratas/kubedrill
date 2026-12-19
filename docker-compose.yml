@@ -19,12 +19,12 @@ services:
   frontend:
     <<: *hardened
     cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
-    image: ghcr.io/theomerkaratas/kubedrill-frontend:${LAB_VERSION:-0.14.0}
+    image: ghcr.io/theomerkaratas/kubedrill-frontend:${LAB_VERSION:-0.16.0}
     ports:
       - "127.0.0.1:${LAB_PORT:-8080}:80"
     networks: [default, lab]
     environment:
-      LAB_CONTENT: ${LAB_CONTENT:-0.13.0}
+      LAB_CONTENT: ${LAB_CONTENT:-0.16.0}
     volumes:
       - questions:/questions:ro
     depends_on:
@@ -42,7 +42,7 @@ services:
   # They come in their own image, so they can be updated without the rest: LAB_CONTENT.
   questions:
     <<: *hardened
-    image: ghcr.io/theomerkaratas/kubedrill-questions:${LAB_CONTENT:-0.13.0}
+    image: ghcr.io/theomerkaratas/kubedrill-questions:${LAB_CONTENT:-0.16.0}
     network_mode: none
     read_only: true
     volumes:
@@ -51,7 +51,7 @@ services:
 
   # Owns the Kubernetes cluster (kind inside Docker-in-Docker) and serves the web terminal.
   env:
-    image: ghcr.io/theomerkaratas/kubedrill-env:${LAB_VERSION:-0.14.0}
+    image: ghcr.io/theomerkaratas/kubedrill-env:${LAB_VERSION:-0.16.0}
     # Not privileged: a privileged container sees the host's devices, and so does everything it
     # starts, the lab terminal included. What kind and the Docker inside need (Docker Engine 28+):
     cap_add:
@@ -69,7 +69,7 @@ services:
       - /dev/null:/dev/kmsg     # kubelet opens /dev/kmsg; this gives it an empty one, not the host's kernel log
     networks: [lab]
     environment:
-      LAB_CONTENT: ${LAB_CONTENT:-0.13.0}
+      LAB_CONTENT: ${LAB_CONTENT:-0.16.0}
     volumes:
       - questions:/questions:ro
       - dind-socket:/run/dind
@@ -82,9 +82,9 @@ services:
   # Checks your answers against the cluster.
   checker:
     <<: *hardened
-    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.14.0}
+    image: ghcr.io/theomerkaratas/kubedrill-checker:${LAB_VERSION:-0.16.0}
     environment:
-      LAB_CONTENT: ${LAB_CONTENT:-0.13.0}
+      LAB_CONTENT: ${LAB_CONTENT:-0.16.0}
     volumes:
       - questions:/questions:ro
       - dind-socket:/run/dind
@@ -98,7 +98,7 @@ services:
   # Sign up, sign in and sessions.
   auth:
     <<: *hardened
-    image: ghcr.io/theomerkaratas/kubedrill-auth:${LAB_VERSION:-0.14.0}
+    image: ghcr.io/theomerkaratas/kubedrill-auth:${LAB_VERSION:-0.16.0}
     environment:
       DATABASE_URL: postgresql://kubedrill:${POSTGRES_PASSWORD:-kubedrill}@db:5432/kubedrill
       TRUSTED_PROXY: frontend  # the only peer whose X-Real-IP is believed (rate limits)

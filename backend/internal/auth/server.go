@@ -220,7 +220,8 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Before the lookup and before scrypt: a refused request costs neither, known email or not.
-	if !s.allowEmail(w, email) {
+	attempt, ok := s.allowEmail(w, email)
+	if !ok {
 		return
 	}
 	var (
@@ -242,7 +243,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnauthorized, "Wrong email or password.")
 		return
 	}
-	s.attemptSucceeded(email)
+	s.attemptSucceeded(email, attempt)
 	s.startSession(w, r, id, email, http.StatusOK)
 }
 

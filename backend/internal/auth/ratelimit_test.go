@@ -60,18 +60,53 @@ func TestWindowTable(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w, c := testWindow(tc.limit, tc.span)
+			last := map[string]uint64{}
 			for i, st := range tc.steps {
 				c.advance(st.advance)
 				if st.refund {
-					w.refund(st.key)
+					w.refund(st.key, last[st.key])
 					continue
 				}
-				ok, retry := w.take(st.key)
+				id, ok, retry := w.take(st.key)
+				last[st.key] = id
 				if ok != st.ok || (!ok && retry != st.retry) {
 					t.Fatalf("step %d: ok=%v retry=%v, want ok=%v retry=%v", i, ok, retry, st.ok, st.retry)
 				}
 			}
 		})
+	}
+}
+
+// A refund removes the attempt it was taken for, not whichever is newest, and never one that has
+// already expired.
+func TestRefundIsPerReservation(t *testing.T) {
+	w, c := testWindow(3, 10*time.Second)
+	first, _, _ := w.take("a") // t=0, the request that will succeed
+	c.advance(time.Second)
+	w.take("a") // t=1, a failure still running when the first one finishes
+	w.take("a") // t=1
+	w.refund("a", first)
+	if n := len(w.events["a"]); n != 2 {
+		t.Fatalf("%d events kept, want the 2 failures", n)
+	}
+	c.advance(9500 * time.Millisecond) // t=10.5: the failures at t=1 are still inside the window
+	if _, ok, retry := w.take("a"); !ok {
+		t.Fatalf("refused with only 2 of 3 used (retry %v)", retry)
+	}
+	if _, ok, _ := w.take("a"); ok {
+		t.Fatal("a failure expired early: the two from t=1 and one now fill the window")
+	}
+
+	// Expired reservations: a late refund must not take another attempt's slot.
+	w, c = testWindow(2, 10*time.Second)
+	old, _, _ := w.take("b")
+	c.advance(11 * time.Second)
+	w.take("b")
+	w.refund("b", old)
+	w.refund("b", 0) // untracked
+	w.refund("nobody", 42)
+	if n := len(w.events["b"]); n != 1 {
+		t.Fatalf("%d events kept, want 1", n)
 	}
 }
 
@@ -90,7 +125,7 @@ func TestWindowForgetsExpiredKeys(t *testing.T) {
 func TestWindowBoundsMemory(t *testing.T) {
 	w, _ := testWindow(1, time.Hour)
 	for i := range maxTracked + 10 {
-		if ok, _ := w.take(fmt.Sprint("k", i)); !ok {
+		if _, ok, _ := w.take(fmt.Sprint("k", i)); !ok {
 			t.Fatalf("a new key was refused at %d", i)
 		}
 	}
@@ -98,7 +133,7 @@ func TestWindowBoundsMemory(t *testing.T) {
 		t.Fatalf("%d keys tracked, cap is %d", len(w.events), maxTracked)
 	}
 	// A key that is already tracked is still limited.
-	if ok, _ := w.take("k0"); ok {
+	if _, ok, _ := w.take("k0"); ok {
 		t.Fatal("a tracked key went past its limit")
 	}
 }

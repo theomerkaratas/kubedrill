@@ -26,6 +26,12 @@ const (
 	clientIPHead = "X-Real-IP"
 )
 
+// event is one counted attempt. id lets its own request give it back, and nobody else's.
+type event struct {
+	at time.Time
+	id uint64
+}
+
 // window is a sliding-window counter: it remembers when each of the last `limit` events happened.
 type window struct {
 	limit int
@@ -33,19 +39,20 @@ type window struct {
 	now   func() time.Time
 
 	mu        sync.Mutex
-	events    map[string][]time.Time
+	events    map[string][]event
 	lastSweep time.Time
+	nextID    uint64
 }
 
 func newWindow(limit int, span time.Duration) *window {
-	return &window{limit: limit, span: span, now: time.Now, events: map[string][]time.Time{}}
+	return &window{limit: limit, span: span, now: time.Now, events: map[string][]event{}}
 }
 
 // live drops what has left the window and returns what is left.
-func (w *window) live(key string, now time.Time) []time.Time {
+func (w *window) live(key string, now time.Time) []event {
 	ev := w.events[key]
 	i := 0
-	for i < len(ev) && !ev[i].After(now.Add(-w.span)) {
+	for i < len(ev) && !ev[i].at.After(now.Add(-w.span)) {
 		i++
 	}
 	if i == len(ev) {
@@ -70,34 +77,44 @@ func (w *window) sweep(now time.Time) {
 	}
 }
 
-// take counts one event for key. When key already has `limit` events in the window it counts nothing
-// and returns how long until the oldest one expires.
-func (w *window) take(key string) (ok bool, retry time.Duration) {
+// take counts one event for key and returns its id (never 0). When key already has `limit` events in
+// the window it counts nothing and returns how long until the oldest one expires.
+func (w *window) take(key string) (id uint64, ok bool, retry time.Duration) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	now := w.now()
 	w.sweep(now)
 	ev := w.live(key, now)
 	if len(ev) >= w.limit {
-		return false, ev[0].Add(w.span).Sub(now)
+		return 0, false, ev[0].at.Add(w.span).Sub(now)
 	}
 	if ev == nil && len(w.events) >= maxTracked {
-		return true, 0 // full of live keys: stay open rather than lock everybody out
+		return 0, true, 0 // full of live keys: stay open rather than lock everybody out (see SECURITY.md)
 	}
-	w.events[key] = append(ev, now)
-	return true, 0
+	w.nextID++
+	w.events[key] = append(ev, event{now, w.nextID})
+	return w.nextID, true, 0
 }
 
-// refund takes back the latest event of key, for an attempt that turned out to be fine.
-func (w *window) refund(key string) {
+// refund takes back the event with this id, for an attempt that turned out to be fine. If it has
+// expired, or was never tracked (id 0), nothing changes: other attempts are never removed instead.
+func (w *window) refund(key string, id uint64) {
+	if id == 0 {
+		return
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	ev := w.events[key]
-	switch {
-	case len(ev) > 1:
-		w.events[key] = ev[:len(ev)-1]
-	case len(ev) == 1:
-		delete(w.events, key)
+	for i := range ev {
+		if ev[i].id != id {
+			continue
+		}
+		if len(ev) == 1 {
+			delete(w.events, key)
+		} else {
+			w.events[key] = append(ev[:i], ev[i+1:]...)
+		}
+		return
 	}
 }
 
@@ -202,7 +219,7 @@ func (s *Server) allowClient(w http.ResponseWriter, r *http.Request) bool {
 	if s.limits == nil {
 		return true
 	}
-	ok, retry := s.limits.ip.take(s.limits.clientKey(r))
+	_, ok, retry := s.limits.ip.take(s.limits.clientKey(r))
 	if !ok {
 		tooMany(w, retry)
 	}
@@ -211,21 +228,22 @@ func (s *Server) allowClient(w http.ResponseWriter, r *http.Request) bool {
 
 // allowEmail counts a sign-in attempt for email, before any password is hashed. It is counted as a
 // failure until the sign-in succeeds, so requests sent in parallel cannot slip past the limit; an
-// unknown email counts the same as a known one, so the answer does not say which exist.
-func (s *Server) allowEmail(w http.ResponseWriter, email string) bool {
+// unknown email counts the same as a known one, so the answer does not say which exist. The id is
+// for attemptSucceeded.
+func (s *Server) allowEmail(w http.ResponseWriter, email string) (id uint64, ok bool) {
 	if s.limits == nil {
-		return true
+		return 0, true
 	}
-	ok, retry := s.limits.email.take(email)
+	id, ok, retry := s.limits.email.take(email)
 	if !ok {
 		tooMany(w, retry)
 	}
-	return ok
+	return id, ok
 }
 
-// attemptSucceeded takes the attempt back, so only failures are held against the email.
-func (s *Server) attemptSucceeded(email string) {
+// attemptSucceeded takes this request's own attempt back, so only failures are held against the email.
+func (s *Server) attemptSucceeded(email string, id uint64) {
 	if s.limits != nil {
-		s.limits.email.refund(email)
+		s.limits.email.refund(email, id)
 	}
 }

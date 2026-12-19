@@ -53,7 +53,10 @@ address comes from `X-Real-IP`, which nginx sets and the auth service believes o
 `frontend` container (`TRUSTED_PROXY`). With the port published on `127.0.0.1`, Docker Desktop shows
 every client with the gateway's address, so the per-address limit is weak locally; the per-email
 limit is the one that counts. It also means someone who can reach the page can lock an email out for
-15 minutes by failing 10 times.
+15 minutes by failing 10 times. Each limiter tracks at most 100,000 keys. If that many are live at
+once (it takes at least 223 client addresses at the per-address limit, within 15 minutes), emails not
+yet tracked are let through unlimited until older keys expire. That favours availability over
+locking everybody out; a determined distributed guesser can use it against one account.
 
 **One lab, one user.** Sign-in only decides who may use the page; the env service does not know who
 calls it. Leases, setups, the terminal, `reset` and the check all act on one shared cluster, so two

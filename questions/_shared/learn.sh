@@ -4,6 +4,7 @@ fresh_ns() {
   local i
   kubectl delete namespace "$1" --ignore-not-found --timeout=180s
   kubectl create namespace "$1"
+  if declare -F kd_own >/dev/null; then kd_own namespace "$1"; fi
   for i in $(seq 30); do
     kubectl -n "$1" get serviceaccount default >/dev/null 2>&1 && return 0
     sleep 1
@@ -12,7 +13,10 @@ fresh_ns() {
 }
 
 # fresh_dir DIR: an empty working directory on the control plane
-fresh_dir() { on "$CONTROLPLANE" "rm -rf '$1' && mkdir -p '$1'"; }
+fresh_dir() {
+  on "$CONTROLPLANE" "rm -rf '$1' && mkdir -p '$1'" || return
+  if declare -F kd_record >/dev/null; then kd_record "dir $1"; fi
+}
 
 # learn_chart DIR: a chart small enough to read completely
 learn_chart() {

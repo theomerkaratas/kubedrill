@@ -7,7 +7,8 @@ fresh_ns() {
   for pv in $(kubectl get pv -o jsonpath="{range .items[?(@.spec.claimRef.namespace=='$1')]}{.metadata.name}{'\n'}{end}"); do
     kubectl delete pv "$pv" --ignore-not-found --timeout=60s
   done
-  kubectl create namespace "$1"
+  kubectl create namespace "$1" || return
+  if declare -F kd_own >/dev/null; then kd_own namespace "$1"; fi
 }
 
 # host_pv NAME CLASS SIZE: a PersistentVolume backed by /opt/cka-lab/NAME on the worker
@@ -34,6 +35,7 @@ spec:
               operator: In
               values: [$WORKER]
 EOF
+  if declare -F kd_own >/dev/null; then kd_own pv "$1"; fi
 }
 
 # For check.sh

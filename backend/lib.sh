@@ -14,9 +14,33 @@ helm() {
   docker exec -i -e KUBECONFIG=/etc/kubernetes/admin.conf "$CONTROLPLANE" helm "$@"
 }
 
+# What a scenario's setup created, so that it can be removed again without deleting the cluster.
+# While a setup runs, KUBEDRILL_SCENARIO is its id. Objects get the label kubedrill.io/scenario=<id>
+# (kd_own), and what has no labels, like files on the control plane, is listed in
+# $KD_FOOTPRINT/<id> on the control plane, one "<kind> <name>" per line. Both do nothing outside a
+# setup and never fail: a scenario must run exactly as it did without them.
+KD_FOOTPRINT=${KD_FOOTPRINT:-/var/lib/kubedrill/footprint}
+
+# kd_record "dir /course/1": remember a line for the running scenario, once.
+kd_record() {
+  [ -n "${KUBEDRILL_SCENARIO:-}" ] || return 0
+  docker exec "$CONTROLPLANE" sh -c 'mkdir -p "$1" && touch "$1/$2" && { grep -qxF -- "$3" "$1/$2" || echo "$3" >> "$1/$2"; }' \
+    kd "$KD_FOOTPRINT" "$KUBEDRILL_SCENARIO" "$1" </dev/null >/dev/null 2>&1 || true
+}
+
+# kd_own namespace NAME: the running scenario created it. Works for any kind, which is what to call for
+# PersistentVolumes, ClusterRoles, StorageClasses and so on: they are in no namespace, so removing the
+# scenario's namespaces would leave them behind. An id too long for a label value is only recorded.
+kd_own() {
+  [ -n "${KUBEDRILL_SCENARIO:-}" ] || return 0
+  kubectl label "$1" "$2" "kubedrill.io/scenario=$KUBEDRILL_SCENARIO" --overwrite </dev/null >/dev/null 2>&1 || true
+  kd_record "$1 $2"
+}
+
 # Write stdin to a file on the control plane:  put /course/1/values.yaml <<'EOF'
 put() {
-  docker exec -i "$CONTROLPLANE" sh -c 'mkdir -p "$(dirname "$1")" && cat > "$1"' put "$1"
+  docker exec -i "$CONTROLPLANE" sh -c 'mkdir -p "$(dirname "$1")" && cat > "$1"' put "$1" || return
+  kd_record "file $1"
 }
 
 # Run a shell command on a node:  on "$WORKER" 'systemctl stop kubelet'

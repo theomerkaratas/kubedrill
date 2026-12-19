@@ -25,6 +25,7 @@ const (
 	maxClear      = 1000      // ids in one "clear answers"
 	maxSolved     = 5000      // rows per user
 	maxAnswers    = 5000      // rows per user
+	maxAttempts   = 5000      // rows per user
 	maxSessions   = 500       // newest kept, as the browser did
 	maxSessionIDs = 2000      // solved / answered ids inside one session
 	maxText       = 2000      // an answer's text
@@ -55,6 +56,14 @@ CREATE TABLE IF NOT EXISTS progress_answers (
   updated_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, question_id)
 );
+CREATE TABLE IF NOT EXISTS progress_attempts (
+  user_id     bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question_id text   NOT NULL,
+  at          bigint NOT NULL,
+  ok          integer NOT NULL,
+  total       integer NOT NULL,
+  PRIMARY KEY (user_id, question_id)
+);
 `
 
 // Identify says who sent the request: ok is false when nobody is signed in. A database error is
@@ -65,7 +74,7 @@ type Identify func(r *http.Request) (userID int64, ok bool, err error)
 type Server struct {
 	db  *pgxpool.Pool
 	who Identify
-	max struct{ solved, answers, sessions int } // per user; the constants, smaller in tests
+	max struct{ solved, answers, sessions, attempts int } // per user; the constants, smaller in tests
 }
 
 // New creates the tables if needed (the users table must exist) and returns the server.
@@ -74,7 +83,7 @@ func New(ctx context.Context, db *pgxpool.Pool, who Identify) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{db: db, who: who}
-	s.max.solved, s.max.answers, s.max.sessions = maxSolved, maxAnswers, maxSessions
+	s.max.solved, s.max.answers, s.max.sessions, s.max.attempts = maxSolved, maxAnswers, maxSessions, maxAttempts
 	return s, nil
 }
 
@@ -84,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/progress/solved/{id}", s.guard(s.putSolved))
 	mux.HandleFunc("PUT /api/progress/sessions/{id}", s.guard(s.putSession))
 	mux.HandleFunc("PUT /api/progress/answers/{id}", s.guard(s.putAnswer))
+	mux.HandleFunc("PUT /api/progress/attempts/{id}", s.guard(s.putAttempt))
 	mux.HandleFunc("POST /api/progress/answers/clear", s.guard(s.clearAnswers))
 	mux.HandleFunc("POST /api/progress/import", s.guard(s.importAll))
 	return mux
@@ -171,6 +181,18 @@ type Answer struct {
 
 func (a Answer) valid() bool { return utf8.ValidString(a.Text) && len(a.Text) <= maxText }
 
+// Attempt is the latest check of a hands-on question that did not pass: when, and how many of its
+// requirements were met (ok of total; 0 of 0 when the check does not say). The Review view lists them.
+type Attempt struct {
+	At    int64 `json:"at"`
+	OK    int   `json:"ok"`
+	Total int   `json:"total"`
+}
+
+func (a Attempt) valid() bool {
+	return a.At >= 0 && a.At <= maxMillis && a.OK >= 0 && a.Total >= 0 && a.Total <= 1000 && a.OK <= a.Total
+}
+
 // Session is one study session, or one scored exam attempt.
 type Session struct {
 	ID          string   `json:"id"`
@@ -219,9 +241,10 @@ func (x *Session) valid() bool {
 
 // Snapshot is everything saved for one user, and the shape of the import.
 type Snapshot struct {
-	Solved   map[string]Result `json:"solved"`
-	Sessions []Session         `json:"sessions"`
-	Answers  map[string]Answer `json:"answers"`
+	Solved   map[string]Result  `json:"solved"`
+	Sessions []Session          `json:"sessions"`
+	Answers  map[string]Answer  `json:"answers"`
+	Attempts map[string]Attempt `json:"attempts"`
 }
 
 func (s *Server) all(w http.ResponseWriter, r *http.Request, user int64) {
@@ -235,7 +258,7 @@ func (s *Server) all(w http.ResponseWriter, r *http.Request, user int64) {
 }
 
 func (s *Server) load(ctx context.Context, user int64) (*Snapshot, error) {
-	snap := &Snapshot{Solved: map[string]Result{}, Sessions: []Session{}, Answers: map[string]Answer{}}
+	snap := &Snapshot{Solved: map[string]Result{}, Sessions: []Session{}, Answers: map[string]Answer{}, Attempts: map[string]Attempt{}}
 	rows, err := s.db.Query(ctx, "SELECT question_id, minutes, score FROM progress_solved WHERE user_id = $1", user)
 	if err != nil {
 		return nil, err
@@ -280,7 +303,66 @@ func (s *Server) load(ctx context.Context, user int64) (*Snapshot, error) {
 		}
 		snap.Answers[id] = a
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows, err = s.db.Query(ctx, "SELECT question_id, at, ok, total FROM progress_attempts WHERE user_id = $1", user)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id string
+		var a Attempt
+		if err := rows.Scan(&id, &a.At, &a.OK, &a.Total); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		snap.Attempts[id] = a
+	}
 	return snap, rows.Err()
+}
+
+// Only the newest attempt of a question is kept; an older one, sent late, changes nothing.
+const upsertAttempt = `
+INSERT INTO progress_attempts (user_id, question_id, at, ok, total)
+SELECT $1, $2, $3, $4, $5
+WHERE EXISTS (SELECT 1 FROM progress_attempts WHERE user_id = $1 AND question_id = $2)
+   OR (SELECT count(*) FROM progress_attempts WHERE user_id = $1) < $6
+ON CONFLICT (user_id, question_id) DO UPDATE SET at = EXCLUDED.at, ok = EXCLUDED.ok, total = EXCLUDED.total
+  WHERE progress_attempts.at <= EXCLUDED.at`
+
+func (s *Server) putAttempt(w http.ResponseWriter, r *http.Request, user int64) {
+	id := r.PathValue("id")
+	var a Attempt
+	if !questionID.MatchString(id) {
+		fail(w, http.StatusBadRequest, "The request is not valid.")
+		return
+	}
+	if !decode(w, r, maxBody, &a, false) {
+		return
+	}
+	if !a.valid() {
+		fail(w, http.StatusBadRequest, "The request is not valid.")
+		return
+	}
+	tag, err := s.db.Exec(r.Context(), upsertAttempt, user, id, a.At, a.OK, a.Total, s.max.attempts)
+	if err != nil {
+		internalError(w, "save attempt", err)
+		return
+	}
+	// Nothing changed: over the limit, or a newer attempt is already saved. Only the first is an error.
+	if tag.RowsAffected() == 0 {
+		var n int
+		if err := s.db.QueryRow(r.Context(), "SELECT count(*) FROM progress_attempts WHERE user_id = $1 AND question_id = $2", user, id).Scan(&n); err != nil {
+			internalError(w, "save attempt", err)
+			return
+		}
+		if n == 0 {
+			tooMuch(w)
+			return
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 const upsertSolved = `

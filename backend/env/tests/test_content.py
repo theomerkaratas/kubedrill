@@ -18,6 +18,41 @@ def pack(**changes):
     return manifest
 
 
+class Aliases(unittest.TestCase):
+    IDS = ["pods-01-new", "pods-02-other"]
+
+    def problems(self, aliases, ids=IDS):
+        return content.alias_problems(pack(aliases=aliases), ids)[1]
+
+    def test_a_rename_resolves(self):
+        good, found = content.alias_problems(pack(aliases={"pods-01-old": "pods-01-new"}), self.IDS)
+        self.assertEqual(found, [])
+        self.assertEqual(content.resolve(good, "pods-01-old"), "pods-01-new")
+        self.assertEqual(content.resolve(good, "pods-02-other"), "pods-02-other")
+
+    def test_no_aliases_is_fine(self):
+        self.assertEqual(content.alias_problems(pack(), self.IDS), ({}, []))
+        self.assertEqual(content.alias_problems(pack(aliases=None), self.IDS), ({}, []))
+        self.assertEqual(content.alias_problems(pack(aliases={}), self.IDS), ({}, []))
+
+    def test_what_is_refused(self):
+        for aliases, text in [
+            ({"pods-01-old": "pods-09-gone"}, "not in index.json"),
+            ({"pods-00-a": "pods-00-b", "pods-00-b": "pods-01-new"}, "a chain"),
+            ({"pods-00-a": "pods-00-b", "pods-00-b": "pods-00-a"}, "a cycle"),
+            ({"pods-00-a": "pods-00-a"}, "points at itself"),
+            ({"pods-02-other": "pods-01-new"}, "still in index.json"),
+            ({"pods-00-a": 3}, "must map to an id"),
+            ({"../x": "pods-01-new"}, "not a valid question id"),
+            (["pods-00-a"], "not an object"),
+        ]:
+            with self.subTest(aliases=aliases):
+                self.assertIn(text, "\n".join(self.problems(aliases)))
+
+    def test_without_an_index_only_the_shape_is_checked(self):
+        self.assertEqual(self.problems({"pods-00-a": "pods-09-gone"}, ids=None), [])
+
+
 class Check(unittest.TestCase):
     def refused(self, manifest, lab="0.13.0", node=NODE):
         with self.assertRaises(content.ContentError) as caught:

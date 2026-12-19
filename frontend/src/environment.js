@@ -1,4 +1,4 @@
-import { currentQuestion, examNeedsCluster, forgetPreparedMarks, markPrepared, markSolved, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
+import { currentQuestion, examNeedsCluster, forgetPreparedMarks, markPrepared, markSolved, recordFailure, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
 import { lockTerminals, reconnectTerminals, unlockTerminals } from './terminals.js';
 import { describeStatus } from './prep.js';
 import { copyText } from './clipboard.js';
@@ -160,14 +160,17 @@ export async function scoreExam(category, progress) {
       progress(`Scoring question ${i + 1} of ${category.items.length}...`);
       let passed = false;
       let part = null;
+      let ran = false; // the check ran, whatever it said
       try {
         const res = await fetch(`/api/check/${q.id}`, { method: 'POST' });
         const body = await res.json();
         passed = Boolean(body.passed);
+        ran = Array.isArray(body.checks) && !body.error;
         part = scoreOf(body.checks);
       } catch { /* counts as not solved */ }
       if (examJob !== job) return null;
       if (passed) markSolved(q.id);
+      else if (ran) recordFailure(q.id, part);
       results.push({ passed, ok: part?.ok ?? 0, total: part?.total ?? 0 });
     }
   } finally {
@@ -466,6 +469,8 @@ export function initEnvironment() {
         markSolved(id, { minutes: Math.max(1, Math.round((Date.now() - readyAt) / 60000)),
           score: `${r.checks?.length ?? 0} / ${r.checks?.length ?? 0} checks passed` });
         emit('solved', id);
+      } else if (Array.isArray(r.checks) && !r.error) {
+        recordFailure(id, scoreOf(r.checks));
       }
       showResult(r.passed ? 'ok' : 'bad', r.passed ? 'Correct!' : 'Not correct yet', r.checks, r.error,
         r.passed ? null : scoreOf(r.checks));

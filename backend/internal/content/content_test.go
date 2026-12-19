@@ -120,3 +120,60 @@ func TestTheRepositoryPackFitsThisLab(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func withAliases(a any) Manifest {
+	m := pack(nil)
+	m.Aliases = a
+	return m
+}
+
+func TestAliasMap(t *testing.T) {
+	ids := []string{"pods-01-new", "pods-02-other"}
+	got, errs := AliasMap(withAliases(map[string]any{"pods-01-old": "pods-01-new"}), ids)
+	if len(errs) > 0 || Resolve(got, "pods-01-old") != "pods-01-new" || Resolve(got, "pods-02-other") != "pods-02-other" {
+		t.Fatalf("%v %v", got, errs)
+	}
+	for _, nothing := range []any{nil, map[string]any{}} {
+		if got, errs := AliasMap(withAliases(nothing), ids); len(errs) > 0 || len(got) > 0 {
+			t.Errorf("%v: %v %v", nothing, got, errs)
+		}
+	}
+	for name, c := range map[string]struct {
+		aliases any
+		want    string
+	}{
+		"a missing target":         {map[string]any{"pods-01-old": "pods-09-gone"}, "not in index.json"},
+		"a chain":                  {map[string]any{"pods-00-a": "pods-00-b", "pods-00-b": "pods-01-new"}, "a chain"},
+		"a cycle":                  {map[string]any{"pods-00-a": "pods-00-b", "pods-00-b": "pods-00-a"}, "a cycle"},
+		"itself":                   {map[string]any{"pods-00-a": "pods-00-a"}, "points at itself"},
+		"an id still in use":       {map[string]any{"pods-02-other": "pods-01-new"}, "still in index.json"},
+		"a target that isn't text": {map[string]any{"pods-00-a": 3.0}, "must map to an id"},
+		"an invalid id":            {map[string]any{"../x": "pods-01-new"}, "not a valid question id"},
+		"a list":                   {[]any{"pods-00-a"}, "not an object"},
+	} {
+		if _, errs := AliasMap(withAliases(c.aliases), ids); len(errs) == 0 || !strings.Contains(errs[0].Error(), c.want) {
+			t.Errorf("%s: %v", name, errs)
+		}
+	}
+	// Without an index only the shape is checked.
+	if _, errs := AliasMap(withAliases(map[string]any{"pods-00-a": "pods-09-gone"}), nil); len(errs) > 0 {
+		t.Error(errs)
+	}
+}
+
+func TestVerifyRefusesBadAliases(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, "index.json"), []byte(`[{"id":"pods-01-new","exam":"cka","title":"t"}]`), 0o644)
+	write := func(aliases string) {
+		body := `{"contentVersion":"0.13.0","format":1,"requires":{"lab":"0.13.0"},"aliases":` + aliases + `}`
+		os.WriteFile(filepath.Join(root, "manifest.json"), []byte(body), 0o644)
+	}
+	write(`{"pods-01-old":"pods-01-new"}`)
+	if _, err := Verify(root, "0.13.0", node); err != nil {
+		t.Fatal(err)
+	}
+	write(`{"pods-01-old":"pods-09-gone"}`)
+	if _, err := Verify(root, "0.13.0", node); err == nil || !strings.Contains(err.Error(), "pods-09-gone") {
+		t.Errorf("a missing target was accepted: %v", err)
+	}
+}

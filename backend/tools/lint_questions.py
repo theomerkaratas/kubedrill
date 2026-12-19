@@ -1,6 +1,7 @@
 """Checks the questions pack before it is released:  python3 backend/tools/lint_questions.py
 
  - manifest.json fits the lab of this checkout (format, version, node image)
+ - the aliases of renamed questions point at questions that exist, with no chains or cycles
  - every index entry has its files, ids are unique, and no question is missing from the index
  - every script parses
 """
@@ -27,12 +28,19 @@ def problems(root=QUESTIONS, lab_version=None, node_image=None):
         match = re.search(r"NODE_IMAGE=(\S+)", open(os.path.join(REPO, "backend/env/Dockerfile")).read())
         node_image = match[1] if match else ""
     try:
-        content.verify(root, lab_version, node_image)
+        content.check(content.load(root), lab_version, node_image)  # aliases are checked below, all of them
     except content.ContentError as exc:
         found.append(f"manifest.json: {exc}")
 
     with open(os.path.join(root, "index.json")) as f:
         index = json.load(f)
+    try:
+        manifest = content.load(root)
+    except content.ContentError:
+        manifest = {}  # reported above
+    # Every problem of the alias map, not just the first one verify() raised.
+    found += [f"manifest.json: {line}" for line in content.alias_problems(
+        manifest, [q.get("id") for q in index if isinstance(q, dict)])[1]]
     seen = set()
     expected = set()
     for q in index:

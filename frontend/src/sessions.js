@@ -4,7 +4,7 @@
 // the first question you open there and ends when you move to another topic, or after 30 minutes
 // without an answer. It is saved with every answer, so there is nothing to close. An exam attempt
 // (the CKA simulator, the timed KCSA exam) is one session when it is scored.
-import { resultOf as storedResultOf, saveSession, sessionList } from './progress.js';
+import { resultOf as storedResultOf, saveSession, savedAnswers, savedAttempts, sessionList } from './progress.js';
 
 const IDLE = 30 * 60 * 1000;
 let scope = null; // the topic that is open: { id, examKey, exam, area, topic, ids, total }
@@ -82,6 +82,19 @@ function when(t) {
 // What was achieved in a finished scenario or question: { minutes, score }, or null. It is saved
 // together with the solved mark, by markSolved in questions.js.
 export const resultOf = (id) => storedResultOf(id);
+// What was tried in the questions `ids`, for the Review view (review.js): [{ id, at, passed, ok?, total? }].
+// This is the only place Review reads from. It is the answers to multiple-choice questions and the
+// checks of hands-on ones that did not pass. A wrong answer has no time of its own; it is the end of the
+// newest session that answered it (0 if none did).
+export function attempts(ids) {
+  const saved = savedAnswers(ids);
+  const last = {};
+  for (const s of sessionList()) {
+    for (const id of s.answered ?? []) if (id in saved && !(last[id] >= s.ended)) last[id] = s.ended;
+  }
+  const failed = Object.entries(savedAttempts(ids)).map(([id, a]) => ({ id, at: a.at, passed: false, ok: a.ok, total: a.total }));
+  return [...failed, ...Object.entries(saved).map(([id, a]) => ({ id, at: last[id] ?? 0, passed: Boolean(a.correct) }))];
+}
 // The newest scored attempt of an exam, or of one of its simulators.
 export const lastAttempt = (examKey, topic) => sessions({ examKey, area: 'Exam', topic })[0] ?? null;
 export const describeAttempt = (s) => `${countOf(s)} / ${s.total} correct · ${minutesOf(s)} min · ${s.passed ? 'Passed' : 'Not passed'}`;

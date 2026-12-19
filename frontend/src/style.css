@@ -814,3 +814,24 @@ body[data-page="auth"] #sessions-button { display: none; }
 .result .score { margin: 4px 0 8px; font: 12.5px var(--mono); color: var(--muted); }
 .result .score-bar { height: 4px; margin: 6px 0 10px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .result .score-bar i { display: block; height: 100%; background: var(--warn); }
+
+/* Review */
+.review-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 14px 0; }
+.review-controls label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.review-controls input {
+  width: 96px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 8px 10px;
+}
+.review-controls input:hover { border-color: var(--border-hover); }
+.review-controls input:focus-visible, .review-controls button:focus-visible, .review-empty .action:focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
+.review-controls button { flex: none; font: inherit; font-size: 13px; font-weight: 500; padding: 9px 20px; cursor: pointer; }
+.review-empty { padding: 40px 0; max-width: 460px; }
+.review-empty h2 { font-size: 18px; font-weight: 600; }
+.review-empty p { margin: 8px 0 20px; color: var(--muted); }
+.review-empty .action { display: inline-block; padding: 9px 20px; }

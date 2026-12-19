@@ -1,46 +1,12 @@
-import { currentQuestion, examNeedsCluster, forgetPreparedMarks, markPrepared, markSolved, recordFailure, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
+import { currentQuestion, markPrepared, markSolved, recordFailure, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
 import { lockTerminals, reconnectTerminals, unlockTerminals } from './terminals.js';
-import { describeStatus } from './prep.js';
+import { hold, initLease, setInScenario } from './lease.js';
+import { scoreOf, showResult } from './env-result.js';
+import { isLive, openStream, shownLogText, showStatus } from './env-status.js';
 import { copyText } from './clipboard.js';
 
 const $ = (id) => document.getElementById(id);
 const labels = { starting: 'Starting', ready: 'Ready', preparing: 'Preparing', warming: 'Warming up', stopping: 'Stopping', stopped: 'Stopped', error: 'Error', offline: 'Offline' };
-// While a scenario or an exam is open, this tab holds a lease on the cluster. Without
-// any lease the backend stops the cluster; an expired lease covers a closed tab.
-const LEASE_RENEW = 20000;
-const lease = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
-let holding = false;
-// The open page is a scenario (not an exam): leaving it deletes its environment.
-let inScenario = false;
-
-// now: the user navigated away, as opposed to a page that closes and may just be reloading.
-function releaseUrl(now = false) {
-  if (!inScenario || examNeedsCluster()) return `/api/env/release/${lease}`;
-  forgetPreparedMarks();
-  return `/api/env/release/${lease}?discard=1${now ? '&now=1' : ''}`;
-}
-
-function renew() {
-  if (holding) fetch(`/api/env/lease/${lease}`, { method: 'POST' }).catch(() => {});
-}
-
-function hold(wanted) {
-  if (wanted === holding) return;
-  holding = wanted;
-  if (wanted) return renew();
-  fetch(releaseUrl(true), { method: 'POST', keepalive: true }).catch(() => {});
-}
-
-function initLease() {
-  setInterval(renew, LEASE_RENEW);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) renew(); });
-  addEventListener('online', renew);
-  addEventListener('pageshow', renew);
-  // Best effort only: if this never arrives, the lease expires on the server.
-  addEventListener('pagehide', () => {
-    if (holding) navigator.sendBeacon(releaseUrl());
-  });
-}
 let state = 'offline';
 // The question whose setup the backend is running right now, if any.
 let jobId = null;
@@ -267,131 +233,6 @@ function prepareIfWanted() {
 }
 
 // Requirements are the checks of the task; a constraint is a "do not touch" rule.
-function scoreOf(checks = []) {
-  const needs = checks.filter((c) => c.kind !== 'constraint');
-  if (!needs.length) return null;
-  return { ok: needs.filter((c) => c.ok).length, total: needs.length,
-    broken: checks.filter((c) => c.kind === 'constraint' && !c.ok).length };
-}
-
-function showResult(kind, title, lines = [], output = '', score = null) {
-  const box = $('result');
-  box.hidden = false;
-  box.className = `result ${kind}`;
-  const heading = document.createElement('strong');
-  heading.textContent = title;
-  const list = document.createElement('ul');
-  list.append(...lines.map((c) => {
-    const li = document.createElement('li');
-    li.className = c.ok ? 'ok' : c.kind === 'constraint' ? 'bad rule' : 'bad';
-    li.textContent = `${c.ok ? '✓' : '✗'} ${c.kind === 'constraint' && !c.ok ? 'Rule broken: ' : ''}${c.message}`;
-    if (c.why && !c.ok) {
-      const why = document.createElement('span');
-      why.className = 'why';
-      why.textContent = c.why;
-      li.append(why);
-    }
-    return li;
-  }));
-  box.replaceChildren(heading);
-  if (score) {
-    const line = document.createElement('p');
-    line.className = 'score';
-    line.textContent = `${score.ok} of ${score.total} requirements done (${Math.round((100 * score.ok) / score.total)}%)${score.broken ? ` · ${score.broken} rule${score.broken === 1 ? '' : 's'} broken` : ''}`;
-    const bar = document.createElement('div');
-    bar.className = 'score-bar';
-    const fill = document.createElement('i');
-    fill.style.width = `${(100 * score.ok) / score.total}%`;
-    bar.append(fill);
-    box.append(line, bar);
-  }
-  box.append(list);
-  if (output) {
-    const pre = document.createElement('pre');
-    pre.textContent = output;
-    box.append(pre);
-  }
-}
-
-// The backend pushes every step as it happens, also while the panel is closed, so the badge
-// follows at once. Polling stays as a fallback if the stream isn't available.
-let stream = null;
-let live = false;
-let shownStatus = null;
-let shownAt = 0;
-let ticker = null;
-
-function showStatus(status) {
-  shownStatus = status;
-  shownAt = Date.now();
-  renderDetails(status);
-}
-
-function openStream() {
-  closeStream();
-  stream = new EventSource('/api/env/events');
-  stream.onmessage = (e) => {
-    live = true;
-    const status = JSON.parse(e.data);
-    showStatus(status);
-    applyStatus(status);
-  };
-  stream.onerror = () => { live = false; }; // EventSource reconnects by itself
-  // "Running for" counts up between events too.
-  ticker = setInterval(() => {
-    if (!live || !shownStatus) return;
-    renderDetails({ ...shownStatus, elapsed: shownStatus.elapsed + Math.floor((Date.now() - shownAt) / 1000) });
-  }, 1000);
-}
-
-function closeStream() {
-  stream?.close();
-  stream = null;
-  live = false;
-  clearInterval(ticker);
-}
-
-function renderDetails(status) {
-  const { title, rows, note } = describeStatus(status);
-  $('env-details-title').textContent = title;
-  $('env-details-rows').replaceChildren(...rows.flatMap(([term, value]) => {
-    const dt = document.createElement('dt');
-    const dd = document.createElement('dd');
-    dt.textContent = term;
-    dd.textContent = value;
-    return [dt, dd];
-  }));
-  $('env-details-note').textContent = note;
-  renderLog(status.log ?? []);
-}
-
-let shownLog = '';
-let logText = '';
-function renderLog(steps) {
-  const signature = JSON.stringify(steps);
-  if (signature === shownLog) return;
-  const list = $('env-details-log');
-  // Replacing the lines would drop a selection the reader is about to copy.
-  const selection = getSelection();
-  if (!selection.isCollapsed && list.contains(selection.anchorNode)) return;
-  shownLog = signature;
-  const clock = (at) => new Date(at).toLocaleTimeString('en-GB');
-  logText = steps.map(({ at, text }) => `${clock(at)} ${text}`).join('\n');
-  $('env-details-copy').hidden = !steps.length;
-  // Follow new steps, unless the reader scrolled up to look at older ones.
-  const follow = list.scrollHeight - list.scrollTop - list.clientHeight < 8;
-  list.replaceChildren(...steps.map(({ at, text }) => {
-    const li = document.createElement('li');
-    const time = document.createElement('time');
-    const label = document.createElement('span');
-    time.textContent = clock(at);
-    label.textContent = text;
-    li.append(time, label);
-    return li;
-  }));
-  if (follow) list.scrollTop = list.scrollHeight;
-}
-
 async function poll() {
   let next = { state: 'offline', detail: '' };
   try {
@@ -402,7 +243,7 @@ async function poll() {
     if (res.ok) next = await res.json();
   } catch { /* stays offline */ }
   applyStatus(next);
-  if (!live) showStatus(next);
+  if (!isLive()) showStatus(next);
   setTimeout(poll, 2500);
 }
 
@@ -443,7 +284,7 @@ export function initEnvironment() {
   onQuestionChange((q, sameExam) => {
     // A scenario holds the cluster only from "Next"; an exam, which has no intro, from the start.
     hold(Boolean(q) && q.type !== 'quiz' && q.category.sim);
-    if (q) inScenario = q.type !== 'quiz' && !q.category.sim;
+    if (q) setInScenario(q.type !== 'quiz' && !q.category.sim);
     if (!sameExam) scenarioReady = false;
     visit++;
     wantsPrepare = false;
@@ -498,7 +339,7 @@ export function initEnvironment() {
   $('env-details-copy').onclick = async (e) => {
     const button = e.currentTarget;
     try {
-      await copyText(logText);
+      await copyText(shownLogText());
       button.textContent = 'Copied';
     } catch {
       button.textContent = 'Could not copy';
@@ -510,6 +351,6 @@ export function initEnvironment() {
   $('env-details').addEventListener('toggle', (e) => {
     if (e.newState === 'open') $('env-details-log').scrollTop = $('env-details-log').scrollHeight;
   });
-  openStream();
+  openStream(applyStatus);
   poll();
 }

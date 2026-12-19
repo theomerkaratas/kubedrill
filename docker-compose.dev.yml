@@ -65,6 +65,7 @@ services:
       dockerfile: backend/auth/Dockerfile
     environment:
       DATABASE_URL: postgresql://kubedrill:${POSTGRES_PASSWORD:-kubedrill}@db:5432/kubedrill
+      TRUSTED_PROXY: frontend  # the only peer whose X-Real-IP is believed (rate limits)
     networks: [default, db]
     depends_on:
       db:

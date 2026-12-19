@@ -3,6 +3,9 @@ package env
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -176,6 +179,7 @@ func TestRemoveLeftoversOrder(t *testing.T) {
 	want := [][]string{
 		{"docker", "exec", cp, "kubectl", kc, "delete", "namespace", "b", "a", "--wait=false", "--ignore-not-found"},
 		{"docker", "exec", cp, "rm", "-rf", "--", "/course/a", "/course/b/f"},
+		{"docker", "exec", cp, "sh", "-c", pruneParents, "kd", "/course/a", "/course/b/f"},
 		{"docker", "exec", cp, "kubectl", kc, "delete", "clusterrole", "r-1", "--wait=false", "--ignore-not-found"},
 		{"docker", "exec", cp, "kubectl", kc, "delete", "persistentvolume", "pv-1", "pv-2", "--wait=false", "--ignore-not-found"},
 		{"docker", "exec", cp, "kubectl", kc, "delete", "storageclass", "sc", "--wait=false", "--ignore-not-found"},
@@ -215,10 +219,48 @@ func TestRemoveLeftoversNeverTouchesWhatItShouldNot(t *testing.T) {
 	want := [][]string{
 		{"docker", "exec", "cka-control-plane", "kubectl", "--kubeconfig=/etc/kubernetes/admin.conf", "delete", "namespace", "ok-ns", "--wait=false", "--ignore-not-found"},
 		{"docker", "exec", "cka-control-plane", "rm", "-rf", "--", "/course/ok"},
+		{"docker", "exec", "cka-control-plane", "sh", "-c", pruneParents, "kd", "/course/ok"},
 		{"docker", "exec", "cka-control-plane", "kubectl", "--kubeconfig=/etc/kubernetes/admin.conf", "delete", "clusterrole", "fine", "--wait=false", "--ignore-not-found"},
 	}
 	if !reflect.DeepEqual(l.docker.calls, want) {
 		t.Fatalf("got\n%q\nwant\n%q", l.docker.calls, want)
+	}
+}
+
+// The empty directories that mkdir -p made above a removed path go too, up to /course, and nothing else does.
+func TestPruningParentsRemovesOnlyEmptyOnesUpToCourse(t *testing.T) {
+	root := t.TempDir()
+	script := strings.ReplaceAll(pruneParents, "/course", root)
+	mk := func(paths ...string) {
+		for _, p := range paths {
+			os.MkdirAll(filepath.Join(root, p), 0o755)
+		}
+	}
+	mk("api/40", "etcd/36", "etcd/37", "kept/1")
+	os.WriteFile(filepath.Join(root, "kept", "notes"), nil, 0o644)
+	// The paths themselves are already removed (rm -rf did that).
+	os.Remove(filepath.Join(root, "api", "40"))
+	os.Remove(filepath.Join(root, "etcd", "36"))
+	os.Remove(filepath.Join(root, "kept", "1"))
+	args := []string{"-c", script, "kd"}
+	for _, p := range []string{"api/40", "etcd/36", "kept/1", "deep/a/b/c"} {
+		args = append(args, filepath.Join(root, p))
+	}
+	if out, err := exec.Command("sh", args...).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	exists := func(p string) bool { _, err := os.Stat(filepath.Join(root, p)); return err == nil }
+	if exists("api") {
+		t.Error("an empty parent is removed")
+	}
+	if !exists("etcd") || !exists("etcd/37") {
+		t.Error("a parent with something else in it stays")
+	}
+	if !exists("kept") {
+		t.Error("a parent with a file stays")
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Error("/course itself stays")
 	}
 }
 

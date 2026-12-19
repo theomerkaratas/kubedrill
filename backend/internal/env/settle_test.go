@@ -135,6 +135,9 @@ func (k *fakeKube) shell(args []string) (int, string) {
 	switch {
 	case strings.Contains(script, "if [ -f"):
 		return 0, k.list
+	case strings.Contains(script, "rmdir"):
+		k.did("prune parents %s", strings.Join(args[2:], " "))
+		return 0, ""
 	case strings.Contains(script, "for p in"):
 		var present []string
 		for _, p := range args[2:] {

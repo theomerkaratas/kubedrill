@@ -50,6 +50,9 @@ const (
 	// How long a setup waits for the check that is running before it gives up on replacing the cluster.
 	DefaultGuardWait = 90 * time.Second
 	guardPoll        = 100 * time.Millisecond
+	// CleanedStep is logged when a cleanup has removed everything. The audit (backend/tools/audit_parallel_safe.py)
+	// reads the log for it.
+	CleanedStep = "Removed what the scenario you left created"
 )
 
 // The lines of a setup's output that are shown while it runs. Only what says "still
@@ -465,6 +468,8 @@ func (l *Lifecycle) cleanUp(ids []string, done chan struct{}, release func()) {
 	}
 	if failed {
 		l.Step("The cluster is replaced with a fresh one, so that nothing the scenario left is in your way")
+	} else {
+		l.Step(CleanedStep)
 	}
 }
 

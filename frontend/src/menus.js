@@ -4,6 +4,7 @@ import { describeAttempt, lastAttempt, resultOf, sessions } from './sessions.js'
 import { listName, exams } from './catalog.js';
 import { el, menu, renderMenu, row, withResult } from './dom.js';
 import { solved, userKey } from './store.js';
+import { needsFullLab } from './lab.js';
 import { reviewEntries } from './review-view.js';
 
 // The lists a visitor picks from: the tracks, an exam's ways in, topics, and the scenarios of a topic.
@@ -156,7 +157,7 @@ export function renderCategory(c) {
   const done = solved();
   const rows = c.items.map((q, i) => {
     const node = row({ href: q.path, tile: done.has(q.id) ? '✓' : String(i + 1).padStart(2, '0'),
-      title: q.name, description: q.description, solvedMark: done.has(q.id), difficulty: q.difficulty });
+      title: q.name, description: q.description, solvedMark: done.has(q.id), difficulty: q.difficulty, needsFullLab: needsFullLab(q) });
     return done.has(q.id) ? withResult(node, q.name, itemResult(q)) : node;
   });
   renderMenu(c.label, `${c.items.length} ${noun(c.items)} · ${progress(c.items)} solved`, [{ grid: 2, rows }]);

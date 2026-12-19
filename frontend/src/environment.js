@@ -2,6 +2,8 @@ import { currentQuestion, markPrepared, markSolved, recordFailure, forgetPrepare
 import { lockTerminals, reconnectTerminals, unlockTerminals } from './terminals.js';
 import { hold, initLease, setInScenario } from './lease.js';
 import { scoreOf, showResult } from './env-result.js';
+import { setLabNodes } from './lab.js';
+import { router } from './state.js';
 import { isLive, openStream, shownLogText, showStatus } from './env-status.js';
 import { copyText } from './clipboard.js';
 
@@ -192,6 +194,8 @@ async function prepare() {
   }
   // Another setup or a reset got there first: try again once it is done.
   if (answer?.status === 409) return queuePrepare();
+  // This lab has no worker: nothing was run, and trying again changes nothing.
+  if (answer?.body.needsFullLab) return showResult('bad', 'Needs the full lab', [], answer.body.output);
   showResult('bad', answer ? 'Setup failed' : 'Request failed', [], answer ? answer.body.output : error);
   addRetry();
 }
@@ -250,6 +254,8 @@ async function poll() {
 // The state of the environment, from a poll or from the live stream, whichever is first.
 function applyStatus(next) {
   if (next.state === 'ready' && state !== 'ready') reconnectTerminals();
+  // A menu drawn before the first status shows the marks of the full lab: draw it again.
+  if (setLabNodes(next.nodes) && !currentQuestion()) router.route();
   state = next.state;
   jobId = next.job?.id ?? null;
   // An exam's tasks share one terminal, available whenever its cluster is.

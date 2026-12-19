@@ -5,6 +5,7 @@
 #   docker compose down -v    remove it, including your cluster and accounts
 #
 # Another port:  LAB_PORT=9000 docker compose up -d
+# One node instead of two, without the scenarios which need the worker:  LAB_NODES=1 docker compose up -d
 # The database is only reachable by the auth service. To use your own password for it,
 # set POSTGRES_PASSWORD before the first start.
 # To work on the code instead, use docker-compose.dev.yml.
@@ -70,6 +71,7 @@ services:
     networks: [lab]
     environment:
       LAB_CONTENT: ${LAB_CONTENT:-0.13.0}
+      LAB_NODES: ${LAB_NODES:-2}  # 1: one schedulable control plane and no worker (about 140 MB less RAM)
     volumes:
       - questions:/questions:ro
       - dind-socket:/run/dind

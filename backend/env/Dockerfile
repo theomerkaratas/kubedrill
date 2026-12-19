@@ -19,7 +19,7 @@ RUN apk add --no-cache bash kind
 COPY --from=helm /usr/bin/helm /lab/bin/helm
 COPY --from=build /env /lab/env
 COPY VERSION /lab/VERSION
-COPY backend/lib.sh backend/env/kind.yaml backend/env/entrypoint.sh backend/env/firewall.sh /lab/
+COPY backend/lib.sh backend/env/kind.yaml backend/env/kind-single.yaml backend/env/entrypoint.sh backend/env/firewall.sh /lab/
 ENV DOCKER_HOST=unix:///run/dind/docker.sock \
     DOCKER_TLS_CERTDIR="" \
     NODE_IMAGE=kindest/node:v1.35.0

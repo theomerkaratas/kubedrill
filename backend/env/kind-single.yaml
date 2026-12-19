@@ -1,0 +1,6 @@
+# LAB_NODES=1: a control plane that also runs workloads, and no worker.
+# kind removes the control-plane taint by itself when there is no worker.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane

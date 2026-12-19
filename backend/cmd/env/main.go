@@ -22,7 +22,14 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
-	e := env.New(ctx, env.Defaults(image), env.Exec, func(line string) { log.Print(line) })
+	cfg := env.Defaults(image)
+	nodes, err := env.ParseNodes(os.Getenv("LAB_NODES"))
+	if err != nil {
+		log.Fatalf("env: %v", err)
+	}
+	cfg.Nodes = nodes
+
+	e := env.New(ctx, cfg, env.Exec, func(line string) { log.Print(line) })
 	go e.Boot(ctx)
 	go e.Life.Watch(ctx, 5*time.Second)
 

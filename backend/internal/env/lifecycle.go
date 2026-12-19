@@ -3,6 +3,7 @@
 package env
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -178,6 +179,8 @@ type Status struct {
 	Job     Job    `json:"job"`
 	Elapsed int    `json:"elapsed"`
 	Log     []Step `json:"log"`
+	// Nodes is how many nodes the lab runs: 2, or 1 with LAB_NODES=1 (scenarios which need the worker can't run).
+	Nodes int `json:"nodes"`
 }
 
 // Hooks are what the lifecycle asks of the cluster. Each returns an error if it can't.
@@ -197,6 +200,7 @@ type Options struct {
 	TTL   time.Duration
 	Grace time.Duration
 	Log   func(string)
+	Nodes int // 1 or 2; 0 is 2
 }
 
 type setupRun struct {
@@ -214,6 +218,7 @@ type Lifecycle struct {
 	ttl   time.Duration
 	grace time.Duration
 	log   func(string)
+	nodes int
 	base  context.Context // what the work that outlives a request runs under
 
 	op chan struct{} // holding it means a start, stop, setup or reset is in progress
@@ -236,7 +241,7 @@ type Lifecycle struct {
 }
 
 func NewLifecycle(base context.Context, hooks Hooks, opts Options) *Lifecycle {
-	l := &Lifecycle{Hooks: hooks, now: opts.Now, ttl: opts.TTL, grace: opts.Grace, log: opts.Log, base: base,
+	l := &Lifecycle{Hooks: hooks, now: opts.Now, ttl: opts.TTL, grace: opts.Grace, log: opts.Log, nodes: cmp.Or(opts.Nodes, 2), base: base,
 		op: make(chan struct{}, 1), state: "starting", detail: "Starting Docker",
 		leases: map[string]time.Time{}, changed: make(chan struct{})}
 	if l.now == nil {
@@ -349,7 +354,7 @@ func (l *Lifecycle) Status() Status {
 
 func (l *Lifecycle) statusLocked() Status {
 	return Status{State: l.state, Detail: l.detail, Job: l.job, Elapsed: int(l.now().Sub(l.since).Seconds()),
-		Log: append([]Step{}, l.steps...)}
+		Log: append([]Step{}, l.steps...), Nodes: l.nodes}
 }
 
 // Updates calls send with the status now and after every change, and with nil when nothing

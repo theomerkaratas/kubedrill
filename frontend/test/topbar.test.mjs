@@ -54,3 +54,10 @@ test('the Creator menu has the three links, opening safely in a new tab', () => 
     ['GitHub', 'https://github.com/theomerkaratas'],
   ]);
 });
+
+test('the badge says how many nodes the lab has', () => {
+  assert.deepEqual(describeStatus({ state: 'ready', nodes: 1 }).rows.map(([k]) => k), ['Nodes']);
+  assert.match(describeStatus({ state: 'ready', nodes: 1 }).rows[0][1], /single-node/);
+  assert.match(describeStatus({ state: 'ready', nodes: 2 }).rows[0][1], /worker/);
+  assert.deepEqual(describeStatus({ state: 'ready' }).rows, []); // an older backend says nothing
+});

@@ -36,5 +36,7 @@ export function describeStatus(status) {
   if (['preparing', 'starting', 'warming', 'stopping'].includes(state) && Number.isFinite(status?.elapsed)) {
     rows.push(['Running for', duration(status.elapsed)]);
   }
+  if (status?.nodes === 1) rows.push(['Nodes', 'One (single-node lab, LAB_NODES=1). Scenarios which need the worker are marked.']);
+  else if (status?.nodes === 2) rows.push(['Nodes', 'Two: a control plane and a worker']);
   return { title, rows: rows.filter(([, value]) => value), note };
 }

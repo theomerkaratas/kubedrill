@@ -189,6 +189,9 @@ type Hooks struct {
 	PauseSpare    func(context.Context) error
 	// CheckGuard returns the function that releases the guard, or nil while an answer is being checked.
 	CheckGuard func() func()
+	// ParallelSafe says whether the setup of a scenario is parallel safe, and if not why. Nothing
+	// acts on it yet. Without it every scenario is not safe.
+	ParallelSafe func(qid string) (bool, string)
 }
 
 // Options are the knobs the tests turn.
@@ -273,6 +276,15 @@ func (l *Lifecycle) TryLock() bool {
 
 // Locked says whether an operation is in progress.
 func (l *Lifecycle) Locked() bool { return len(l.op) == 1 }
+
+// SetupParallelSafe asks the hooks whether the setup of the scenario qid is parallel safe, and says why
+// not if it isn't. Without an answer it isn't.
+func (l *Lifecycle) SetupParallelSafe(qid string) (bool, string) {
+	if l.ParallelSafe == nil {
+		return false, "nothing classifies scenarios"
+	}
+	return l.ParallelSafe(qid)
+}
 
 // Wait returns when every task started with Spawn has finished. For tests.
 func (l *Lifecycle) Wait() { l.tasks.Wait() }

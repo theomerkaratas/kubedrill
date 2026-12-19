@@ -326,3 +326,22 @@ test('a slow server does not hold sign-in longer than the wait', async () => {
   assert.equal(await p.load(user, { wait: 50 }), false);
   assert.ok(Date.now() - started < 1000);
 });
+
+// Browsers throw "Illegal invocation" when setTimeout is called as a method of another object; the
+// default timers must work the way the app uses them.
+test('the default timers work in an environment that checks `this`', async () => {
+  const realSet = globalThis.setTimeout;
+  globalThis.setTimeout = function (fn, ms) {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+    return realSet(fn, ms);
+  };
+  try {
+    const server = fakeServer();
+    const p = createProgress({ storage: new FakeStorage(), fetch: (u, i) => server.fetch(u, i) });
+    assert.equal(await p.load(user), true);
+    p.markSolved('a');
+    assert.equal(await p.flush(), true);
+  } finally {
+    globalThis.setTimeout = realSet;
+  }
+});

@@ -133,7 +133,10 @@ function requestOf(op) {
   }
 }
 
-export function createProgress({ storage, fetch: doFetch, timers = { set: setTimeout, clear: clearTimeout } }) {
+// Wrappers: setTimeout must not be called with the timers object as its `this` (browsers refuse).
+const realTimers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
+
+export function createProgress({ storage, fetch: doFetch, timers = realTimers }) {
   let uid = null;
   let state = emptyState();
   let outbox = [];

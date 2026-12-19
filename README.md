@@ -35,7 +35,7 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
 | `frontend/` | The web app, served by nginx |
 | `backend/env/`, `backend/cmd/env`, `backend/internal/env`, `backend/internal/content` | Owns the cluster (kind in Docker-in-Docker), prepares questions, serves the terminal, reports the cluster's CPU and RAM for the **Sessions** list. Written in Go; the Dockerfile, `firewall.sh` and `kind.yaml` are in `backend/env/` |
 | `backend/checker/`, `backend/cmd/checker`, `backend/internal/checker`, `backend/internal/paths` | Runs a question's `check.sh`. Written in Go; the Dockerfile is in `backend/checker/` |
-| `backend/auth/`, `backend/cmd/auth`, `backend/internal/auth` | Sign up, sign in and sessions, stored in PostgreSQL. Written in Go; the Dockerfile is in `backend/auth/` |
+| `backend/auth/`, `backend/cmd/auth`, `backend/internal/auth`, `backend/internal/progress` | Sign up, sign in and sessions, and each user's saved progress (solved marks, results, study sessions, quiz answers; `/api/progress/`), stored in PostgreSQL. Written in Go; the Dockerfile is in `backend/auth/` |
 | `questions/` | All scenarios, as `<exam>/<category>/<id>/` (CKA: `cka/scenarios/...` and `cka/exams/...`). Scripts shared between them are in `_shared/`. `manifest.json` says which lab the pack fits |
 | `backend/questions/` | The image the questions are published in, and the script that copies them into the volume the other services read |
 | `backend/tools/` | `lint_questions.py` and the nightly scenario run (Python, development only: no image contains Python), `bench/` (k6 and Go load scripts, see below) |
@@ -86,7 +86,7 @@ The lab and the questions are released separately. Neither image set contains th
 | `requires.lab` | The oldest lab that can run the pack |
 | `requires.nodeImages` | The node images its scenarios were written for. Must include the one in `backend/env/Dockerfile` |
 
-When the pack doesn't fit, env doesn't start the cluster. It reports why, and `start.sh` shows the message. Question ids are never changed: results are saved under them in the browser.
+When the pack doesn't fit, env doesn't start the cluster. It reports why, and `start.sh` shows the message. Question ids are never changed: progress is saved under them, per account, on the server.
 
 Scripts in a pack run as root in the lab, so a pack is only ever taken from the project's own registry, by tag set in the compose file.
 

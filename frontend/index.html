@@ -34,6 +34,11 @@
       <h2 id="history-title">Active sessions</h2>
       <ul id="history-list"></ul>
       <p id="history-empty" hidden>No active session. Open a scenario or a question and it shows up here, with what the lab is using.</p>
+      <div class="disk">
+        <span id="disk-line">Disk: loading...</span>
+        <button type="button" id="disk-clean" disabled title="Remove unused images and stopped containers. The cluster and its node image stay.">Clean up</button>
+      </div>
+      <p id="disk-note" role="status"></p>
     </div>
     <span class="topbar-space"></span>
     <button id="reset-cluster" disabled>Reset cluster</button>

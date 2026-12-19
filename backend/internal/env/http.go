@@ -34,6 +34,8 @@ func (e *Env) Handler() http.Handler {
 	mux.HandleFunc("GET /api/env/status", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, e.Life.Status()) })
 	mux.HandleFunc("GET /api/env/events", e.events)
 	mux.HandleFunc("GET /api/env/usage", e.usage)
+	mux.HandleFunc("GET /api/env/disk", e.disk)
+	mux.HandleFunc("POST /api/env/cleanup", e.cleanup)
 	mux.HandleFunc("POST /api/env/prepare/{id}", e.prepare)
 	mux.HandleFunc("POST /api/env/prepare-parallel", e.prepareParallel)
 	mux.HandleFunc("POST /api/env/reset", e.reset)
@@ -62,6 +64,31 @@ func (e *Env) usage(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	reply(w, http.StatusOK, used)
+}
+
+// disk is what the nested Docker keeps, and what a cleanup would remove. Read-only.
+func (e *Env) disk(w http.ResponseWriter, r *http.Request) {
+	d := e.Disk(r.Context())
+	if d == nil {
+		reply(w, http.StatusServiceUnavailable, map[string]string{"error": "No disk size to report"})
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	reply(w, http.StatusOK, d)
+}
+
+// cleanup removes unused images and stopped containers, never the cluster or the node image.
+func (e *Env) cleanup(w http.ResponseWriter, r *http.Request) {
+	res, busy, err := e.Cleanup(r.Context())
+	switch {
+	case busy:
+		reply(w, http.StatusConflict, outcome{false, "A setup, an exam or a check is in progress"})
+	case err != nil:
+		fmt.Fprintf(os.Stderr, "cleanup: %v\n", err)
+		reply(w, http.StatusInternalServerError, outcome{false, err.Error()})
+	default:
+		reply(w, http.StatusOK, res)
+	}
 }
 
 func (e *Env) prepare(w http.ResponseWriter, r *http.Request) {

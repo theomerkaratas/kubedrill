@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/coder/websocket"
@@ -26,6 +27,8 @@ const (
 	pingTimeout  = 15 * time.Second
 	closeBusy    = websocket.StatusTryAgainLater // 1013: the lab refuses more terminals
 	outputBuffer = 64 * 1024
+	// inputQueue is how many messages of input may wait for a shell that is not reading.
+	inputQueue = 64
 )
 
 func (e *Env) terminalCommand() *exec.Cmd {
@@ -89,11 +92,14 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	// A shell that stops reading fills the pty, and a write to it would block for good: when the
-	// page is gone (ctx ends), the write is cut short so that the teardown below can run.
+	// A shell that stops reading fills the pty, and a write to it blocks. creack/pty makes the
+	// descriptor blocking (it calls File.Fd), so a write deadline is no way out. What ends the write is
+	// the shell going away: when the page is gone (ctx ends) its process group is killed, and with
+	// every slave descriptor closed the blocked write returns.
 	go func() {
 		<-ctx.Done()
-		ptmx.SetWriteDeadline(time.Now())
+		syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		cmd.Process.Kill()
 	}()
 	pumped := make(chan struct{})
 	go func() { // terminal output to the page, until the shell ends
@@ -141,16 +147,37 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 		<-pumped
 	}()
 
+	// Input is written by a goroutine of its own, so that this loop keeps reading the page (and sees it
+	// leave) even while the shell is not taking what it was sent.
+	input := make(chan []byte, inputQueue)
+	written := make(chan struct{})
+	go func() {
+		defer close(written)
+		for data := range input {
+			if _, err := ptmx.Write(data); err != nil {
+				cancel()
+				return
+			}
+		}
+	}()
+	defer func() {
+		cancel()
+		<-written // the kill above makes a blocked write return
+	}()
 	for {
 		kind, data, err := c.Read(ctx)
 		if err != nil {
+			close(input)
 			return
 		}
 		switch kind {
 		case websocket.MessageBinary:
 			e.Life.Touch()
-			ptmx.SetWriteDeadline(time.Now().Add(e.cfg.WriteTimeout))
-			if _, err := ptmx.Write(data); err != nil {
+			select {
+			case input <- data:
+			default: // the shell has not read what it was sent for a long time
+				close(input)
+				c.Close(websocket.StatusTryAgainLater, "The terminal is not reading its input")
 				return
 			}
 		case websocket.MessageText:

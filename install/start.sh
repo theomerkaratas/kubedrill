@@ -55,14 +55,29 @@ env_status() {
   # JSON escapes in one pass, so that a literal backslash in it is never read as the start of another.
   local json
   json="$(compose exec -T env wget -qO- -T 5 http://localhost:8000/api/env/status 2>/dev/null)" || { echo "starting"; return; }
-  printf '%s\n' "$json" | sed -n 's/^{"state":"\([^"]*\)","detail":"\(\(\\.\|[^"\\]\)*\)".*/\1 \2/p' | awk '
+  # LC_ALL=C: awk then works on bytes, so that \uXXXX can be written out as UTF-8 byte by byte.
+  printf '%s\n' "$json" | sed -En 's/^\{"state":"([^"]*)","detail":"(([^"\\]|\\.)*)".*/\1 \2/p' | LC_ALL=C awk '
+    function hex(h,   i, n, d) { n = 0; for (i = 1; i <= 4; i++) { d = index("0123456789abcdef", tolower(substr(h, i, 1))); if (!d) return -1; n = n * 16 + d - 1 } return n }
+    function utf8(cp) {
+      if (cp < 128) return sprintf("%c", cp)
+      if (cp < 2048) return sprintf("%c%c", 192 + int(cp / 64), 128 + cp % 64)
+      if (cp < 65536) return sprintf("%c%c%c", 224 + int(cp / 4096), 128 + int(cp / 64) % 64, 128 + cp % 64)
+      return sprintf("%c%c%c%c", 240 + int(cp / 262144), 128 + int(cp / 4096) % 64, 128 + int(cp / 64) % 64, 128 + cp % 64)
+    }
     { i = index($0, " "); printf "%s ", substr($0, 1, i - 1); s = substr($0, i + 1); out = ""
       for (n = 1; n <= length(s); n++) {
         c = substr(s, n, 1)
         if (c != "\\") { out = out c; continue }
         c = substr(s, ++n, 1)
         if (c == "n") out = out "\n"; else if (c == "t") out = out "\t"; else if (c == "r") out = out "\r"
-        else if (c == "b" || c == "f") out = out " "; else out = out c   # \" \\ \/ ; \uXXXX is left as written
+        else if (c == "b") out = out "\b"; else if (c == "f") out = out "\f"
+        else if (c == "u" && (cp = hex(substr(s, n + 1, 4))) >= 0) {
+          n += 4
+          if (cp >= 55296 && cp < 56320 && substr(s, n + 1, 2) == "\\u" && (lo = hex(substr(s, n + 3, 4))) >= 56320 && lo < 57344) {
+            cp = 65536 + (cp - 55296) * 1024 + (lo - 56320); n += 6   # a surrogate pair
+          }
+          out = out utf8(cp)
+        } else out = out c   # \" \\ \/
       }
       print out }'
 }

@@ -664,3 +664,30 @@ func TestResizeNumbersAreWholeIntegers(t *testing.T) {
 		}
 	}
 }
+
+// A shell that never reads its input: a paste fills the pty and the write to it blocks. Leaving the
+// page must still end the shell and give the slot back.
+func TestTerminalIsReleasedWhileInputIsStuck(t *testing.T) {
+	l := newLab(t)
+	l.Life.SetState("ready", "")
+	pidFile := filepath.Join(t.TempDir(), "pid")
+	l.cfg.Terminal = func() *exec.Cmd { return exec.Command("sh", "-c", `echo $$ > "$1"; exec sleep 60`, "sh", pidFile) }
+	s := serve(t, l)
+	c := dial(t, s)
+	ctx := context.Background()
+	chunk := []byte(strings.Repeat("x", 16384))
+	for i := 0; i < 8; i++ { // far more than the pty takes
+		if err := c.Write(ctx, websocket.MessageBinary, chunk); err != nil {
+			break
+		}
+	}
+	time.Sleep(300 * time.Millisecond) // the writer is blocked by now
+	c.CloseNow()
+	deadline := time.Now().Add(5 * time.Second)
+	for l.terminals.Load() != 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the terminal slot was never released")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}

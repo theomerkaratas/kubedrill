@@ -51,12 +51,20 @@ ensure_env() {
 
 env_status() {
   # The env image has no Python: busybox wget asks the API, and sed picks the state and the detail
-  # out of the start of the JSON ({"state":"...","detail":"...",...}). The detail is a JSON string:
-  # its escaped quotes and backslashes are turned back.
+  # out of the start of the JSON ({"state":"...","detail":"...",...}). awk then decodes the detail's
+  # JSON escapes in one pass, so that a literal backslash in it is never read as the start of another.
   local json
   json="$(compose exec -T env wget -qO- -T 5 http://localhost:8000/api/env/status 2>/dev/null)" || { echo "starting"; return; }
-  printf '%s\n' "$json" | sed -n 's/^{"state":"\([^"]*\)","detail":"\(\(\\.\|[^"\\]\)*\)".*/\1 \2/p' |
-    sed 's/\\\\/@@BACKSLASH@@/g; s/\\"/"/g; s/@@BACKSLASH@@/\\/g'
+  printf '%s\n' "$json" | sed -n 's/^{"state":"\([^"]*\)","detail":"\(\(\\.\|[^"\\]\)*\)".*/\1 \2/p' | awk '
+    { i = index($0, " "); printf "%s ", substr($0, 1, i - 1); s = substr($0, i + 1); out = ""
+      for (n = 1; n <= length(s); n++) {
+        c = substr(s, n, 1)
+        if (c != "\\") { out = out c; continue }
+        c = substr(s, ++n, 1)
+        if (c == "n") out = out "\n"; else if (c == "t") out = out "\t"; else if (c == "r") out = out "\r"
+        else if (c == "b" || c == "f") out = out " "; else out = out c   # \" \\ \/ ; \uXXXX is left as written
+      }
+      print out }'
 }
 
 up() {

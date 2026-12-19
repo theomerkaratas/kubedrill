@@ -46,6 +46,7 @@ type Server struct {
 	db      *pgxpool.Pool
 	hashing chan struct{}
 	dummy   string // hashed for unknown emails, so timing doesn't reveal which accounts exist
+	limits  *limits
 }
 
 // New creates the schema if needed and returns the server.
@@ -53,7 +54,7 @@ func New(ctx context.Context, db *pgxpool.Pool) (*Server, error) {
 	if _, err := db.Exec(ctx, schema); err != nil {
 		return nil, err
 	}
-	s := &Server{db: db, hashing: make(chan struct{}, maxHashing)}
+	s := &Server{db: db, hashing: make(chan struct{}, maxHashing), limits: newLimits()}
 	token, err := newToken()
 	if err != nil {
 		return nil, err
@@ -169,6 +170,9 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, userID int
 }
 
 func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
+	if !s.allowClient(w, r) {
+		return
+	}
 	email, password, ok, tooBig := credentials(w, r)
 	if tooBig {
 		fail(w, http.StatusRequestEntityTooLarge, "The request is too large.")
@@ -203,6 +207,9 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
+	if !s.allowClient(w, r) {
+		return
+	}
 	email, password, ok, tooBig := credentials(w, r)
 	if tooBig {
 		fail(w, http.StatusRequestEntityTooLarge, "The request is too large.")
@@ -210,6 +217,10 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ok {
 		fail(w, http.StatusBadRequest, "Enter your email address and password.")
+		return
+	}
+	// Before the lookup and before scrypt: a refused request costs neither, known email or not.
+	if !s.allowEmail(w, email) {
 		return
 	}
 	var (
@@ -231,6 +242,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnauthorized, "Wrong email or password.")
 		return
 	}
+	s.attemptSucceeded(email)
 	s.startSession(w, r, id, email, http.StatusOK)
 }
 

@@ -1,3 +1,5 @@
+import { tooManyMessage } from './ratelimit.js';
+
 const $ = (id) => document.getElementById(id);
 
 const pages = {
@@ -55,6 +57,11 @@ function showForm(path, message = '') {
           sessionStorage.removeItem('next');
         } catch {}
         return location.replace(next);
+      }
+      if (res.status === 429) {
+        fail(tooManyMessage(res.headers.get('Retry-After')));
+        $('auth-submit').disabled = false;
+        return;
       }
       const body = await res.json().catch(() => ({}));
       fail(body.error || `Something went wrong (HTTP ${res.status}).`);

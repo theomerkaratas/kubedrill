@@ -45,6 +45,16 @@ lab reach public addresses (scenarios install packages and charts) but not priva
 ones: not your LAN, the other services or cloud metadata, and not the env API. The container does
 not start if the rules cannot be set. A way around these rules is in scope.
 
+**Sign-in is rate limited.** `/api/auth/signin` and `/api/auth/signup` answer 429 with a
+`Retry-After` header after 30 requests per client address per minute, and sign-in after 10 attempts
+per email that did not succeed in 15 minutes (known and unknown emails alike). A refused request does
+not run scrypt. The counters are in the auth service's memory and reset when it restarts. The
+address comes from `X-Real-IP`, which nginx sets and the auth service believes only from the
+`frontend` container (`TRUSTED_PROXY`). With the port published on `127.0.0.1`, Docker Desktop shows
+every client with the gateway's address, so the per-address limit is weak locally; the per-email
+limit is the one that counts. It also means someone who can reach the page can lock an email out for
+15 minutes by failing 10 times.
+
 **One lab, one user.** Sign-in only decides who may use the page; the env service does not know who
 calls it. Leases, setups, the terminal, `reset` and the check all act on one shared cluster, so two
 people using one lab at the same time can wipe out each other's scenario. The terminal limit is a

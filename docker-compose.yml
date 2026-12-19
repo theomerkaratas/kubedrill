@@ -101,6 +101,7 @@ services:
     image: ghcr.io/theomerkaratas/kubedrill-auth:${LAB_VERSION:-0.14.0}
     environment:
       DATABASE_URL: postgresql://kubedrill:${POSTGRES_PASSWORD:-kubedrill}@db:5432/kubedrill
+      TRUSTED_PROXY: frontend  # the only peer whose X-Real-IP is believed (rate limits)
     networks: [default, db]
     depends_on:
       db:

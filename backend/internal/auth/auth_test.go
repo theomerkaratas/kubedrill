@@ -121,24 +121,26 @@ func TestVerifyWithoutCookie(t *testing.T) {
 	}
 }
 
-// Runs against a real PostgreSQL when TEST_DATABASE_URL is set, else is skipped.
-func TestFlowWithPostgres(t *testing.T) {
+// testServer returns a server on a schema of its own in the database TEST_DATABASE_URL names, or
+// skips the test when it is not set. The test works in that schema, so a database with real
+// accounts is left alone.
+func testServer(t *testing.T) (*Server, *pgxpool.Pool) {
+	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
 	}
 	ctx := context.Background()
-	// The test works in a schema of its own, so a database with real accounts is left alone.
 	schema := fmt.Sprintf("kubedrill_test_%d", time.Now().UnixNano())
 	admin, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Close()
+	t.Cleanup(admin.Close)
 	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+	t.Cleanup(func() { admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE") })
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatal(err)
@@ -148,11 +150,18 @@ func TestFlowWithPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(db.Close)
 	srv, err := New(ctx, db)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return srv, db
+}
+
+// Runs against a real PostgreSQL when TEST_DATABASE_URL is set, else is skipped.
+func TestFlowWithPostgres(t *testing.T) {
+	srv, db := testServer(t)
+	ctx := context.Background()
 	h := srv.Handler()
 
 	// An account created by the Python service, inserted as it would have been.

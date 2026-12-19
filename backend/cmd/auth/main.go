@@ -59,6 +59,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("auth: %v", err)
 	}
+	// Only the frontend (nginx) may say which client a request came from, in X-Real-IP.
+	srv.TrustProxy(os.Getenv("TRUSTED_PROXY"))
 
 	httpSrv := &http.Server{Addr: ":8000", Handler: srv.Handler(),
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 120 * time.Second}

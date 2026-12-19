@@ -1,25 +1,19 @@
-// Study sessions, kept per account in this browser.
+// Study sessions, kept per account on the server (see progress.js).
 //
 // A session is one stretch of work in one topic (its scenarios, quiz or questions): it starts with
 // the first question you open there and ends when you move to another topic, or after 30 minutes
 // without an answer. It is saved with every answer, so there is nothing to close. An exam attempt
 // (the CKA simulator, the timed KCSA exam) is one session when it is scored.
+import { resultOf as storedResultOf, saveSession, sessionList } from './progress.js';
+
 const IDLE = 30 * 60 * 1000;
-const KEEP = 500;
-let storageKey = 'sessions';
 let scope = null; // the topic that is open: { id, examKey, exam, area, topic, ids, total }
 let active = null; // the saved session that new answers are added to
 let since = 0; // when the first question of the open topic was opened
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-export const setSessionsKey = (key) => { storageKey = key; scope = active = null; };
-
-function read() {
-  try { return JSON.parse(localStorage.getItem(storageKey)) ?? []; } catch { return []; }
-}
-function write(list) {
-  try { localStorage.setItem(storageKey, JSON.stringify(list.slice(-KEEP))); } catch {}
-}
+// A different account: forget the open topic.
+export const resetSessions = () => { scope = active = null; };
 
 // A question of a topic is open. Called on every route.
 export function visitTopic(next) {
@@ -37,19 +31,15 @@ export function visitTopic(next) {
 function touch(id, { solved = false, answered = false }) {
   if (!scope || !scope.ids.includes(id)) return;
   const now = Date.now();
-  const list = read();
   if (active && now - active.ended > IDLE) active = null;
   if (!active) {
     active = { id: newId(), examKey: scope.examKey, exam: scope.exam, area: scope.area, topic: scope.topic,
       total: scope.total, started: since || now, ended: now, solved: [], answered: [] };
-    list.push(active);
-  } else if (!list.some((s) => s.id === active.id)) {
-    list.push(active);
   }
   if (solved && !active.solved.includes(id)) active.solved.push(id);
   if (answered && !active.answered.includes(id)) active.answered.push(id);
   active.ended = now;
-  write(list.map((s) => (s.id === active.id ? active : s)));
+  saveSession(active);
 }
 export const noteSolved = (id) => touch(id, { solved: true });
 export const noteAnswer = (id) => touch(id, { answered: true });
@@ -57,10 +47,8 @@ export const noteAnswer = (id) => touch(id, { answered: true });
 // An exam attempt that was scored.
 export function addExam({ examKey, exam, topic, solved, total, minutes, passed }) {
   const now = Date.now();
-  const list = read();
-  list.push({ id: newId(), examKey, exam, area: 'Exam', topic, total, solvedCount: solved, minutes, passed,
+  saveSession({ id: newId(), examKey, exam, area: 'Exam', topic, total, solvedCount: solved, minutes, passed,
     started: now - minutes * 60000, ended: now, solved: [], answered: [] });
-  write(list);
 }
 
 const countOf = (s) => s.solvedCount ?? s.solved.length;
@@ -68,7 +56,7 @@ const minutesOf = (s) => s.minutes ?? Math.max(1, Math.round((s.ended - s.starte
 
 // Newest first. A filter is { examKey, area, topic }, each part optional.
 export function sessions(filter = {}) {
-  return read()
+  return sessionList()
     .filter((s) => (!filter.examKey || s.examKey === filter.examKey) && (!filter.area || s.area === filter.area)
       && (!filter.topic || s.topic === filter.topic))
     .sort((a, b) => b.ended - a.ended);
@@ -91,18 +79,9 @@ function when(t) {
   return `${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })} ${time}`;
 }
 
-// What was achieved in a finished scenario or question: { minutes, score }. Kept per account.
-const resultsKey = () => `${storageKey}:results`;
-export function saveResult(id, result) {
-  try {
-    const all = JSON.parse(localStorage.getItem(resultsKey())) ?? {};
-    all[id] = result;
-    localStorage.setItem(resultsKey(), JSON.stringify(all));
-  } catch {}
-}
-export function resultOf(id) {
-  try { return (JSON.parse(localStorage.getItem(resultsKey())) ?? {})[id] ?? null; } catch { return null; }
-}
+// What was achieved in a finished scenario or question: { minutes, score }, or null. It is saved
+// together with the solved mark, by markSolved in questions.js.
+export const resultOf = (id) => storedResultOf(id);
 // The newest scored attempt of an exam, or of one of its simulators.
 export const lastAttempt = (examKey, topic) => sessions({ examKey, area: 'Exam', topic })[0] ?? null;
 export const describeAttempt = (s) => `${countOf(s)} / ${s.total} correct · ${minutesOf(s)} min · ${s.passed ? 'Passed' : 'Not passed'}`;

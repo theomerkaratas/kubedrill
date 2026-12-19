@@ -1,5 +1,5 @@
 {
-  "contentVersion": "0.13.0",
+  "contentVersion": "0.16.0",
   "format": 1,
   "requires": {
     "lab": "0.13.0",

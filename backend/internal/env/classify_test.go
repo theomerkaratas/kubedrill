@@ -139,6 +139,12 @@ func TestFootprintVerdict(t *testing.T) {
 		"a file under /course":             ns + "fresh_dir /course/x\nput /course/x/a <<'EOF'\nnamespace: demo\nEOF\n",
 		"a second namespace of its own":    "source /questions/_shared/exam.sh\nfresh_ns a\nfresh_ns b\nkubectl -n b get pods\n",
 		"--namespace=":                     ns + "kubectl --namespace=demo run x --image=nginx\n",
+		"a rollout status":                 ns + "kubectl rollout status deployment/web\n",
+		"a rollout restart in its own":     ns + "kubectl -n demo rollout restart deployment/web\n",
+		"several namespaces of its own":    "source /questions/_shared/exam.sh\nfresh_ns a\nfresh_ns b\nkubectl delete namespace a b\nkubectl delete ns/a\n",
+		"a label with several keys":        ns + "kubectl label namespace demo a=b c-\n",
+		"every document with a namespace":  ns + "kubectl apply -f - <<'YAML'\nkind: Pod\nmetadata:\n  name: a\n  namespace: demo\n---\nkind: Service\nmetadata:\n  namespace: demo # here\n  name: b\nspec:\n  type: ClusterIP\nYAML\n",
+		"a document with a leading ---":    ns + "kubectl apply -f - <<'YAML'\n---\nkind: Pod\nmetadata: {name: a, namespace: demo}\nYAML\n",
 		"a quoted namespace in a manifest": ns + "kubectl apply -f - <<'YAML'\nmetadata:\n  namespace: \"demo\"\nYAML\n",
 	} {
 		if reason := footprintVerdict(script); reason != "" {
@@ -161,6 +167,25 @@ func TestFootprintVerdict(t *testing.T) {
 		"a kubeconfig change":              ns + "kubectl config set-context --current --namespace=demo\n",
 		"a file that names another one":    ns + "put /course/x <<'EOF'\nnamespace: other\nEOF\n",
 		"a variable as namespace":          ns + "kubectl -n $NS get pods\n",
+		"helm uninstall":                   ns + "helm uninstall web\n",
+		"helm uninstall in its namespace":  ns + "helm uninstall web -n demo\n",
+		"a rollout restart":                ns + "kubectl rollout restart deployment/web\n",
+		"a rollout undo":                   ns + "kubectl rollout undo deployment/web\n",
+		"a second namespace to delete":     ns + "kubectl delete namespace demo other\n",
+		"a namespace as ns/name":           ns + "kubectl delete ns/other\n",
+		"a namespace as namespace/name":    ns + "kubectl delete namespace/other\n",
+		"a namespace in a list":            ns + "kubectl delete namespace demo,other\n",
+		"every namespace":                  ns + "kubectl delete namespace --all\n",
+		"namespaces by selector":           ns + "kubectl label namespace -l team=a env=x\n",
+		"namespaces by long selector":      ns + "kubectl delete ns --selector=team=a\n",
+		"namespaces without a name":        ns + "kubectl label namespace team=a\n",
+		"a label on another namespace too": ns + "kubectl label namespace demo other team=a\n",
+		"a second document without one":    ns + "kubectl apply -f - <<'YAML'\nkind: Pod\nmetadata:\n  name: a\n  namespace: demo\n---\nkind: Pod\nmetadata:\n  name: b\nYAML\n",
+		"a second document elsewhere":      ns + "kubectl apply -f - <<'YAML'\nkind: Pod\nmetadata:\n  name: a\n  namespace: demo\n---\nkind: Pod\nmetadata:\n  name: b\n  namespace: other\nYAML\n",
+		"a namespace only in a subject":    ns + "kubectl apply -f - <<'YAML'\nkind: RoleBinding\nmetadata:\n  name: a\nsubjects:\n- kind: ServiceAccount\n  name: x\n  namespace: demo\nYAML\n",
+		"a namespace only in the spec":     ns + "kubectl apply -f - <<'YAML'\nkind: Pod\nmetadata:\n  name: a\nspec:\n  namespace: demo\nYAML\n",
+		"a list of objects":                ns + "kubectl apply -f - <<'YAML'\nkind: List\nmetadata: {namespace: demo}\nitems:\n- kind: Pod\n  metadata: {name: a}\nYAML\n",
+		"an empty manifest":                ns + "kubectl apply -f - <<'YAML'\n# nothing\nYAML\n",
 	} {
 		if footprintVerdict(script) == "" {
 			t.Errorf("%s must not be safe", name)

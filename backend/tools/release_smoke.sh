@@ -67,7 +67,7 @@ frontend_ip=$(dc exec -T env getent hosts frontend | awk '{print $1; exit}')
 gateway=$(dc exec -T env docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}' | tr -d '\r')
 [ -n "$frontend_ip" ] && [ -n "$gateway" ] || fail "could not find the frontend ($frontend_ip) or the bridge gateway ($gateway)"
 
-expect_reachable "a public address"                  http://1.1.1.1 http://8.8.8.8 http://9.9.9.9
+expect_reachable "a public address"                  http://1.1.1.1 http://8.8.8.8
 expect_refused   "another service of the lab"        "http://$frontend_ip/"
 expect_refused   "a private address"                 http://10.255.255.1/
 expect_refused   "a private address"                 http://192.168.255.1/

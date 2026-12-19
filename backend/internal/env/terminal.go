@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/coder/websocket"
@@ -55,19 +57,8 @@ func resizeOf(data []byte) (rows, cols uint16, ok bool) {
 	if json.Unmarshal(data, &m) != nil || m.Type != "resize" {
 		return 0, 0, false
 	}
-	num := func(v any) (uint16, bool) {
-		f, ok := v.(float64)
-		if s, isString := v.(string); isString {
-			_, err := fmt.Sscanf(s, "%g", &f)
-			ok = err == nil
-		}
-		if !ok || f < 0 || f > 65535 {
-			return 0, false
-		}
-		return uint16(f), true
-	}
-	cols, ok1 := num(m.Cols)
-	rows, ok2 := num(m.Rows)
+	cols, ok1 := resizeSize(m.Cols)
+	rows, ok2 := resizeSize(m.Rows)
 	return rows, cols, ok1 && ok2
 }
 
@@ -98,6 +89,12 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	// A shell that stops reading fills the pty, and a write to it would block for good: when the
+	// page is gone (ctx ends), the write is cut short so that the teardown below can run.
+	go func() {
+		<-ctx.Done()
+		ptmx.SetWriteDeadline(time.Now())
+	}()
 	pumped := make(chan struct{})
 	go func() { // terminal output to the page, until the shell ends
 		defer close(pumped)
@@ -106,6 +103,7 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 			n, err := ptmx.Read(buf)
 			if n > 0 {
 				if werr := c.Write(ctx, websocket.MessageBinary, buf[:n]); werr != nil {
+					cancel()
 					return
 				}
 			}
@@ -127,6 +125,7 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 				err := c.Ping(pctx)
 				stop()
 				if err != nil {
+					cancel()
 					c.CloseNow()
 					return
 				}
@@ -150,6 +149,7 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 		switch kind {
 		case websocket.MessageBinary:
 			e.Life.Touch()
+			ptmx.SetWriteDeadline(time.Now().Add(e.cfg.WriteTimeout))
 			if _, err := ptmx.Write(data); err != nil {
 				return
 			}
@@ -159,4 +159,32 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+// resizeSize reads a terminal size sent as a number or as a whole decimal integer in a string, like
+// Python's int("100"): "100px" is not one.
+func resizeSize(v any) (uint16, bool) {
+	var f float64
+	switch v := v.(type) {
+	case float64:
+		f = v
+	case string:
+		n, err := strconv.Atoi(strings.TrimSpace(v))
+		if err != nil {
+			return 0, false
+		}
+		f = float64(n)
+	default:
+		return 0, false
+	}
+	if f < 0 || f > 65535 {
+		return 0, false
+	}
+	return uint16(f), true
+}
+
+// resizeNumber says whether a size given as a string is accepted.
+func resizeNumber(v string) bool {
+	_, ok := resizeSize(v)
+	return ok
 }

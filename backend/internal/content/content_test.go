@@ -68,6 +68,15 @@ func TestCheck(t *testing.T) {
 	refused(t, Manifest{Format: float64(1)}, "0.13.0", node)
 	refused(t, pack(map[string]any{"format": true}), "0.13.0", node)
 	refused(t, pack(map[string]any{"contentVersion": "latest"}), "0.13.0", node)
+
+	// "requires" is an object or nothing: a list with requirements in it must not let a pack through.
+	refused(t, pack(map[string]any{"requires": []any{map[string]any{"lab": "99.0.0"}}}), "0.13.0", node)
+	refused(t, pack(map[string]any{"requires": "lab 99.0.0"}), "0.13.0", node)
+	for _, nothing := range []any{nil, []any{}, "", false, float64(0)} {
+		if err := Check(pack(map[string]any{"requires": nothing}), "0.1.0", "anything", Formats); err != nil {
+			t.Errorf("requires %v: %v", nothing, err)
+		}
+	}
 }
 
 func TestLoadAndVerify(t *testing.T) {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/theomerkaratas/kubedrill/backend/internal/proc"
 	"github.com/theomerkaratas/kubedrill/backend/internal/textutil"
 	"os"
 	"os/exec"
@@ -83,13 +84,10 @@ func runLocked(script, lib string, timeout time.Duration) Result {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var out bytes.Buffer
-	cmd := exec.CommandContext(ctx, "bash", "-c", `source "$1"; source "$2"`, "check", lib, script)
+	cmd := exec.Command("bash", "-c", `source "$1"; source "$2"`, "check", lib, script)
 	cmd.Stdout, cmd.Stderr = &out, &out // one pipe, as 2>&1
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	cmd.WaitDelay = 5 * time.Second // grandchildren that kept the pipe open
 
-	err := cmd.Run()
+	err := proc.Run(ctx, cmd)
 	if ctx.Err() != nil {
 		return failure("check.sh timed out after %ds", int(timeout.Seconds()))
 	}

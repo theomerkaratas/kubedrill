@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -96,7 +97,16 @@ func credentials(w http.ResponseWriter, r *http.Request) (email, password string
 		Password *string `json:"password"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
-	if err := dec.Decode(&body); err != nil {
+	err := dec.Decode(&body)
+	if err == nil {
+		// Nothing but whitespace may follow the document, as when the whole body was parsed at once.
+		if _, err = dec.Token(); err == io.EOF {
+			err = nil
+		} else if err == nil {
+			err = errors.New("trailing data after the JSON document")
+		}
+	}
+	if err != nil {
 		var big *http.MaxBytesError
 		return "", "", false, errors.As(err, &big)
 	}

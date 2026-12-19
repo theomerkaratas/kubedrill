@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/theomerkaratas/kubedrill/backend/internal/paths"
@@ -230,6 +231,8 @@ type Lifecycle struct {
 	changed   chan struct{} // replaced on every change; wakes the log streams
 
 	tasks sync.WaitGroup
+
+	joined atomic.Int32 // callers that came back to a setup that was already running; for tests
 }
 
 func NewLifecycle(base context.Context, hooks Hooks, opts Options) *Lifecycle {
@@ -401,10 +404,29 @@ func (l *Lifecycle) Acquire(lease string) {
 	l.mu.Lock()
 	l.leases[lease] = l.now().Add(l.ttl)
 	l.discard = false
-	wake := l.state == "stopped" && !l.Locked()
+	// While an operation runs, whoever ends it wakes the cluster if somebody is waiting for it.
+	wake := !l.Locked() && l.reserveWakeLocked()
+	l.mu.Unlock()
 	if wake {
-		l.setStateLocked("starting", "Starting the cluster", nil)
+		l.Spawn(l.Wake)
 	}
+}
+
+// reserveWakeLocked turns a stopped cluster that somebody is waiting for into a starting one,
+// and says whether the caller is the one to start it. The transition is what makes it happen once.
+func (l *Lifecycle) reserveWakeLocked() bool {
+	if l.state != "stopped" {
+		return false
+	}
+	l.setStateLocked("starting", "Starting the cluster", nil)
+	return true
+}
+
+// WakeIfWaiting starts a stopped cluster if a tab holds a lease on it. For whoever has just given
+// up the operation lock after leaving the cluster stopped: a lease taken meanwhile could not wake it.
+func (l *Lifecycle) WakeIfWaiting() {
+	l.mu.Lock()
+	wake := l.inUseLocked() && l.reserveWakeLocked()
 	l.mu.Unlock()
 	if wake {
 		l.Spawn(l.Wake)
@@ -464,37 +486,51 @@ func (l *Lifecycle) Wake() {
 	l.SetState("ready", "")
 }
 
-// Tick stops or deletes the cluster if it is idle. Returns true if it did.
-func (l *Lifecycle) Tick(ctx context.Context) bool {
-	l.mu.Lock()
+// idleLocked says whether the cluster has been left alone long enough to be put away.
+func (l *Lifecycle) idleLocked() bool {
 	idle := l.state == "ready"
 	if l.discard {
 		idle = idle || l.state == "stopped" || l.state == "error"
 	}
-	if !idle || l.Locked() || l.inUseLocked() || l.now().Before(l.stopAfter) {
-		l.mu.Unlock()
+	return idle && !l.inUseLocked() && !l.now().Before(l.stopAfter)
+}
+
+// Tick stops or deletes the cluster if it is idle. Returns true if it did.
+func (l *Lifecycle) Tick(ctx context.Context) bool {
+	l.mu.Lock()
+	idle := l.idleLocked() && !l.Locked()
+	l.mu.Unlock()
+	if !idle {
 		return false
 	}
-	l.mu.Unlock()
-
 	release := l.CheckGuard()
 	if release == nil { // an answer is being checked right now
 		l.Touch()
 		return false
 	}
+	defer release()
+	// Without waiting: whoever holds the lock is doing something to the cluster, so it isn't idle.
+	if !l.TryLock() {
+		return false
+	}
+	// A lease may have come, or a setup have run, since the first look. Decide again, holding the lock.
 	l.mu.Lock()
+	if !l.idleLocked() {
+		l.mu.Unlock()
+		l.Unlock()
+		return false
+	}
 	del := l.discard
 	l.discard = false
+	if del {
+		l.setStateLocked("stopping", "Deleting the environment of the scenario you left", nil)
+	} else {
+		l.setStateLocked("stopping", "No scenario or exam is open", nil)
+	}
 	l.mu.Unlock()
 
 	acted := func() bool {
-		l.Lock()
 		defer l.Unlock()
-		if del {
-			l.SetState("stopping", "Deleting the environment of the scenario you left")
-		} else {
-			l.SetState("stopping", "No scenario or exam is open")
-		}
 		var err error
 		verb := "stop"
 		if del {
@@ -514,14 +550,10 @@ func (l *Lifecycle) Tick(ctx context.Context) bool {
 		}
 		return true
 	}()
-	release()
-	if !acted {
-		return false
+	if acted {
+		l.WakeIfWaiting() // somebody opened a scenario in the meantime
 	}
-	if l.State() == "stopped" && l.InUse() { // somebody opened a scenario in the meantime
-		l.Spawn(l.Wake)
-	}
-	return true
+	return acted
 }
 
 // warm replaces the cluster that was just deleted. Called with the lock held.
@@ -556,10 +588,10 @@ func (l *Lifecycle) Prepare(ctx context.Context, qid string, info Job, work func
 	l.mu.Lock()
 	if run := l.setup; run != nil && run.id == qid {
 		l.mu.Unlock()
+		l.joined.Add(1)
 		return l.await(ctx, run)
 	}
-	if l.state == "stopped" && !l.Locked() {
-		l.setStateLocked("starting", "Starting the cluster", nil)
+	if !l.Locked() && l.reserveWakeLocked() {
 		l.mu.Unlock()
 		l.Spawn(l.Wake)
 		return nil, false, nil

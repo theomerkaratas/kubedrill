@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"time"
@@ -71,9 +72,12 @@ func (e *Env) prepare(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusNotFound, outcome{false, "This question has no setup.sh"})
 	case busy:
 		reply(w, http.StatusConflict, outcome{false, "The environment is busy or not ready"})
-	case err != nil:
+	case err != nil && r.Context().Err() != nil:
 		// The page gave up waiting. The setup carries on without it.
 		reply(w, http.StatusServiceUnavailable, outcome{false, err.Error()})
+	case err != nil:
+		fmt.Fprintf(os.Stderr, "setup of %s: %v\n", id, err)
+		reply(w, http.StatusInternalServerError, outcome{false, err.Error()})
 	default:
 		reply(w, http.StatusOK, outcome{res.OK, res.Output})
 	}
@@ -84,7 +88,13 @@ func (e *Env) prepareParallel(w http.ResponseWriter, r *http.Request) {
 		IDs []any `json:"ids"`
 	}
 	bad := func() { reply(w, http.StatusBadRequest, outcome{false, `Expected {"ids": [...]}`}) }
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil || body.IDs == nil {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	// One document, and nothing but whitespace after it.
+	if err := dec.Decode(&body); err != nil || body.IDs == nil {
+		bad()
+		return
+	}
+	if _, err := dec.Token(); err != io.EOF {
 		bad()
 		return
 	}

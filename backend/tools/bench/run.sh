@@ -5,6 +5,9 @@
 #   bash backend/tools/bench/run.sh <label> <container> <k6 script> [k6 args...]
 #
 # The container must publish its port 8000 on $PORT (default 58000). Needs k6 and docker.
+# The checker workload needs a question that passes without a cluster: run the checker image with
+#   -v "$PWD/backend/tools/bench/questions:/questions:ro" -v <volume>:/run/dind
+# The run fails if any request fails or any check() of the workload does.
 set -euo pipefail
 label=$1 container=$2 script=$3
 shift 3
@@ -30,6 +33,11 @@ for line in open(f"{out}/stats"):
     mem.append(float(n[1]) * {"B": 1/2**20, "KiB": 1/1024, "MiB": 1, "GiB": 1024}[n[2]])
 busy = [c for c in cpu if c > 1] or cpu
 fails = m.get("http_req_failed", {}).get("value", 0)
+checks = m.get("checks", {})
+bad_checks = checks.get("fails", 0)
 print(f"{label:<22} {m['http_reqs']['rate']:>8.0f} req/s  p50 {d['med']:>7.1f} ms  p95 {d['p(95)']:>7.1f} ms  p99 {d['p(99)']:>7.1f} ms  "
-      f"cpu avg {sum(busy)/len(busy):>5.0f}% max {max(cpu):>4.0f}%  mem max {max(mem):>6.1f} MiB  failed {fails*100:.2f}%")
+      f"cpu avg {sum(busy)/len(busy):>5.0f}% max {max(cpu):>4.0f}%  mem max {max(mem):>6.1f} MiB  failed {fails*100:.2f}%  "
+      f"checks failed {bad_checks}/{checks.get('passes', 0) + bad_checks}")
+if fails or bad_checks:
+    sys.exit(f"{label}: the workload did not get the answers it expects, so these numbers are not a measure of the service")
 PY

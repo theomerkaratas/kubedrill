@@ -10,6 +10,7 @@ COPY backend/cmd/env ./cmd/env
 COPY backend/internal/env ./internal/env
 COPY backend/internal/content ./internal/content
 COPY backend/internal/paths ./internal/paths
+COPY backend/internal/proc ./internal/proc
 COPY backend/internal/textutil ./internal/textutil
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /env ./cmd/env
 

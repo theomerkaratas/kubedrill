@@ -6,6 +6,7 @@ RUN go mod download
 COPY backend/cmd/checker ./cmd/checker
 COPY backend/internal/checker ./internal/checker
 COPY backend/internal/paths ./internal/paths
+COPY backend/internal/proc ./internal/proc
 COPY backend/internal/textutil ./internal/textutil
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /checker ./cmd/checker
 

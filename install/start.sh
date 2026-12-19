@@ -50,11 +50,13 @@ ensure_env() {
 }
 
 env_status() {
-  # The env image has no Python: busybox wget asks the API, and sed picks the two fields out of the JSON.
+  # The env image has no Python: busybox wget asks the API, and sed picks the state and the detail
+  # out of the start of the JSON ({"state":"...","detail":"...",...}). The detail is a JSON string:
+  # its escaped quotes and backslashes are turned back.
   local json
   json="$(compose exec -T env wget -qO- -T 5 http://localhost:8000/api/env/status 2>/dev/null)" || { echo "starting"; return; }
-  printf '%s %s\n' "$(printf '%s' "$json" | sed -n 's/.*"state":"\([^"]*\)".*/\1/p')" \
-    "$(printf '%s' "$json" | sed -n 's/.*"detail":"\([^"]*\)".*/\1/p')"
+  printf '%s\n' "$json" | sed -n 's/^{"state":"\([^"]*\)","detail":"\(\(\\.\|[^"\\]\)*\)".*/\1 \2/p' |
+    sed 's/\\\\/@@BACKSLASH@@/g; s/\\"/"/g; s/@@BACKSLASH@@/\\/g'
 }
 
 up() {

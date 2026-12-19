@@ -23,6 +23,13 @@ type fixture struct {
 	checking                     atomic.Bool
 	startErr, spareErr, pauseErr error
 	stopHook                     func()
+	startHold                    chan struct{} // while set, a start waits for it to be closed
+}
+
+// holdStart makes the next start wait, so that a test can look at the cluster while it is starting.
+func (f *fixture) holdStart() chan struct{} {
+	f.startHold = make(chan struct{})
+	return f.startHold
 }
 
 func (f *fixture) call(name string) {
@@ -51,6 +58,9 @@ func newFixture(t *testing.T) *fixture {
 			return nil
 		},
 		StartCluster: func(context.Context) error {
+			if h := f.startHold; h != nil {
+				<-h
+			}
 			f.call("start")
 			return f.startErr
 		},
@@ -436,7 +446,9 @@ func TestComingBackDuringASetupWaitsForIt(t *testing.T) {
 		v, _, _ := f.life.Prepare(context.Background(), "a-1-x", nil, work)
 		again <- v
 	}()
-	time.Sleep(20 * time.Millisecond)
+	for f.life.joined.Load() == 0 { // the second caller is waiting on the first's run
+		time.Sleep(time.Millisecond)
+	}
 	cancelFirst()
 	close(finish)
 	if v := <-again; v != "done" || runs.Load() != 1 {
@@ -470,8 +482,10 @@ func (f *fixture) stopped() {
 func TestOpeningAScenarioStartsTheCluster(t *testing.T) {
 	f := newFixture(t)
 	f.stopped()
+	hold := f.holdStart()
 	f.life.Acquire("tab")
 	f.state("starting")
+	close(hold)
 	f.life.Wait()
 	f.expect("start")
 	f.state("ready")
@@ -480,12 +494,14 @@ func TestOpeningAScenarioStartsTheCluster(t *testing.T) {
 func TestPrepareOnAStoppedClusterStartsItAndAsksForARetry(t *testing.T) {
 	f := newFixture(t)
 	f.stopped()
+	hold := f.holdStart()
 	_, ok, _ := f.life.Prepare(context.Background(), "a-1-x", nil, func() (any, error) {
 		t.Error("must not run yet")
 		return nil, nil
 	})
 	f.is(ok, false, "ok")
 	f.state("starting")
+	close(hold)
 	f.life.Wait()
 	f.state("ready")
 }
@@ -732,4 +748,35 @@ func TestExplainTimeout(t *testing.T) {
 	if !strings.Contains(ExplainTimeout("timed out after 40s"), "did not answer") {
 		t.Error("api not answering")
 	}
+}
+
+// A lease that comes after the idle check must keep the cluster, deleted or stopped.
+func TestALeaseTakenBeforeTheStopKeepsTheCluster(t *testing.T) {
+	f := newFixture(t)
+	f.life.Acquire("tab")
+	f.life.Release("tab", true, false) // discard
+	f.advance(31)
+	f.stopHook = func() { t.Error("stopped") }
+	// the idle check passes, then a tab comes back before Tick holds the lock: the guard hook runs between
+	f.life.CheckGuard = func() func() {
+		f.life.Acquire("tab2")
+		return func() {}
+	}
+	f.is(f.tick(), false, "a lease came meanwhile")
+	f.expect()
+	f.state("ready")
+}
+
+// A tab that arrives while the cluster is stopped starts it once, however Tick and Acquire interleave.
+func TestAStoppedClusterIsWokenOnce(t *testing.T) {
+	f := newFixture(t)
+	f.stopped()
+	hold := f.holdStart()
+	f.life.Acquire("a")
+	f.life.Acquire("b")
+	f.life.WakeIfWaiting()
+	f.state("starting")
+	close(hold)
+	f.life.Wait()
+	f.expect("start")
 }

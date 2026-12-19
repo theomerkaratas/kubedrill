@@ -1,6 +1,7 @@
 package env
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"io"
@@ -411,7 +412,10 @@ func TestEventStream(t *testing.T) {
 	l := newLab(t)
 	l.Life.SetState("ready", "")
 	s := serve(t, l)
-	res, err := http.Get(s.URL + "/api/env/events")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", s.URL+"/api/env/events", nil)
+	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -419,13 +423,24 @@ func TestEventStream(t *testing.T) {
 	if res.Header.Get("Content-Type") != "text/event-stream" || res.Header.Get("X-Accel-Buffering") != "no" || res.Header.Get("Cache-Control") != "no-store" {
 		t.Fatal(res.Header)
 	}
+	// Frames end at a blank line, wherever the reads happen to stop; ": " lines are comments.
+	frames := bufio.NewReader(res.Body)
 	read := func() string {
-		buf := make([]byte, 65536)
-		n, err := res.Body.Read(buf)
-		if err != nil {
-			t.Fatal(err)
+		var frame strings.Builder
+		for {
+			line, err := frames.ReadString('\n')
+			if err != nil {
+				t.Fatalf("%v (so far %q)", err, frame.String())
+			}
+			frame.WriteString(line)
+			if line == "\n" {
+				if strings.HasPrefix(frame.String(), ":") {
+					frame.Reset()
+					continue
+				}
+				return frame.String()
+			}
 		}
-		return string(buf[:n])
 	}
 	if first := read(); !strings.HasPrefix(first, "data: {") || !strings.HasSuffix(first, "\n\n") || !strings.Contains(first, `"state":"ready"`) {
 		t.Fatalf("%q", first)
@@ -511,7 +526,7 @@ func TestTerminalKillsTheShellWhenThePageLeaves(t *testing.T) {
 	l := newLab(t)
 	l.Life.SetState("ready", "")
 	pidFile := filepath.Join(t.TempDir(), "pid")
-	l.cfg.Terminal = func() *exec.Cmd { return exec.Command("sh", "-c", "echo $$ > "+pidFile+"; exec cat") }
+	l.cfg.Terminal = func() *exec.Cmd { return exec.Command("sh", "-c", `echo $$ > "$1"; exec cat`, "sh", pidFile) }
 	s := serve(t, l)
 	c := dial(t, s)
 	var data []byte
@@ -605,7 +620,7 @@ func TestExec(t *testing.T) {
 	if code, out := Exec(ctx, 10*time.Second, nil, "sh", "-c", `printf 'a\377b'`); code != 0 || out != "a\uFFFDb" {
 		t.Errorf("invalid bytes: %d %q", code, out)
 	}
-	if code, _ := Exec(ctx, 10*time.Second, nil, "definitely-not-a-command"); code != 127 {
+	if code, _ := Exec(ctx, 10*time.Second, nil, "definitely-not-a-command"); code != NotStarted {
 		t.Errorf("missing command: %d", code)
 	}
 	if code, out := Exec(ctx, 10*time.Second, nil, "cat"); code != 0 || out != "" {
@@ -614,9 +629,9 @@ func TestExec(t *testing.T) {
 }
 
 func TestExecTimeoutKillsTheWholeGroup(t *testing.T) {
-	marker := filepath.Join(t.TempDir(), "survivor")
+	marker := filepath.Join(t.TempDir(), "survivor with spaces")
 	started := time.Now()
-	code, out := Exec(context.Background(), 500*time.Millisecond, nil, "sh", "-c", "(sleep 2; touch "+marker+") & sleep 30")
+	code, out := Exec(context.Background(), 500*time.Millisecond, nil, "sh", "-c", `(sleep 2; touch "$1") & sleep 30`, "sh", marker)
 	if code != 124 || !strings.HasPrefix(out, "timed out after") {
 		t.Fatalf("%d %q", code, out)
 	}
@@ -626,5 +641,26 @@ func TestExecTimeoutKillsTheWholeGroup(t *testing.T) {
 	time.Sleep(2500 * time.Millisecond)
 	if exists(marker) {
 		t.Fatal("a child survived the timeout")
+	}
+}
+
+func TestExecTimeoutKillsWhatOutlivesTheShell(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "survivor with spaces")
+	code, _ := Exec(context.Background(), 500*time.Millisecond, nil, "sh", "-c", `(sleep 2; touch "$1") & echo started`, "sh", marker)
+	if code != 124 {
+		t.Fatalf("code %d", code)
+	}
+	time.Sleep(2500 * time.Millisecond)
+	if exists(marker) {
+		t.Fatal("a child survived the timeout")
+	}
+}
+
+func TestResizeNumbersAreWholeIntegers(t *testing.T) {
+	for in, ok := range map[string]bool{"100": true, " 100 ": true, "100px": false, "": false, "1e2": false, "-1": false, "70000": false} {
+		got := resizeNumber(in)
+		if got != ok {
+			t.Errorf("%q: %v", in, got)
+		}
 	}
 }

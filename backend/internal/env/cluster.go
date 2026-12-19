@@ -30,6 +30,8 @@ type Config struct {
 
 	// MaxTerminals: every terminal is a `docker exec bash` in the control plane, so there is a ceiling.
 	MaxTerminals int
+	// WriteTimeout is how long keystrokes may wait for a shell that doesn't read them.
+	WriteTimeout time.Duration
 	SetupTimeout time.Duration
 	// Terminal returns the command that is a terminal. Tests replace it.
 	Terminal func() *exec.Cmd
@@ -39,7 +41,7 @@ type Config struct {
 func Defaults(nodeImage string) Config {
 	return Config{NodeImage: nodeImage, Cluster: "cka", Questions: "/questions", LabDir: "/lab",
 		MarkerDir: "/var/lib/docker", CheckLock: "/run/dind/kubedrill-check.lock",
-		APIPollGap: 3 * time.Second, MaxTerminals: 8, SetupTimeout: 600 * time.Second}
+		APIPollGap: 3 * time.Second, MaxTerminals: 8, WriteTimeout: 30 * time.Second, SetupTimeout: 600 * time.Second}
 }
 
 // Env is the lab cluster and what is done to it.
@@ -363,11 +365,15 @@ func (e *Env) verifyContent() error {
 
 // Boot brings the cluster to where the markers say it was, or creates it.
 func (e *Env) Boot(ctx context.Context) {
-	e.Life.Lock()
-	defer e.Life.Unlock()
-	if err := e.boot(ctx); err != nil {
-		e.Life.SetState("error", err.Error())
-	}
+	func() {
+		e.Life.Lock()
+		defer e.Life.Unlock()
+		if err := e.boot(ctx); err != nil {
+			e.Life.SetState("error", err.Error())
+		}
+	}()
+	// A lease that came while the lock was held could not wake the cluster.
+	e.Life.WakeIfWaiting()
 }
 
 func (e *Env) boot(ctx context.Context) error {
@@ -407,9 +413,6 @@ func (e *Env) boot(ctx context.Context) error {
 			}
 		}
 		e.Life.SetState("stopped", away[0])
-		if e.Life.InUse() {
-			e.Life.Spawn(e.Life.Wake)
-		}
 		return nil
 	}
 

@@ -2,11 +2,13 @@ package auth
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -88,6 +90,9 @@ func TestRejectsBadInputWithoutDatabase(t *testing.T) {
 		{"/api/auth/signin", `{"email":"a@b"}`, 400},
 		{"/api/auth/signin", `{"email":"` + strings.Repeat("a", 252) + `@b.c","password":"x"}`, 400},
 		{"/api/auth/signin", `{"email":"a@b","password":"` + strings.Repeat("x", 20000) + `"}`, 413},
+		{"/api/auth/signup", `{"email":"a@b","password":"password1"} garbage`, 400},
+		{"/api/auth/signup", `{"email":"a@b","password":"password1"}{}`, 400},
+		{"/api/auth/signup", `{"email":"a@b","password":"short"}   ` + strings.Repeat(" ", 20000), 413},
 	} {
 		rec := post(h, c.path, c.body)
 		if rec.Code != c.status {
@@ -123,12 +128,27 @@ func TestFlowWithPostgres(t *testing.T) {
 		t.Skip("TEST_DATABASE_URL is not set")
 	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, url)
+	// The test works in a schema of its own, so a database with real accounts is left alone.
+	schema := fmt.Sprintf("kubedrill_test_%d", time.Now().UnixNano())
+	admin, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close()
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	db.Exec(ctx, "DROP TABLE IF EXISTS sessions, users")
 	srv, err := New(ctx, db)
 	if err != nil {
 		t.Fatal(err)

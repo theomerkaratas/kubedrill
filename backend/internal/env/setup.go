@@ -44,6 +44,9 @@ func (e *Env) Prepare(ctx context.Context, qid string) (res PrepareResult, found
 		started := time.Now()
 		e.Life.Step(resetStep)
 		code, out := e.run(e.base, e.cfg.SetupTimeout, nil, "bash", "-c", resetNodes)
+		if code == NotStarted {
+			return nil, fmt.Errorf("could not start the node reset: %s", out)
+		}
 		if code != 124 {
 			e.Life.Step("Running the setup script")
 			resetOut := out
@@ -119,7 +122,9 @@ func (e *Env) PrepareParallel(ctx context.Context, ids []string) (done []string,
 
 	work := func() (any, error) {
 		e.Life.Step(resetStep)
-		e.run(e.base, e.cfg.SetupTimeout, nil, "bash", "-c", resetNodes)
+		if code, out := e.run(e.base, e.cfg.SetupTimeout, nil, "bash", "-c", resetNodes); code == NotStarted {
+			return nil, fmt.Errorf("could not start the node reset: %s", out)
+		}
 		slots := make(chan struct{}, ParallelSetups)
 		finished := make([]bool, len(scripts))
 		var wg sync.WaitGroup

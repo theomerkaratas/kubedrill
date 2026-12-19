@@ -165,3 +165,16 @@ func TestHTTP(t *testing.T) {
 		}
 	}
 }
+
+// The script ends at once; something it started keeps the output open past the deadline.
+func TestTimeoutKillsWhatOutlivesTheScript(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "survivor")
+	r := fixture(t, "(sleep 2; touch "+marker+") &\n", 500*time.Millisecond)
+	if r.Passed || !strings.HasPrefix(r.Error, "check.sh timed out after") {
+		t.Fatalf("%+v", r)
+	}
+	time.Sleep(2500 * time.Millisecond)
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("a background process of the check survived the timeout")
+	}
+}

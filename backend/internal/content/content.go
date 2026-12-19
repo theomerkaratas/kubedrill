@@ -103,7 +103,10 @@ func Check(m Manifest, labVersion, nodeImage string, formats []int) error {
 		return fmt.Errorf("Questions %s use format %d, which this lab (%s) no longer runs (format %s). Use a newer questions pack.",
 			version, int(format), labVersion, strings.Join(want, ", "))
 	}
-	requires, _ := m.Requires.(map[string]any)
+	requires, err := requiresObject(m.Requires)
+	if err != nil {
+		return err
+	}
 	if oldest, present := requires["lab"]; present && oldest != nil {
 		need, err := versionTuple(oldest)
 		if err != nil {
@@ -132,6 +135,34 @@ func Check(m Manifest, labVersion, nodeImage string, formats []int) error {
 		}
 	}
 	return nil
+}
+
+// requiresObject is the "requires" of a manifest: an object, or nothing at all. Like the Python
+// `manifest.get("requires") or {}`, null, false, 0, "" and [] count as nothing.
+func requiresObject(v any) (map[string]any, error) {
+	switch v := v.(type) {
+	case nil:
+		return nil, nil
+	case map[string]any:
+		return v, nil
+	case bool:
+		if !v {
+			return nil, nil
+		}
+	case float64:
+		if v == 0 {
+			return nil, nil
+		}
+	case string:
+		if v == "" {
+			return nil, nil
+		}
+	case []any:
+		if len(v) == 0 {
+			return nil, nil
+		}
+	}
+	return nil, errors.New("The questions pack's \"requires\" is not an object.")
 }
 
 // Verify returns the manifest of the pack in root, after checking it.

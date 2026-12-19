@@ -5,10 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/theomerkaratas/kubedrill/backend/internal/proc"
 	"os/exec"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -56,24 +56,19 @@ func (w *lineWriter) finish() string {
 	return string(bytes.Runes(w.all.Bytes())) // invalid bytes become U+FFFD
 }
 
+// NotStarted is the exit code of a command that could not be started at all (no such program, no
+// process left), which is different from one that ran and failed, even with code 127.
+const NotStarted = -1000
+
 // Exec is the Runner that starts real processes, each in a session of its own.
 func Exec(ctx context.Context, timeout time.Duration, onLine func(string), name string, args ...string) (int, string) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, name, args...) // stdin is /dev/null
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	cmd.Cancel = func() error {
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return nil // it exited just as the time ran out
-		}
-		return err
-	}
-	cmd.WaitDelay = 5 * time.Second // what holds the pipe open after the group is gone
+	cmd := exec.Command(name, args...) // stdin is /dev/null
 	out := &lineWriter{onLine: onLine}
 	cmd.Stdout, cmd.Stderr = out, out // one pipe, as 2>&1
 
-	err := cmd.Run()
+	err := proc.Run(ctx, cmd)
 	text := out.finish()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return 124, fmt.Sprintf("timed out after %ds", int(timeout.Seconds()))
@@ -87,7 +82,7 @@ func Exec(ctx context.Context, timeout time.Duration, onLine func(string), name 
 		return 0, text
 	case errors.As(err, &exit):
 		return exit.ExitCode(), text
-	default: // it did not start: say so, as a shell would
-		return 127, err.Error()
+	default:
+		return NotStarted, err.Error()
 	}
 }

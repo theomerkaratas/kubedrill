@@ -1,4 +1,6 @@
 // k6 workload for the checker:  BASE=http://localhost:8000 ID=pods-01-ok k6 run bench/checker.js
+// The checker container needs a questions volume with a check that passes without a cluster: mount
+// bench/questions, which has pods-01-ok, as /questions (`-v $PWD/backend/tools/bench/questions:/questions:ro`).
 // Each request starts bash, sources lib.sh and check.sh, and parses its output: process start-up
 // dominates, so this measures the service's overhead around a check, not a check against a cluster.
 import http from 'k6/http';

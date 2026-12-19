@@ -86,18 +86,41 @@ func (s session) terminal() *websocket.Conn {
 	return c
 }
 
-// readUntil returns once the output contains want.
-func readUntil(c *websocket.Conn, want string, timeout time.Duration) {
+// tryReadUntil returns once the output contains want.
+func tryReadUntil(c *websocket.Conn, want string, timeout time.Duration) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var got strings.Builder
 	for !strings.Contains(got.String(), want) {
 		_, data, err := c.Read(ctx)
 		if err != nil {
-			panic(fmt.Sprintf("waiting for %q (got %q): %v", want, got.String(), err))
+			return fmt.Errorf("waiting for %q (got %q): %w", want, got.String(), err)
 		}
 		got.Write(data)
 	}
+	return nil
+}
+
+func readUntil(c *websocket.Conn, want string, timeout time.Duration) {
+	must(tryReadUntil(c, want, timeout))
+}
+
+// shell opens a terminal and waits for its prompt. The service frees the slot of a terminal that was
+// just closed a moment after the close, so a refusal for being full (1013) is tried again for a while.
+func (s session) shell() *websocket.Conn {
+	var err error
+	for range 50 {
+		c := s.terminal()
+		if err = tryReadUntil(c, "#", 30*time.Second); err == nil {
+			return c
+		}
+		c.CloseNow()
+		if websocket.CloseStatus(err) != websocket.StatusTryAgainLater {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	panic(err)
 }
 
 func main() {
@@ -120,8 +143,7 @@ func main() {
 	summary("check (unsolved scenario)", checks)
 
 	// A keystroke goes to the page's socket, through env to the pty, and comes back as the tty's echo.
-	c := s.terminal()
-	readUntil(c, "#", 20*time.Second)
+	c := s.shell()
 	var echo []time.Duration
 	for i := range *echoes {
 		mark := string(rune('a' + i%26))
@@ -139,9 +161,8 @@ func main() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			c := s.terminal()
+			c := s.shell()
 			defer c.CloseNow()
-			readUntil(c, "#", 30*time.Second)
 			cmd := fmt.Sprintf("for i in $(seq %d); do kubectl get nodes -o name >/dev/null; done; echo FIN$((100+%d))\n", *loops, i)
 			must(c.Write(context.Background(), websocket.MessageBinary, []byte(cmd)))
 			readUntil(c, fmt.Sprintf("FIN%d", 100+i), 5*time.Minute)

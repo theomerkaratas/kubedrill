@@ -62,13 +62,19 @@ func main() {
 
 	httpSrv := &http.Server{Addr: ":8000", Handler: srv.Handler(),
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 120 * time.Second}
+	drained := make(chan struct{})
 	go func() {
+		defer close(drained)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		httpSrv.Shutdown(shutdown)
 	}()
 	if err := httpSrv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		db.Close()
 		log.Fatalf("auth: %v", err)
 	}
+	// ListenAndServe returns as soon as the listener is closed: wait until the requests in flight
+	// are done before the deferred db.Close takes the pool away from them.
+	<-drained
 }

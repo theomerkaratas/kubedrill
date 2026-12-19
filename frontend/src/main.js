@@ -1,4 +1,6 @@
 import './style.css';
+import './task.css';
+import './panels.css';
 import { requireUser } from './auth.js';
 import { initQuestions, onQuestionChange, setUser } from './questions.js';
 import { initTerminals } from './terminals.js';

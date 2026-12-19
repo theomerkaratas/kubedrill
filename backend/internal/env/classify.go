@@ -66,7 +66,7 @@ func (e *Env) classify(qid string) Parallel {
 		return Parallel{Reason: fmt.Sprintf("the setup script can't be read: %v", err)}
 	}
 	result := Parallel{}
-	reason := parallelVerdict(string(body))
+	reason := parallelVerdict(string(body), safeCommandOrLearn)
 	if reason == "" {
 		reason = footprintVerdict(string(body))
 	}

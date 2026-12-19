@@ -167,3 +167,25 @@ func TestFootprintVerdict(t *testing.T) {
 		}
 	}
 }
+
+// learn.sh only defines functions, so the classifier accepts it. The batching of exam setups does not:
+// it keeps the narrower rule it always had.
+func TestLearnSourceIsAcceptedOnlyByTheClassifier(t *testing.T) {
+	learn := "source /questions/_shared/learn.sh\nfresh_ns demo\nkubectl -n demo create deployment web --image=nginx\n"
+	if ParallelSafe(learn) {
+		t.Error("ParallelSafe, which batches exam setups, must not change")
+	}
+	root := questionsRoot(t, map[string]*string{"pods-01-learn": &learn})
+	if ok, reason := newClassifying(root).SetupParallelSafe("pods-01-learn"); !ok {
+		t.Errorf("a learn.sh setup in its own namespace should be safe: %s", reason)
+	}
+	for name, script := range map[string]string{
+		"a helper":     "source /questions/_shared/learn.sh\nfresh_ns demo\ngateway_crds\n",
+		"another file": "source /questions/_shared/learn.sh\nsource /questions/_shared/nodes.sh\nfresh_ns demo\n",
+		"a lookalike":  "source /questions/_shared/learn.sh.bak\nfresh_ns demo\n",
+	} {
+		if parallelVerdict(script, safeCommandOrLearn) == "" && footprintVerdict(script) == "" {
+			t.Errorf("%s must not be safe", name)
+		}
+	}
+}

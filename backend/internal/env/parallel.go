@@ -16,6 +16,9 @@ import (
 var (
 	safeCommand = regexp.MustCompile(
 		`^(source /questions/_shared/exam\.sh$|fresh_ns |fresh_dir /course/|put /course/|kubectl |helm uninstall )`)
+	// What the classifier accepts besides: learn.sh, which exam.sh sources and which only defines functions.
+	// Kept out of safeCommand so that the batching of exam setups stays as it was.
+	safeCommandOrLearn = regexp.MustCompile(`^(source /questions/_shared/learn\.sh$|` + safeCommand.String()[2:])
 	// Cluster-wide things that another question could trip over, wherever they appear.
 	unsafeAnywhere = regexp.MustCompile(`(?i)kube-system|is-default-class|globalDefault|\b(cordon|uncordon|drain|taint)\b|\bnodes?\b|kind: Node` +
 		`|CustomResourceDefinition|\bcrds?\b|APIService|apiservice|WebhookConfiguration|AdmissionPolicy` +
@@ -28,10 +31,11 @@ var (
 )
 
 // ParallelSafe says whether the setup script may run next to others.
-func ParallelSafe(script string) bool { return parallelVerdict(script) == "" }
+func ParallelSafe(script string) bool { return parallelVerdict(script, safeCommand) == "" }
 
 // parallelVerdict is "" if the setup script may run next to others, else why it must run by itself.
-func parallelVerdict(script string) string {
+// safe is what a command has to look like to be known as staying inside its own namespace.
+func parallelVerdict(script string, safe *regexp.Regexp) string {
 	steps, open := splitScript(script)
 	if len(steps) == 0 {
 		return "the setup script has no commands"
@@ -46,7 +50,7 @@ func parallelVerdict(script string) string {
 		if m := unsafeAnywhere.FindString(plain); m != "" {
 			return fmt.Sprintf("%q touches something cluster-wide (%s)", clip(command), strings.TrimSpace(m))
 		}
-		if !safeCommand.MatchString(plain) {
+		if !safe.MatchString(plain) {
 			return fmt.Sprintf("%q is not a command known to stay inside its own namespace", clip(command))
 		}
 		if strings.Contains(plain, "|") {

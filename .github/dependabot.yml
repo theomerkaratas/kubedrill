@@ -1,7 +1,7 @@
 version: 2
 
 # Weekly, one grouped pull request for minor and patch updates per ecosystem. A major
-# version (a new Node, Python or Docker release) comes on its own, so it can be judged alone.
+# version (a new Node, Go or Docker release) comes on its own, so it can be judged alone.
 # Base images are pinned by digest next to their tag: Dependabot moves both together.
 #
 # Not updated here: the kind node image (NODE_IMAGE in backend/env/Dockerfile, an ENV that
@@ -52,11 +52,11 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
-  - package-ecosystem: pip
-    directory: /backend/auth
+  - package-ecosystem: gomod
+    directory: /backend
     schedule: {interval: weekly}
     open-pull-requests-limit: 2
     groups:
-      auth:
+      backend:
         patterns: ["*"]
         update-types: [minor, patch]

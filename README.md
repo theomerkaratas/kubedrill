@@ -33,19 +33,30 @@ Open http://localhost:8081. `questions/` is mounted, so question changes show up
 | Directory | What it is |
 |---|---|
 | `frontend/` | The web app, served by nginx |
-| `backend/env/` | Owns the cluster (kind in Docker-in-Docker), prepares questions, serves the terminal, reports the cluster's CPU and RAM for the **Sessions** list |
-| `backend/checker/` | Runs a question's `check.sh`. |
-| `backend/auth/` | Sign up, sign in and sessions, stored in PostgreSQL |
+| `backend/env/`, `backend/cmd/env`, `backend/internal/env`, `backend/internal/content` | Owns the cluster (kind in Docker-in-Docker), prepares questions, serves the terminal, reports the cluster's CPU and RAM for the **Sessions** list. Written in Go; the Dockerfile, `firewall.sh` and `kind.yaml` are in `backend/env/` |
+| `backend/checker/`, `backend/cmd/checker`, `backend/internal/checker`, `backend/internal/paths` | Runs a question's `check.sh`. Written in Go; the Dockerfile is in `backend/checker/` |
+| `backend/auth/`, `backend/cmd/auth`, `backend/internal/auth` | Sign up, sign in and sessions, stored in PostgreSQL. Written in Go; the Dockerfile is in `backend/auth/` |
 | `questions/` | All scenarios, as `<exam>/<category>/<id>/` (CKA: `cka/scenarios/...` and `cka/exams/...`). Scripts shared between them are in `_shared/`. `manifest.json` says which lab the pack fits |
 | `backend/questions/` | The image the questions are published in, and the script that copies them into the volume the other services read |
-| `backend/tools/` | `lint_questions.py`, which checks a pack before release |
+| `backend/tools/` | `lint_questions.py` and the nightly scenario run (Python, development only: no image contains Python), `bench/` (k6 and Go load scripts, see below) |
 
 About half a minute after you leave a scenario, its lab cluster is deleted and a fresh one is created and paused, so the next scenario starts in seconds. While an exam is unfinished, or when a tab just stops responding, the cluster is only stopped and started again later. Tests for that and for the top bar:
 
 ```bash
 python3 -m unittest discover -s backend/env/tests
+(cd backend && go test ./...)   # the Go services; set TEST_DATABASE_URL=postgres://... to run the auth tests against a real PostgreSQL
 node --test frontend/test/*.test.mjs
 ```
+
+`backend/paths.py` and `backend/content.py` are used by the Python tools only. They mirror `internal/paths` and `internal/content`, which the services use.
+
+### One lab, one user
+
+The backend is written in Go, but it still drives **one** shared cluster. Sign-in only decides who may use the page: the env service does not know who calls it. Leases, setups, the terminal's root shell, `reset` and the check all act on that one cluster, and a scenario may break nodes, `kube-system` or the kubelet. So two people using one lab at the same time can wipe out each other's scenario, and the terminal limit (8, in `internal/env`) is a ceiling on `docker exec` processes, not a per-user quota. Run one lab per person. Several people at once needs a cluster per user or a pool of clusters leased to one user at a time; neither is built.
+
+### Load tests
+
+`backend/tools/bench/` has the k6 scripts (`auth.js`, `checker.js`, `env.js`) with `run.sh`, which also samples the container's CPU and memory, and `stack/`, which drives a running lab through its web port. They measure the services' overhead; setup, check and terminal times are dominated by Docker and kubectl.
 
 ## Add a scenario
 

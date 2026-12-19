@@ -50,11 +50,11 @@ ensure_env() {
 }
 
 env_status() {
-  compose exec -T env python3 -c '
-import json, urllib.request
-s = json.load(urllib.request.urlopen("http://localhost:8000/api/env/status", timeout=5))
-print(s["state"], s.get("detail", ""))
-' 2>/dev/null || echo "starting"
+  # The env image has no Python: busybox wget asks the API, and sed picks the two fields out of the JSON.
+  local json
+  json="$(compose exec -T env wget -qO- -T 5 http://localhost:8000/api/env/status 2>/dev/null)" || { echo "starting"; return; }
+  printf '%s %s\n' "$(printf '%s' "$json" | sed -n 's/.*"state":"\([^"]*\)".*/\1/p')" \
+    "$(printf '%s' "$json" | sed -n 's/.*"detail":"\([^"]*\)".*/\1/p')"
 }
 
 up() {

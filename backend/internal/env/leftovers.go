@@ -212,6 +212,11 @@ func (e *Env) RemoveLeftovers(ctx context.Context, qid string, l Leftovers) erro
 	return e.removeLeftovers(ctx, qid, l, true)
 }
 
+// pruneParents removes the directories above each path that are empty, up to /course, which stays. rmdir does
+// not remove a directory that has something in it (another scenario's files, the learner's), and the first
+// directory it can't remove ends the climb.
+const pruneParents = `for p in "$@"; do d=$(dirname "$p"); while [ "$d" != /course ] && [ "$d" != / ] && [ "$d" != . ] && rmdir -- "$d" 2>/dev/null; do d=$(dirname "$d"); done; done`
+
 // removeLeftovers is RemoveLeftovers, which forgets the list when forget is true and everything went well.
 func (e *Env) removeLeftovers(ctx context.Context, qid string, l Leftovers, forget bool) error {
 	if !scenarioID.MatchString(qid) {
@@ -247,6 +252,10 @@ func (e *Env) removeLeftovers(ctx context.Context, qid string, l Leftovers, forg
 		args := append([]string{"exec", e.controlPlane(), "rm", "-rf", "--"}, paths...)
 		if code, out := e.run(ctx, 60*time.Second, nil, "docker", args...); code != 0 {
 			fail("removing the files", out)
+		} else {
+			// mkdir -p, which setups use through fresh_dir and put, made the directories above them as well.
+			// What it left is empty directories, and nothing says they are anyone's but the scenarios'.
+			e.run(ctx, 30*time.Second, nil, "docker", append([]string{"exec", e.controlPlane(), "sh", "-c", pruneParents, "kd"}, paths...)...)
 		}
 	}
 

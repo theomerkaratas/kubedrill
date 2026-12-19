@@ -1,15 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { createProgress, useProgress } from '../src/progress.js';
+
+// Sessions are kept by progress.js: here on an in-memory storage, with the API unreachable.
 const store = new Map();
-globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
-const { usage, setSessionsKey, visitTopic, noteSolved, noteAnswer, addExam, sessions } = await import('../src/sessions.js');
+const storage = {
+  get length() { return store.size; },
+  key: (i) => [...store.keys()][i] ?? null,
+  getItem: (k) => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+};
+globalThis.localStorage = storage;
+const offline = async () => { throw new TypeError('network'); };
+async function signIn(id) {
+  const p = createProgress({ storage, fetch: offline, timers: { set: () => 0, clear: () => {} } });
+  useProgress(p);
+  await p.load({ id });
+  resetSessions();
+}
+const { usage, resetSessions, visitTopic, noteSolved, noteAnswer, addExam, sessions } = await import('../src/sessions.js');
 
 const topic = (id, ids) => ({ id, examKey: 'cka', exam: 'CKA', area: 'Scenarios', topic: id, ids, total: ids.length });
 let now = Date.UTC(2026, 11, 18, 12, 0);
 const realNow = Date.now;
 const at = (minutes) => { Date.now = () => now + minutes * 60000; };
-test.beforeEach(() => { store.clear(); setSessionsKey('s:test'); at(0); });
+test.beforeEach(async () => { store.clear(); await signIn('test'); at(0); });
 test.after(() => { Date.now = realNow; });
 
 test('a session counts what was solved in a topic, and its minutes', () => {
@@ -61,10 +78,12 @@ test('an exam attempt is one session, and filters pick sessions', () => {
   assert.equal(sessions({ examKey: 'kcsa' }).length, 0);
 });
 
-test('sessions of two accounts are kept apart', () => {
+test('sessions of two accounts are kept apart', async () => {
   visitTopic(topic('helm', ['a'])); noteSolved('a');
-  setSessionsKey('s:other');
+  await signIn('other');
   assert.equal(sessions().length, 0);
+  await signIn('test');
+  assert.equal(sessions().length, 1);
 });
 
 const answers = (reply) => { globalThis.fetch = async (url) => { answers.url = url; return reply(); }; };

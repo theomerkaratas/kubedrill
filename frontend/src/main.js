@@ -7,6 +7,7 @@ import { initExam, examRemaining } from './exam.js';
 import { initLimit, scenarioRemaining } from './limit.js';
 import { copyText } from './clipboard.js';
 import { initSessions } from './sessions.js';
+import { initProgress } from './progress.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -113,9 +114,12 @@ function initCopy() {
 initTheme();
 // Set when the image is built, from the VERSION file.
 if (import.meta.env.VITE_APP_VERSION) document.getElementById('brand-version').textContent = `v${import.meta.env.VITE_APP_VERSION}`;
-requireUser().then((user) => {
+requireUser().then(async (user) => {
   if (!user) return;
   setUser(user);
+  // Solved marks, results, sessions and quiz answers come from the server; this waits a few seconds
+  // at most and otherwise starts from what this browser has.
+  await initProgress(user);
   initSplitter();
   initTimer();
   initCopy();

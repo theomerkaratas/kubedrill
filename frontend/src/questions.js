@@ -2,7 +2,8 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mocks, openMock, closeMock } from './mock.js';
 import { weekdays, weekSchedule } from './schedule.js';
-import { describeAttempt, lastAttempt, noteAnswer, noteSolved, resultOf, saveResult, sessions, setSessionsKey, visitTopic } from './sessions.js';
+import { describeAttempt, lastAttempt, noteAnswer, noteSolved, resetSessions, resultOf, sessions, visitTopic } from './sessions.js';
+import { markSolved as storeSolved, savedAnswers, setAnswers, solvedSet } from './progress.js';
 
 // Questions are loaded at runtime from /questions/index.json:
 //   [{ "exam": "cka", "id": "helm-04-rollback", "title": "Helm: Roll back a broken release", "description": "..." }, ...]
@@ -64,11 +65,12 @@ export function restartScenario() {
   if (current) startTask();
 }
 
-// Solved marks are kept per account.
+// What is solved, the results, the sessions and the quiz answers are kept per account on the server
+// (progress.js). The keys below are for what belongs to this browser and its lab cluster only.
 let solvedKey = 'solved';
 export function setUser(user) {
   solvedKey = `solved:${user.id}`;
-  setSessionsKey(`${solvedKey}:sessions`);
+  resetSessions();
 }
 export const userKey = (name) => `${solvedKey}:${name}`;
 
@@ -118,14 +120,11 @@ function toggleFlag(id) {
   try { localStorage.setItem(`${solvedKey}:flags`, JSON.stringify([...flags])); } catch {}
 }
 
-function solved() {
-  try { return new Set(JSON.parse(localStorage.getItem(solvedKey)) ?? []); } catch { return new Set(); }
-}
+const solved = solvedSet;
 
 // result: { minutes, score } of this completion, shown when a finished row is clicked.
 export function markSolved(id, result) {
-  try { localStorage.setItem(solvedKey, JSON.stringify([...solved().add(id)])); } catch {}
-  if (result) saveResult(id, result);
+  storeSolved(id, result);
   noteSolved(id);
 }
 
@@ -741,14 +740,11 @@ export function openQuestion(q) {
 
 // Multiple choice. A topic is one view: Previous / Next move through its questions,
 // and the chosen answers are kept until "Start over".
-const quizKey = (c) => userKey(`quiz:${c.mobile ? c.exam.mobilePath : c.legacy}`);
 const topicsPath = (c) => (c.day ? c.exam.mobilePath : c.mobile ? c.exam.mobileTopicsPath : c.listPath);
-function quizAnswers(c) {
-  try { return JSON.parse(localStorage.getItem(quizKey(c))) ?? {}; } catch { return {}; }
-}
-function saveQuizAnswers(c, answers) {
-  try { localStorage.setItem(quizKey(c), JSON.stringify(answers)); } catch {}
-}
+const quizIds = (c) => c.items.map((item) => item.id);
+const quizAnswers = (c) => savedAnswers(quizIds(c));
+// `answers` is the whole new set of this topic's answers: one that is missing is removed.
+const saveQuizAnswers = (c, answers) => setAnswers(quizIds(c), answers);
 
 function goToQuestion(q) {
   // Replaced, not pushed: the browser's Back leaves the quiz instead of undoing each Next.

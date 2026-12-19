@@ -209,6 +209,11 @@ func (e *Env) declared(ctx context.Context, qid string) (declaredList, error) {
 // Whatever it is given, it never touches system namespaces, objects of a kind it does not know, or
 // files outside /course.
 func (e *Env) RemoveLeftovers(ctx context.Context, qid string, l Leftovers) error {
+	return e.removeLeftovers(ctx, qid, l, true)
+}
+
+// removeLeftovers is RemoveLeftovers, which forgets the list when forget is true and everything went well.
+func (e *Env) removeLeftovers(ctx context.Context, qid string, l Leftovers, forget bool) error {
 	if !scenarioID.MatchString(qid) {
 		return fmt.Errorf("%q is not a scenario id", qid)
 	}
@@ -265,20 +270,36 @@ func (e *Env) RemoveLeftovers(ctx context.Context, qid string, l Leftovers) erro
 		}
 	}
 
-	if len(errs) == 0 {
-		if code, out := e.run(ctx, 30*time.Second, nil, "docker", "exec", e.controlPlane(), "rm", "-f", "--",
-			path.Join(FootprintDir, qid)); code != 0 {
-			fail("forgetting the list", out)
+	if len(errs) == 0 && forget {
+		if err := e.forgetList(ctx, qid); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	return errors.Join(errs...)
 }
 
-// CleanScenario finds and removes what the scenario qid created. It returns what it found.
+// forgetList removes the control plane's list of what the scenario created.
+func (e *Env) forgetList(ctx context.Context, qid string) error {
+	if code, out := e.run(ctx, 30*time.Second, nil, "docker", "exec", e.controlPlane(), "rm", "-f", "--",
+		path.Join(FootprintDir, qid)); code != 0 {
+		return fmt.Errorf("forgetting the list: %s", textutil.Tail(out, 300))
+	}
+	return nil
+}
+
+// CleanScenario finds and removes what the scenario qid created, and returns when it is gone. It returns what
+// it found.
 //
 // Finding nothing, with no list on the control plane either, is an error and not a clean result: a setup
 // that created anything has recorded it, so a missing list means the recording failed or the setup never
 // got that far, and nothing says the cluster holds only what is left.
+//
+// The next setup does not start before this returns (see the invariants in lifecycle.go), so it may use the
+// same namespace: removing is not enough, the namespaces are waited for until they are gone (NamespaceWait),
+// which is also what makes sure that they are not recreated under a cleanup. What does not go away is forced
+// where that is safe (see force) and waited for again (ForceWait). Then the cluster is looked at again: only
+// if nothing the scenario created is left is the list forgotten. Anything else is an error, and the caller
+// replaces the cluster. Safe to call again after a failure.
 func (e *Env) CleanScenario(ctx context.Context, qid string) (Leftovers, error) {
 	found, listed, err := e.leftovers(ctx, qid)
 	if err != nil {
@@ -287,5 +308,25 @@ func (e *Env) CleanScenario(ctx context.Context, qid string) (Leftovers, error) 
 	if !listed && found.Empty() {
 		return found, fmt.Errorf("nothing records what %s created, so the cluster can't be said to be clean", qid)
 	}
-	return found, e.RemoveLeftovers(ctx, qid, found)
+	if err := e.removeLeftovers(ctx, qid, found, false); err != nil {
+		return found, err
+	}
+	left, err := e.awaitClean(ctx, qid, e.cfg.NamespaceWait)
+	if err != nil {
+		return found, err
+	}
+	if !left.Empty() {
+		e.Life.Step(fmt.Sprintf("Still there after %s: %s. Removing it by force", e.cfg.NamespaceWait, left))
+		if err := e.force(ctx, left); err != nil {
+			// Not fatal yet: what could not be forced may still go, and the look below says whether it did.
+			e.Life.Step(fmt.Sprintf("Could not force it: %v", err))
+		}
+		if left, err = e.awaitClean(ctx, qid, e.cfg.ForceWait); err != nil {
+			return found, err
+		}
+		if !left.Empty() {
+			return found, fmt.Errorf("%s is still there after %s and after forcing it", left, e.cfg.NamespaceWait+e.cfg.ForceWait)
+		}
+	}
+	return found, e.forgetList(ctx, qid)
 }

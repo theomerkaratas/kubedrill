@@ -5,6 +5,7 @@ package env
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -43,6 +44,12 @@ const (
 	Deleted = "Deleted. A fresh environment is created with your next scenario."
 	// How many steps the status keeps for the badge's popover.
 	logSize = 300
+	// The most a cleanup may take: it holds up the setup that comes after it. Bigger than what the hook itself
+	// waits for (see Config.NamespaceWait and ForceWait), so that the hook is the one to say what it was waiting for.
+	DefaultCleanLimit = 5 * time.Minute
+	// How long a setup waits for the check that is running before it gives up on replacing the cluster.
+	DefaultGuardWait = 90 * time.Second
+	guardPoll        = 100 * time.Millisecond
 )
 
 // The lines of a setup's output that are shown while it runs. Only what says "still
@@ -207,6 +214,12 @@ type Options struct {
 	TTL   time.Duration
 	Grace time.Duration
 	Log   func(string)
+	// CleanLimit is how long a cleanup may take in all. The hook is given a context that ends then, and what is
+	// not removed by then counts as a failure. Zero: DefaultCleanLimit.
+	CleanLimit time.Duration
+	// GuardWait is how long a setup that has to replace the cluster waits for an answer that is being checked.
+	// Zero: DefaultGuardWait.
+	GuardWait time.Duration
 }
 
 // usedScenario is a scenario whose setup started on the cluster. safe is the verdict on the script when the
@@ -235,6 +248,9 @@ type Lifecycle struct {
 	log   func(string)
 	base  context.Context // what the work that outlives a request runs under
 
+	cleanLimit time.Duration
+	guardWait  time.Duration
+
 	op chan struct{} // holding it means a start, stop, setup or reset is in progress
 
 	mu        sync.Mutex
@@ -256,6 +272,10 @@ type Lifecycle struct {
 	used      []usedScenario
 	unclean   bool
 	cleanDone chan struct{}
+	// dirty: a cleanup failed, so what the scenario that was left created may still be on the cluster. Unlike
+	// unclean (which only means the record may be incomplete) nothing may run on such a cluster: it is replaced
+	// when it is idle, or by the setup that comes next, whichever is first.
+	dirty bool
 
 	tasks sync.WaitGroup
 
@@ -277,6 +297,13 @@ func NewLifecycle(base context.Context, hooks Hooks, opts Options) *Lifecycle {
 	}
 	if l.log == nil {
 		l.log = func(string) {}
+	}
+	l.cleanLimit, l.guardWait = opts.CleanLimit, opts.GuardWait
+	if l.cleanLimit == 0 {
+		l.cleanLimit = DefaultCleanLimit
+	}
+	if l.guardWait == 0 {
+		l.guardWait = DefaultGuardWait
 	}
 	l.since = l.now()
 	// Until the first tab shows up, give the page a full TTL to load.
@@ -303,9 +330,13 @@ func NewLifecycle(base context.Context, hooks Hooks, opts Options) *Lifecycle {
 //     Prepare takes the lock through tryOp, which does not look at the cleanup, because of 2.
 //  4. A cleanup takes mu only for short moments and never takes the operation lock, so nothing that
 //     waits for it (a setup holding the lock, Lock) can wait on something that waits for them.
-//  5. If a cleanup fails, a setup fails (what it recorded may be incomplete), or a scenario that is not
-//     parallel safe ran on the cluster, it is replaced the next time a scenario is left, as before.
-//     used is emptied only by a cleanup, or when the cluster is replaced (ClusterReplaced).
+//  5. A setup that fails (what it recorded may be incomplete), or a scenario that is not parallel safe,
+//     replaces the cluster the next time a scenario is left, as before. used is emptied only by a cleanup,
+//     or when the cluster is replaced (ClusterReplaced).
+//  5b. A cleanup that fails, or that does not end within CleanLimit, makes the cluster dirty, and nothing may
+//     run on a dirty cluster: Tick replaces it as soon as it is idle, and a setup replaces it first (holding the
+//     check guard) if it is the one that comes next. Either way it is the old path: DeleteCluster and a new
+//     cluster. If that fails too, the setup fails and says so; it never runs on the dirty cluster.
 //  6. The check guard (what keeps answers from being checked while the cluster is stopped or deleted)
 //     is held until the cleanup ends: Tick hands it to the cleanup. A check that comes meanwhile gets the
 //     same "try again" as during a stop.
@@ -362,7 +393,7 @@ func (l *Lifecycle) waitForCleanup() {
 // ClusterReplaced says that the cluster is a new one: nothing that scenarios created is left on it.
 func (l *Lifecycle) ClusterReplaced() {
 	l.mu.Lock()
-	l.used, l.unclean = nil, false
+	l.used, l.unclean, l.dirty = nil, false, false
 	l.mu.Unlock()
 }
 
@@ -403,31 +434,49 @@ func (l *Lifecycle) fastLeave() []string {
 }
 
 // cleanUp removes what the scenarios created. It ends the cleanup that beginCleanupLocked started, and
-// releases the check guard that Tick handed to it.
+// releases the check guard that Tick handed to it. The hook is given a context that ends after CleanLimit,
+// so a cleanup that waits for something that never happens still ends. A cleanup that fails marks the cluster
+// dirty, which is what makes the next step replace it (see markDirtyLocked).
 func (l *Lifecycle) cleanUp(ids []string, done chan struct{}, release func()) {
 	failed := false
+	ctx, cancel := context.WithTimeout(l.base, l.cleanLimit)
 	defer func() {
+		cancel()
 		if r := recover(); r != nil {
 			l.Step(fmt.Sprintf("Cleaning up panicked: %v", r))
 			failed = true
 		}
 		l.mu.Lock()
 		l.cleanDone = nil
-		l.unclean = l.unclean || failed
 		l.touchLocked(-1) // the idle period counts from the end
+		if failed {
+			l.markDirtyLocked() // after the line above: a dirty cluster does not get an idle period
+		}
 		l.notifyLocked()
 		l.mu.Unlock()
 		close(done)
 		release()
 	}()
 	for _, id := range ids {
-		if err := l.CleanScenario(l.base, id); err != nil {
+		if err := l.CleanScenario(ctx, id); err != nil {
 			failed = true
 			l.Step(fmt.Sprintf("Could not remove everything %s created: %v", id, err))
 		}
 	}
 	if failed {
-		l.Step("The cluster is replaced the next time you leave a scenario")
+		l.Step("The cluster is replaced with a fresh one, so that nothing the scenario left is in your way")
+	}
+}
+
+// markDirtyLocked records that a cleanup failed. The cluster may hold what the scenario created, so it is
+// replaced, and not left for a scenario to find: by the setup that is waiting for the cleanup or comes next
+// (replaceDirty), or, if nobody is, by the next Tick, which is made to find the cluster idle and to be
+// deleting it (that is what leaving a scenario does) because the old path does not go through the cleanup.
+func (l *Lifecycle) markDirtyLocked() {
+	l.dirty, l.unclean = true, true
+	if !l.inUseLocked() {
+		l.discard = true
+		l.stopAfter = l.now()
 	}
 }
 
@@ -828,6 +877,7 @@ func (l *Lifecycle) PrepareFor(ctx context.Context, key string, ids []string, in
 	l.mu.Unlock()
 
 	l.Spawn(func() {
+		keepState := false // the cluster was deleted and could not be made again: the state says so
 		defer func() {
 			if r := recover(); r != nil {
 				run.err = fmt.Errorf("setup panicked: %v", r)
@@ -835,7 +885,9 @@ func (l *Lifecycle) PrepareFor(ctx context.Context, key string, ids []string, in
 			l.mu.Lock()
 			l.setup = nil
 			l.touchLocked(-1)
-			l.setStateLocked("ready", "", nil)
+			if !keepState {
+				l.setStateLocked("ready", "", nil)
+			}
 			l.mu.Unlock()
 			l.Unlock()
 			close(run.done)
@@ -844,9 +896,76 @@ func (l *Lifecycle) PrepareFor(ctx context.Context, key string, ids []string, in
 			l.Step("Waiting for what the scenario you left created to be removed")
 		}
 		l.waitForCleanup()
+		// Nothing runs on a cluster that holds what the scenario you left created (see 5b).
+		if err := l.replaceDirty(qid, ids, safe, job, &keepState); err != nil {
+			run.err = err
+			return
+		}
 		run.val, run.err = work()
 	})
 	return l.await(ctx, run)
+}
+
+// takeGuard takes the check guard, waiting for an answer that is being checked (at most GuardWait).
+func (l *Lifecycle) takeGuard() (func(), error) {
+	if l.CheckGuard == nil {
+		return func() {}, nil
+	}
+	deadline := time.Now().Add(l.guardWait)
+	for {
+		if release := l.CheckGuard(); release != nil {
+			return release, nil
+		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			return nil, errors.New("an answer is being checked, so the environment can't be replaced now. Try again in a moment")
+		}
+		time.Sleep(min(guardPoll, left))
+	}
+}
+
+// replaceDirty replaces a cluster that a failed cleanup left dirty, before the setup of ids runs on it.
+// Called holding the operation lock, after the cleanup has ended. It does what leaving a scenario does on the
+// old path (DeleteCluster, then a new cluster), holding the check guard, so no check meets the cluster
+// half way. If it can't, the setup does not run: the dirty mark stays, so the next setup tries again, and keepState is
+// set when the cluster is gone, because then the state is not "ready".
+func (l *Lifecycle) replaceDirty(key string, ids []string, safe []bool, job Job, keepState *bool) error {
+	l.mu.Lock()
+	dirty := l.dirty
+	l.mu.Unlock()
+	if !dirty {
+		return nil
+	}
+	l.Step("What the scenario you left created could not be removed, so a fresh environment is created first")
+	release, err := l.takeGuard()
+	if err != nil {
+		return err
+	}
+	defer release()
+	if l.DeleteCluster == nil || l.CreateSpare == nil {
+		return errors.New("the environment can't be replaced")
+	}
+	if err := l.DeleteCluster(l.base); err != nil {
+		l.SetState("error", fmt.Sprintf("Could not delete the cluster: %v", err))
+		*keepState = true
+		return fmt.Errorf("could not delete the cluster: %w", err)
+	}
+	l.ClusterReplaced() // nothing a scenario created is left
+	l.SetState("warming", "Creating a fresh environment for your scenario")
+	if err := l.CreateSpare(l.base); err != nil {
+		l.Step(fmt.Sprintf("Could not create it: %v", err))
+		l.SetState("stopped", Deleted)
+		*keepState = true
+		return fmt.Errorf("could not create a fresh environment: %w", err)
+	}
+	// The setup that is about to run is what is on the new cluster.
+	l.mu.Lock()
+	for i, id := range ids {
+		l.noteUsedLocked(id, safe[i])
+	}
+	l.setStateLocked("preparing", key, job)
+	l.mu.Unlock()
+	return nil
 }
 
 func (l *Lifecycle) await(ctx context.Context, run *setupRun) (any, bool, error) {

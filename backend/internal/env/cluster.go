@@ -31,6 +31,11 @@ type Config struct {
 	// MaxTerminals: every terminal is a `docker exec bash` in the control plane, so there is a ceiling.
 	MaxTerminals int
 	SetupTimeout time.Duration
+	// What cleaning up a scenario waits for (see CleanScenario): its namespaces and other objects to be gone,
+	// then, if forced, to be gone after that, checking every SettleGap.
+	NamespaceWait time.Duration
+	ForceWait     time.Duration
+	SettleGap     time.Duration
 	// Terminal returns the command that is a terminal. Tests replace it.
 	Terminal func() *exec.Cmd
 }
@@ -39,7 +44,8 @@ type Config struct {
 func Defaults(nodeImage string) Config {
 	return Config{NodeImage: nodeImage, Cluster: "cka", Questions: "/questions", LabDir: "/lab",
 		MarkerDir: "/var/lib/docker", CheckLock: "/run/dind/kubedrill-check.lock",
-		APIPollGap: 3 * time.Second, MaxTerminals: 8, SetupTimeout: 600 * time.Second}
+		APIPollGap: 3 * time.Second, MaxTerminals: 8, SetupTimeout: 600 * time.Second,
+		NamespaceWait: 90 * time.Second, ForceWait: 30 * time.Second, SettleGap: 2 * time.Second}
 }
 
 // Env is the lab cluster and what is done to it.

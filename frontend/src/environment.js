@@ -1,5 +1,6 @@
 import { currentQuestion, markPrepared, markSolved, recordFailure, forgetPrepared, wasPrepared, onQuestionChange, onScenarioStart, solvedActions } from './questions.js';
 import { lockTerminals, reconnectTerminals, unlockTerminals } from './terminals.js';
+import { afterReset } from './reset.js';
 import { hold, initLease, setInScenario } from './lease.js';
 import { scoreOf, showResult } from './env-result.js';
 import { isLive, openStream, shownLogText, showStatus } from './env-status.js';
@@ -261,7 +262,9 @@ function applyStatus(next) {
   prepareIfWanted();
 }
 
-async function action(url, pending, render) {
+// settled runs for every answer, even if the page has moved on to another question meanwhile: it is for
+// what the answer means for the page, whereas render is for what to show about it.
+async function action(url, pending, render, settled) {
   const startedIn = visit;
   busy = true;
   updateButtons();
@@ -269,6 +272,7 @@ async function action(url, pending, render) {
   try {
     const res = await fetch(url, { method: 'POST' });
     const body = await res.json();
+    settled?.(body, res.status);
     if (startedIn === visit) render(body, res.status);
   } catch (err) {
     if (startedIn === visit) showResult('bad', 'Request failed', [], String(err));
@@ -323,17 +327,20 @@ export function initEnvironment() {
   };
   $('reset-cluster').onclick = () => {
     if (!confirm('Delete the lab cluster and create a fresh one? Everything you did in it will be lost.')) return;
-    forgetPrepared();
-    emit('reset');
-    scenarioReady = false;
-    if (currentQuestion()) lockTerminals();
     action('/api/env/reset', 'Resetting the cluster...',
       (r) => {
         if (!r.ok) return showResult('bad', 'Reset failed', [], r.output);
         const q = currentQuestion();
         if (q && !q.category.sim) return queuePrepare();
         showResult('pending', 'The cluster is being recreated. This takes a minute or two.');
-      });
+      },
+      // Only an accepted reset: a refused one (busy) leaves the page and the cluster as they were.
+      (r) => afterReset(r, () => {
+        forgetPrepared();
+        emit('reset');
+        scenarioReady = false;
+        if (currentQuestion()) lockTerminals();
+      }));
   };
   let copied;
   $('env-details-copy').onclick = async (e) => {

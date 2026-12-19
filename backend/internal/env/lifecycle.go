@@ -26,10 +26,6 @@ import (
 // Otherwise (an exam that isn't finished, a tab that stopped answering) it is only stopped,
 // and the next lease starts it again.
 //
-// The Recycle hook is a shortcut for the first case: if the scenario that was left only added things
-// that can be taken away again, they are removed and the same cluster is kept, so the next scenario
-// doesn't wait for a new one. When it says no, the cluster is replaced as above.
-//
 // Nothing here talks to Docker or HTTP directly: the Env passes that in, so the rules can be
 // tested without a cluster.
 const (
@@ -191,11 +187,6 @@ type Hooks struct {
 	DeleteCluster func(context.Context) error
 	CreateSpare   func(context.Context) error // leaves a fresh cluster running
 	PauseSpare    func(context.Context) error
-	// Recycle, if set, is asked before a cluster is deleted because its scenario was left. It cleans
-	// the cluster in place and says whether it can be used again as it is. interrupted tells it that
-	// somebody is waiting for the cluster, so it must not wait for anything to finish. It is called
-	// with the operation lock held.
-	Recycle func(ctx context.Context, interrupted func() bool) bool
 	// CheckGuard returns the function that releases the guard, or nil while an answer is being checked.
 	CheckGuard func() func()
 }
@@ -542,14 +533,6 @@ func (l *Lifecycle) Tick(ctx context.Context) bool {
 		defer l.Unlock()
 		var err error
 		verb := "stop"
-		if del && l.Recycle != nil {
-			l.SetState("stopping", "Cleaning up after the scenario you left")
-			if l.Recycle(ctx, l.InUse) {
-				l.shelve(ctx)
-				return true
-			}
-			l.SetState("stopping", "Deleting the environment of the scenario you left")
-		}
 		if del {
 			verb = "delete"
 			err = l.DeleteCluster(ctx)
@@ -581,12 +564,6 @@ func (l *Lifecycle) warm(ctx context.Context) {
 		l.SetState("stopped", Deleted)
 		return
 	}
-	l.shelve(ctx)
-}
-
-// shelve takes care of a fresh cluster that is running: whoever waits for it gets it, else it is
-// paused. Called with the lock held.
-func (l *Lifecycle) shelve(ctx context.Context) {
 	if l.InUse() { // somebody is already waiting for it
 		l.Touch()
 		l.SetState("ready", "")

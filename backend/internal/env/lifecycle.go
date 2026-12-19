@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
-	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -210,6 +209,15 @@ type Options struct {
 	Log   func(string)
 }
 
+// usedScenario is a scenario whose setup started on the cluster. safe is the verdict on the script when the
+// setup was accepted, not the one on whatever the file is by the time the scenario is left (the questions
+// can change under a running service). A verdict of "not safe" is never replaced by a later "safe": the
+// setup that ran first may have left what only a new cluster gets rid of.
+type usedScenario struct {
+	id   string
+	safe bool
+}
+
 type setupRun struct {
 	id   string
 	done chan struct{}
@@ -242,9 +250,10 @@ type Lifecycle struct {
 	changed   chan struct{} // replaced on every change; wakes the log streams
 
 	// Cleaning up. used lists the scenarios whose setup started on this cluster and whose leftovers have not
-	// been removed (in the order they started). unclean: a cleanup failed, so the cluster can't be trusted to
-	// hold only what the scenarios left. cleanDone is non-nil while a cleanup runs, and closed when it ends.
-	used      []string
+	// been removed (in the order they started), each with the verdict on the setup that ran. unclean: a cleanup
+	// failed or a setup may have left things that were not recorded, so the cluster can't be trusted to hold
+	// only what the scenarios created. cleanDone is non-nil while a cleanup runs, and closed when it ends.
+	used      []usedScenario
 	unclean   bool
 	cleanDone chan struct{}
 
@@ -294,9 +303,12 @@ func NewLifecycle(base context.Context, hooks Hooks, opts Options) *Lifecycle {
 //     Prepare takes the lock through tryOp, which does not look at the cleanup, because of 2.
 //  4. A cleanup takes mu only for short moments and never takes the operation lock, so nothing that
 //     waits for it (a setup holding the lock, Lock) can wait on something that waits for them.
-//  5. If a cleanup fails, or a scenario that is not parallel safe ran on the cluster, it is replaced the
-//     next time a scenario is left, as before. used is emptied only by a cleanup, or when the cluster
-//     is replaced (ClusterReplaced).
+//  5. If a cleanup fails, a setup fails (what it recorded may be incomplete), or a scenario that is not
+//     parallel safe ran on the cluster, it is replaced the next time a scenario is left, as before.
+//     used is emptied only by a cleanup, or when the cluster is replaced (ClusterReplaced).
+//  6. The check guard (what keeps answers from being checked while the cluster is stopped or deleted)
+//     is held until the cleanup ends: Tick hands it to the cleanup. A check that comes meanwhile gets the
+//     same "try again" as during a stop.
 
 // Lock takes the operation lock, waiting for it and for a cleanup that is running. Release it with Unlock.
 func (l *Lifecycle) Lock() {
@@ -354,30 +366,45 @@ func (l *Lifecycle) ClusterReplaced() {
 	l.mu.Unlock()
 }
 
-// fastLeave returns the scenarios to clean up if the cluster can be kept, else nil. It is called holding
-// the operation lock, so no setup starts meanwhile. It asks the hooks, which may take a moment, so not
-// holding mu.
+// Untracked says that a setup may have left things that were not recorded (it failed or was cut short), so
+// the cluster is replaced, not cleaned, the next time a scenario is left.
+func (l *Lifecycle) Untracked() {
+	l.mu.Lock()
+	l.unclean = true
+	l.mu.Unlock()
+}
+
+// noteUsedLocked records that the setup of id started, with the verdict on its script.
+func (l *Lifecycle) noteUsedLocked(id string, safe bool) {
+	for i := range l.used {
+		if l.used[i].id == id {
+			l.used[i].safe = l.used[i].safe && safe
+			return
+		}
+	}
+	l.used = append(l.used, usedScenario{id, safe})
+}
+
+// fastLeave returns the scenarios to clean up if the cluster can be kept, else nil.
 func (l *Lifecycle) fastLeave() []string {
 	l.mu.Lock()
-	if !l.discard || l.state != "ready" || l.unclean || len(l.used) == 0 {
-		l.mu.Unlock()
+	defer l.mu.Unlock()
+	if !l.discard || l.state != "ready" || l.unclean || len(l.used) == 0 || l.CleanScenario == nil {
 		return nil
 	}
-	ids := slices.Clone(l.used)
-	l.mu.Unlock()
-	if l.CleanScenario == nil {
-		return nil
-	}
-	for _, id := range ids {
-		if safe, _ := l.SetupParallelSafe(id); !safe {
+	ids := make([]string, 0, len(l.used))
+	for _, u := range l.used {
+		if !u.safe {
 			return nil
 		}
+		ids = append(ids, u.id)
 	}
 	return ids
 }
 
-// cleanUp removes what the scenarios created. It ends the cleanup that beginCleanupLocked started.
-func (l *Lifecycle) cleanUp(ids []string, done chan struct{}) {
+// cleanUp removes what the scenarios created. It ends the cleanup that beginCleanupLocked started, and
+// releases the check guard that Tick handed to it.
+func (l *Lifecycle) cleanUp(ids []string, done chan struct{}, release func()) {
 	failed := false
 	defer func() {
 		if r := recover(); r != nil {
@@ -391,6 +418,7 @@ func (l *Lifecycle) cleanUp(ids []string, done chan struct{}) {
 		l.notifyLocked()
 		l.mu.Unlock()
 		close(done)
+		release()
 	}()
 	for _, id := range ids {
 		if err := l.CleanScenario(l.base, id); err != nil {
@@ -661,7 +689,13 @@ func (l *Lifecycle) Tick(ctx context.Context) bool {
 		l.Touch()
 		return false
 	}
-	defer release()
+	// The guard is released when Tick returns, unless a cleanup takes it over.
+	guarded := true
+	defer func() {
+		if guarded {
+			release()
+		}
+	}()
 	// Without waiting: whoever holds the lock is doing something to the cluster, so it isn't idle.
 	if !l.TryLock() {
 		return false
@@ -681,7 +715,8 @@ func (l *Lifecycle) Tick(ctx context.Context) bool {
 		// The cluster stays. The state stays "ready" and the lock is handed back at once (see "Cleaning up").
 		done := l.beginCleanupLocked()
 		l.mu.Unlock()
-		l.Spawn(func() { l.cleanUp(keep, done) })
+		guarded = false
+		l.Spawn(func() { l.cleanUp(keep, done, release) })
 		l.Unlock()
 		return true
 	}
@@ -756,6 +791,12 @@ func (l *Lifecycle) Prepare(ctx context.Context, qid string, info Job, work func
 // to clean up after (a batch of setups is one run with many scenarios).
 func (l *Lifecycle) PrepareFor(ctx context.Context, key string, ids []string, info Job, work func() (any, error)) (val any, ok bool, err error) {
 	qid := key
+	// The verdicts are asked for now, not when the scenario is left: they are about the scripts that run.
+	// The hook may read files, so this is before taking mu.
+	safe := make([]bool, len(ids))
+	for i, id := range ids {
+		safe[i], _ = l.SetupParallelSafe(id)
+	}
 	l.mu.Lock()
 	if run := l.setup; run != nil && run.id == qid {
 		l.mu.Unlock()
@@ -773,10 +814,8 @@ func (l *Lifecycle) PrepareFor(ctx context.Context, key string, ids []string, in
 		return nil, false, nil
 	}
 	// Recorded before it runs: a setup that is killed halfway has still left things.
-	for _, id := range ids {
-		if !slices.Contains(l.used, id) {
-			l.used = append(l.used, id)
-		}
+	for i, id := range ids {
+		l.noteUsedLocked(id, safe[i])
 	}
 	waiting := l.cleanDone != nil
 	job := Job{"id": qid}

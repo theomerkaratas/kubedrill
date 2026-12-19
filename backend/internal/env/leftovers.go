@@ -86,18 +86,23 @@ func validNamespace(n string) bool { return objectName.MatchString(n) && !protec
 
 // Leftovers finds what the scenario qid created and the cluster still has. It changes nothing.
 func (e *Env) Leftovers(ctx context.Context, qid string) (Leftovers, error) {
-	var found Leftovers
+	found, _, err := e.leftovers(ctx, qid)
+	return found, err
+}
+
+// leftovers is Leftovers, and says whether the control plane has a list for the scenario at all.
+func (e *Env) leftovers(ctx context.Context, qid string) (found Leftovers, listed bool, err error) {
 	if !scenarioID.MatchString(qid) {
-		return found, fmt.Errorf("%q is not a scenario id", qid)
+		return found, false, fmt.Errorf("%q is not a scenario id", qid)
 	}
 	declared, err := e.declared(ctx, qid)
 	if err != nil {
-		return found, err
+		return found, false, err
 	}
 	code, out := e.kubectl(ctx, 90*time.Second, "get", "namespaces,"+strings.Join(clusterKinds, ","),
 		"--show-managed-fields=false", "-o", "json")
 	if code != 0 {
-		return found, fmt.Errorf("could not list the cluster's objects: %s", textutil.Tail(out, 300))
+		return found, declared.listed, fmt.Errorf("could not list the cluster's objects: %s", textutil.Tail(out, 300))
 	}
 	var list struct {
 		Items []struct {
@@ -114,7 +119,7 @@ func (e *Env) Leftovers(ctx context.Context, qid string) (Leftovers, error) {
 		} `json:"items"`
 	}
 	if err := json.Unmarshal([]byte(out), &list); err != nil {
-		return found, fmt.Errorf("could not read the cluster's objects: %v", err)
+		return found, declared.listed, fmt.Errorf("could not read the cluster's objects: %v", err)
 	}
 
 	// Ours: labelled with the id, or listed and not labelled for another scenario, which has since made
@@ -147,7 +152,7 @@ func (e *Env) Leftovers(ctx context.Context, qid string) (Leftovers, error) {
 	found.Paths = declared.paths
 	sort.Strings(found.Namespaces)
 	sort.Slice(found.Cluster, func(i, j int) bool { return found.Cluster[i].String() < found.Cluster[j].String() })
-	return found, nil
+	return found, declared.listed, nil
 }
 
 func isClusterKind(kind string) bool {
@@ -163,6 +168,7 @@ func isClusterKind(kind string) bool {
 type declaredList struct {
 	objects map[string]bool // "Kind/name"
 	paths   []string
+	listed  bool // there is a list: whatever the setup recorded, it recorded something
 }
 
 // declared reads the list. A missing list is an empty one; lines that are not understood are skipped.
@@ -173,6 +179,8 @@ func (e *Env) declared(ctx context.Context, qid string) (declaredList, error) {
 	if code != 0 {
 		return d, fmt.Errorf("could not read what %s created: %s", qid, textutil.Tail(out, 300))
 	}
+	// A setup that recorded anything leaves a list with at least a line in it.
+	d.listed = strings.TrimSpace(out) != ""
 	seen := map[string]bool{}
 	for _, line := range strings.Split(out, "\n") {
 		word, rest, ok := strings.Cut(strings.TrimSpace(line), " ")
@@ -267,10 +275,17 @@ func (e *Env) RemoveLeftovers(ctx context.Context, qid string, l Leftovers) erro
 }
 
 // CleanScenario finds and removes what the scenario qid created. It returns what it found.
+//
+// Finding nothing, with no list on the control plane either, is an error and not a clean result: a setup
+// that created anything has recorded it, so a missing list means the recording failed or the setup never
+// got that far, and nothing says the cluster holds only what is left.
 func (e *Env) CleanScenario(ctx context.Context, qid string) (Leftovers, error) {
-	found, err := e.Leftovers(ctx, qid)
+	found, listed, err := e.leftovers(ctx, qid)
 	if err != nil {
 		return found, err
+	}
+	if !listed && found.Empty() {
+		return found, fmt.Errorf("nothing records what %s created, so the cluster can't be said to be clean", qid)
 	}
 	return found, e.RemoveLeftovers(ctx, qid, found)
 }

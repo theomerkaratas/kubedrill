@@ -816,6 +816,29 @@ func (f *fixture) setup(qid string) {
 	}
 }
 
+// settle waits for every background task, and ends the test if they do not finish: a task that is stuck
+// shows up as a failure and not a hang.
+func (f *fixture) settle() {
+	f.t.Helper()
+	done := make(chan struct{})
+	go func() { f.life.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		f.t.Fatalf("tasks did not finish (calls %q, state %s)", f.got(), f.life.State())
+	}
+}
+
+// guards counts the check guards that were taken and not yet released.
+func (f *fixture) guards() *atomic.Int32 {
+	var held atomic.Int32
+	f.life.CheckGuard = func() func() {
+		held.Add(1)
+		return func() { held.Add(-1) }
+	}
+	return &held
+}
+
 // waitFor ends the test if cond does not become true: a deadlock shows up as a failure and not a hang.
 func (f *fixture) waitFor(what string, cond func() bool) {
 	f.t.Helper()
@@ -836,7 +859,7 @@ func TestLeavingASafeScenarioKeepsTheCluster(t *testing.T) {
 	f.advance(31)
 	f.is(f.tick(), true, "tick")
 	f.state("ready") // the next scenario can start at once
-	f.life.Wait()
+	f.settle()
 	f.expect("setup a-1-x", "clean a-1-x")
 	f.state("ready")
 	f.is(f.life.cleaning(), false, "cleaning")
@@ -867,10 +890,10 @@ func TestOneUnsafeScenarioOnTheClusterReplacesIt(t *testing.T) {
 	f.life.Release("tab", false, false) // closed the tab: the cluster is only stopped, with what it left
 	f.advance(31)
 	f.is(f.tick(), true, "tick")
-	f.life.Wait()
+	f.settle()
 	f.calls = nil
 	f.life.Acquire("tab")
-	f.life.Wait() // wakes the stopped cluster
+	f.settle() // wakes the stopped cluster
 	f.setup("safe-1-x")
 	f.life.Release("tab", true, false)
 	f.advance(31)
@@ -922,7 +945,7 @@ func TestEveryScenarioThatRanIsCleaned(t *testing.T) {
 	f.life.Release("tab", true, false)
 	f.advance(31)
 	f.is(f.tick(), true, "tick")
-	f.life.Wait()
+	f.settle()
 	f.expect("setup a-1-x", "setup b-1-x", "setup a-1-x", "batch", "clean a-1-x", "clean b-1-x", "clean c-1-x")
 }
 
@@ -934,7 +957,7 @@ func TestACleanedClusterIsNotCleanedAgain(t *testing.T) {
 	f.life.Release("tab", true, false)
 	f.advance(31)
 	f.tick()
-	f.life.Wait()
+	f.settle()
 	f.life.Acquire("tab")
 	f.life.Release("tab", true, false)
 	f.advance(31)
@@ -951,7 +974,7 @@ func TestAFailedCleanupReplacesTheClusterNextTime(t *testing.T) {
 	f.life.Release("tab", true, false)
 	f.advance(31)
 	f.tick()
-	f.life.Wait()
+	f.settle()
 	f.state("ready") // the cluster is still usable
 	if !slices.ContainsFunc(f.texts(), func(s string) bool { return strings.Contains(s, "kubectl timed out") }) {
 		t.Fatal(f.texts())
@@ -965,12 +988,12 @@ func TestAFailedCleanupReplacesTheClusterNextTime(t *testing.T) {
 	f.expect("setup a-1-x", "clean a-1-x", "setup b-1-x", "delete", "create spare", "pause")
 	// The new cluster is trusted again.
 	f.life.Acquire("tab")
-	f.life.Wait() // wakes the spare
+	f.settle() // wakes the spare
 	f.setup("b-1-x")
 	f.life.Release("tab", true, false)
 	f.advance(31)
 	f.tick()
-	f.life.Wait()
+	f.settle()
 	if got := f.got(); got[len(got)-1] != "clean b-1-x" {
 		t.Fatal(got)
 	}
@@ -980,14 +1003,16 @@ func TestACleanupThatPanicsDoesNotWedgeTheCluster(t *testing.T) {
 	f := newFixture(t)
 	f.canKeep("a-1-x")
 	f.life.CleanScenario = func(context.Context, string) error { panic("boom") }
+	held := f.guards()
 	f.life.Acquire("tab")
 	f.setup("a-1-x")
 	f.life.Release("tab", true, false)
 	f.advance(31)
 	f.tick()
-	f.life.Wait()
+	f.settle()
 	f.is(f.life.cleaning(), false, "cleaning")
-	f.life.Lock() // would hang
+	f.is(held.Load() == 0, true, "the check guard is released")
+	f.waitFor("the lock", f.life.TryLock) // a cleanup that never ended would keep it refused
 	f.life.Unlock()
 }
 
@@ -1001,8 +1026,10 @@ func TestTheNextScenarioIsAcceptedAtOnceAndSetsUpAfterTheCleanup(t *testing.T) {
 	f.setup("a-1-x")
 	f.life.Release("tab", true, true) // spawns the Tick, which hands the lock back; the cleanup waits for cleanHold
 	f.waitFor("the cleanup", func() bool { return len(f.got()) == 2 })
+	// Tick hands the lock back just after starting the cleanup, which is not held for it.
+	f.waitFor("the lock to be handed back", func() bool { return !f.life.Locked() })
+	f.is(f.life.cleaning(), true, "still cleaning")
 	f.state("ready")
-	f.is(f.life.Locked(), false, "the cleanup does not hold the lock")
 
 	f.life.Acquire("tab2")
 	done := make(chan struct{})
@@ -1011,11 +1038,11 @@ func TestTheNextScenarioIsAcceptedAtOnceAndSetsUpAfterTheCleanup(t *testing.T) {
 		close(done)
 	}()
 	f.waitFor("the setup to be accepted", func() bool { return f.life.State() == "preparing" })
-	time.Sleep(20 * time.Millisecond)
+	// The worker says it is waiting before it starts waiting.
+	f.waitFor("the setup to wait", func() bool {
+		return slices.Contains(f.texts(), "Waiting for what the scenario you left created to be removed")
+	})
 	f.expect("setup a-1-x", "clean a-1-x") // accepted, not started
-	if !slices.Contains(f.texts(), "Waiting for what the scenario you left created to be removed") {
-		t.Fatal(f.texts())
-	}
 	close(f.cleanHold)
 	<-done
 	f.expect("setup a-1-x", "clean a-1-x", "setup b-1-x")
@@ -1033,6 +1060,7 @@ func TestNothingActsOnTheWholeClusterWhileItIsCleaned(t *testing.T) {
 	f.tick()
 	f.waitFor("the cleanup", func() bool { return len(f.got()) == 2 })
 
+	f.waitFor("the lock to be handed back", func() bool { return !f.life.Locked() })
 	f.advance(1000)
 	f.is(f.tick(), false, "an idle stop during the cleanup")
 	f.is(f.life.TryLock(), false, "TryLock")
@@ -1060,7 +1088,7 @@ func TestNothingActsOnTheWholeClusterWhileItIsCleaned(t *testing.T) {
 		}
 	})
 	f.expect("setup a-1-x", "clean a-1-x")
-	f.life.Wait()
+	f.settle()
 }
 
 func TestReleaseFollowedByAnImmediateLease(t *testing.T) {
@@ -1069,7 +1097,7 @@ func TestReleaseFollowedByAnImmediateLease(t *testing.T) {
 	f.life.Acquire("tab")
 	f.setup("a-1-x")
 	f.life.Release("tab", true, true) // spawns the Tick
-	f.life.Wait()
+	f.settle()
 	// Whichever came first, a lease that arrives right after must find a cluster that is ready, and the
 	// scenario is cleaned if the Tick got there first, or the cluster is kept as it is for a reload.
 	f.life.Acquire("tab2")
@@ -1188,4 +1216,74 @@ func TestEverythingAtOnceDoesNotDeadlock(t *testing.T) {
 		t.Fatalf("a setup ran during a cleanup %d times; the whole cluster was acted on during one %d times",
 			overlaps.Load(), wholeCluster.Load())
 	}
+}
+
+// What decides is the script that ran, and a verdict of "not safe" stays.
+func TestTheVerdictIsTheOneOfTheScriptThatRan(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.canKeep() // the script was edited after it ran, and is not safe now
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.settle()
+	f.expect("setup a-1-x", "clean a-1-x")
+
+	g := newFixture(t)
+	g.canKeep()
+	g.life.Acquire("tab")
+	g.setup("a-1-x")
+	g.canKeep("a-1-x") // and the other way round
+	g.life.Release("tab", true, false)
+	g.advance(31)
+	g.tick()
+	g.expect("setup a-1-x", "delete", "create spare", "pause")
+}
+
+func TestAnUnsafeVerdictIsNotClearedByALaterSafeRun(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep()
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.canKeep("a-1-x")
+	f.setup("a-1-x") // the same scenario again, now safe
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.expect("setup a-1-x", "setup a-1-x", "delete", "create spare", "pause")
+}
+
+func TestASetupThatMayHaveLeftThingsUnrecordedReplacesTheCluster(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Untracked() // it failed or was cut short
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.tick()
+	f.expect("setup a-1-x", "delete", "create spare", "pause")
+}
+
+// A check that comes while things are being removed gets the answer it gets during a stop.
+func TestTheCheckGuardIsHeldUntilTheCleanupEnds(t *testing.T) {
+	f := newFixture(t)
+	f.canKeep("a-1-x")
+	held := f.guards()
+	f.cleanHold = make(chan struct{})
+	f.life.Acquire("tab")
+	f.setup("a-1-x")
+	f.life.Release("tab", true, false)
+	f.advance(31)
+	f.is(f.tick(), true, "tick")
+	f.waitFor("the cleanup", func() bool { return len(f.got()) == 2 })
+	f.waitFor("the lock to be handed back", func() bool { return !f.life.Locked() })
+	if n := held.Load(); n != 1 {
+		t.Fatalf("%d guards held during the cleanup, want 1", n)
+	}
+	close(f.cleanHold)
+	f.waitFor("the guard to be released", func() bool { return held.Load() == 0 })
+	f.settle()
 }

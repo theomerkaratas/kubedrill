@@ -291,7 +291,15 @@ func (e *Env) checkGuard() func() {
 func (e *Env) createCluster(ctx context.Context, state string) error {
 	e.Life.SetState(state, "Creating the cluster (the first run downloads ~1 GB)")
 	e.Life.Step("Deleting the old cluster, if there is one")
-	e.run(ctx, 600*time.Second, nil, "kind", "delete", "cluster", "--name", e.cfg.Cluster)
+	if code, out := e.run(ctx, 600*time.Second, nil, "kind", "delete", "cluster", "--name", e.cfg.Cluster); code == 0 {
+		// Deleting a cluster that is not there succeeds too. From here on nothing a scenario created is left,
+		// whether or not the new cluster comes up.
+		e.Life.ClusterReplaced()
+	} else {
+		// What scenarios created may still be there: it is not forgotten, and the failure is not lost
+		// behind whatever creating the cluster then says.
+		e.Life.Step(fmt.Sprintf("Could not delete the old cluster: %s", textutil.Tail(out, 300)))
+	}
 
 	// kind reports each step when it begins, " • Preparing nodes 📦 ...", and when it ends, " ✓ Preparing nodes 📦"
 	progress := func(line string) {
@@ -450,9 +458,7 @@ func (e *Env) Reset() bool {
 	e.Life.SetState("starting", "Resetting the cluster")
 	e.Life.Spawn(func() {
 		defer e.Life.Unlock()
-		err := e.createCluster(e.base, "starting")
-		e.Life.ClusterReplaced() // the old cluster is deleted first, even if the new one then fails
-		if err != nil {
+		if err := e.createCluster(e.base, "starting"); err != nil {
 			e.Life.SetState("error", err.Error())
 			return
 		}

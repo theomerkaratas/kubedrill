@@ -53,3 +53,23 @@ func TestBackgroundOutputWithinTheDeadline(t *testing.T) {
 		t.Fatalf("%v %q", err, out.String())
 	}
 }
+
+// Something that leaves the group keeps the pipe open: Run still returns, a few seconds after the deadline.
+func TestEscapedHolderOfTheOutputDoesNotHoldRun(t *testing.T) {
+	if _, err := exec.LookPath("perl"); err != nil {
+		t.Skip("no perl")
+	}
+	var out bytes.Buffer
+	cmd := exec.Command("sh", "-c", `perl -e 'use POSIX; fork() or (POSIX::setsid(), exec("sleep", "30")); ' & echo hi`)
+	cmd.Stdout = &out
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	started := time.Now()
+	Run(ctx, cmd)
+	if took := time.Since(started); took > drainGrace+3*time.Second {
+		t.Fatalf("took %v", took)
+	}
+	if out.String() != "hi\n" {
+		t.Fatalf("%q", out.String())
+	}
+}

@@ -96,7 +96,9 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 	// descriptor blocking (it calls File.Fd), so a write deadline is no way out. What ends the write is
 	// the shell going away: when the page is gone (ctx ends) its process group is killed, and with
 	// every slave descriptor closed the blocked write returns.
+	killed := make(chan struct{})
 	go func() {
+		defer close(killed)
 		<-ctx.Done()
 		syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		cmd.Process.Kill()
@@ -140,7 +142,7 @@ func (e *Env) terminal(w http.ResponseWriter, r *http.Request) {
 	}()
 	defer func() {
 		cancel()
-		cmd.Process.Kill()
+		<-killed // the signals are sent before the shell is reaped, so its pid cannot have been reused
 		cmd.Wait()
 		ptmx.Close()
 		c.CloseNow()

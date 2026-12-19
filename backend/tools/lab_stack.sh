@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A throwaway lab for tests: builds the five images from this checkout, starts
 # docker-compose.yml with them in its own compose project, and waits for env to be ready.
-# Sourced by release_smoke.sh and nightly_scenarios.sh, from the repository root.
+# Sourced by nightly_scenarios.sh, from the repository root.
 #
 #   SMOKE_PROJECT    compose project name (default kubedrill-smoke-<pid>). Never use a name a
 #                    real stack runs under: the project is removed at the end.

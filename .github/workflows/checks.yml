@@ -22,6 +22,8 @@ jobs:
         run: cd backend && python3 -m unittest env/tests/test_*.py
       - name: Go tests
         run: cd backend && go vet ./... && go test ./...
+      - name: Go tests (race detector)
+        run: cd backend && go test -race ./...
       - name: Questions pack
         run: python3 backend/tools/lint_questions.py
       - name: Compose files

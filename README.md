@@ -18,7 +18,7 @@ Open http://localhost:8080. The first start downloads about 1 GB. Stop it with `
 
 There is also a start script that waits until the lab is ready, in the [cka-prep](https://github.com/theomerkaratas/cka-prep/tree/main/lab) repository, or behind the **Get the Lab** button on the [study guide](https://theomerkaratas.github.io/cka-prep/).
 
-> The `env` container runs privileged, because it runs a Kubernetes cluster inside Docker, and the lab terminal is a root shell on a node in it. Treat the lab as a local tool: keep it on `127.0.0.1` and don't expose it to people you don't trust.
+> The `env` container is not privileged, but it runs a Kubernetes cluster inside Docker, so it holds `SYS_ADMIN` and `NET_ADMIN` with seccomp and AppArmor unconfined, and the lab terminal is a root shell on a node in it. Treat the lab as a local tool: keep it on `127.0.0.1` and don't expose it to people you don't trust. The full threat model is in [SECURITY.md](SECURITY.md).
 >
 > What it does limit: `env` sits on its own network with only the web frontend, so it can't reach the database, the accounts service or the checker. Anything running in the lab can reach public addresses (scenarios install packages and charts), but not private or link-local ones, so not your LAN, the other services or cloud metadata, and it can't call the env API. The rules are in [firewall.sh](backend/env/firewall.sh); the container doesn't start if they can't be set.
 
@@ -89,3 +89,9 @@ The lab and the questions are released separately. Neither image set contains th
 When the pack doesn't fit, env doesn't start the cluster. It reports why, and `start.sh` shows the message. Question ids are never changed: results are saved under them in the browser.
 
 Scripts in a pack run as root in the lab, so a pack is only ever taken from the project's own registry, by tag set in the compose file.
+
+## Project
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): the dev stack, adding a scenario and the checks to run
+- [SECURITY.md](SECURITY.md): supported versions, reporting a vulnerability and the threat model
+- [LICENSE](LICENSE): MIT

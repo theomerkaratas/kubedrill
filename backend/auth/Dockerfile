@@ -1,7 +1,13 @@
 # Build from the repository root:  docker build -f backend/auth/Dockerfile .
-FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
-COPY backend/auth/requirements.txt /app/
-RUN pip install --no-cache-dir -r /app/requirements.txt
-COPY backend/auth/server.py /app/
-USER nobody
-CMD ["python3", "-u", "/app/server.py"]
+FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
+WORKDIR /src
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/cmd/auth ./cmd/auth
+COPY backend/internal/auth ./internal/auth
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /auth ./cmd/auth
+
+FROM scratch
+COPY --from=build /auth /auth
+USER 65534:65534
+ENTRYPOINT ["/auth"]

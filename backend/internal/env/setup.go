@@ -56,6 +56,9 @@ func (e *Env) Prepare(ctx context.Context, qid string) (res PrepareResult, found
 			out = resetOut + out
 		}
 		took := fmt.Sprintf("%.0fs", time.Since(started).Seconds())
+		if code != 0 {
+			e.Life.Untracked() // cut short or failed: what it recorded of its own work may be incomplete
+		}
 		switch code {
 		case 124:
 			e.Life.Step(fmt.Sprintf("Setup timed out after %s, checking the control plane", took))
@@ -146,6 +149,7 @@ func (e *Env) PrepareParallel(ctx context.Context, ids []string) (done []string,
 				took := fmt.Sprintf("%.0fs", time.Since(started).Seconds())
 				<-slots
 				if code != 0 {
+					e.Life.Untracked()
 					e.Life.Step(fmt.Sprintf("%s did not finish after %s, it will be tried again on its own", name, took))
 					fmt.Fprintf(os.Stderr, "setup of %s failed (exit %d):\n%s\n", s.id, code, textutil.Tail(out, 2000))
 					return
@@ -170,7 +174,7 @@ func (e *Env) PrepareParallel(ctx context.Context, ids []string) (done []string,
 	}
 	sortStrings(names)
 	key := "parallel:" + strings.Join(names, ",")
-	val, ok, err := e.Life.Prepare(ctx, key, Job{"title": fmt.Sprintf("%d questions at once", len(scripts))}, work)
+	val, ok, err := e.Life.PrepareFor(ctx, key, names, Job{"title": fmt.Sprintf("%d questions at once", len(scripts))}, work)
 	if err != nil || !ok {
 		return nil, !ok && err == nil, err
 	}

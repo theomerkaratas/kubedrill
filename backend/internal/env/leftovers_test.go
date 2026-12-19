@@ -260,13 +260,44 @@ func TestCleanScenarioFindsAndRemoves(t *testing.T) {
 	}
 }
 
-func TestCleanScenarioWithNothingToDoOnlyForgetsTheList(t *testing.T) {
+func TestCleanScenarioWithNothingLeftOnlyForgetsTheList(t *testing.T) {
 	l := newLab(t)
-	l.cluster("")
-	if got, err := l.CleanScenario(context.Background(), id); err != nil || !got.Empty() {
+	l.cluster("namespace gone\n") // recorded, and already removed
+	got, err := l.CleanScenario(context.Background(), id)
+	if err != nil || !got.Empty() {
 		t.Fatalf("%+v %v", got, err)
 	}
 	if n := len(l.docker.with("docker", "exec", "cka-control-plane", "kubectl", "--kubeconfig=/etc/kubernetes/admin.conf", "delete")); n != 0 {
 		t.Fatalf("%d deletes", n)
+	}
+	if len(l.docker.with("docker", "exec", "cka-control-plane", "rm", "-f")) != 1 {
+		t.Fatal("the list is forgotten")
+	}
+}
+
+// Nothing found and nothing recorded: nothing says the cluster is clean, whatever the recording failed at.
+func TestCleanScenarioWithoutAnyRecordIsAnError(t *testing.T) {
+	l := newLab(t)
+	l.cluster("")
+	got, err := l.CleanScenario(context.Background(), id)
+	if err == nil || !strings.Contains(err.Error(), "nothing records what "+id+" created") {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if len(l.docker.with("docker", "exec", "cka-control-plane", "rm")) != 0 {
+		t.Fatal("nothing is removed")
+	}
+	// Finding things by their label is a record too: they are removed.
+	l.cluster("", object{kind: "Namespace", name: "demo", owner: id})
+	if _, err := l.CleanScenario(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Leftovers still reads a missing list as an empty one.
+func TestLeftoversWithoutAListIsEmpty(t *testing.T) {
+	l := newLab(t)
+	l.cluster("")
+	if got, err := l.Leftovers(context.Background(), id); err != nil || !got.Empty() {
+		t.Fatalf("%+v %v", got, err)
 	}
 }

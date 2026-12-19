@@ -691,3 +691,92 @@ func TestTerminalIsReleasedWhileInputIsStuck(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+// The fast path through the real wiring: a setup that finished leaves its scenario cleaned and the cluster
+// alone, one that failed makes the next leave replace the cluster.
+func TestLeavingAScenarioCleansItOrReplacesTheCluster(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		exit       int
+		replaced   bool
+		namespaces int
+	}{{"setup finished", 0, false, 1}, {"setup failed", 3, true, 0}} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := newLab(t)
+			l.Life.SetState("ready", "")
+			addQuestion(l, "pods-01-run", "fresh_ns demo\n")
+			l.cluster("namespace demo\n", object{kind: "Namespace", name: "demo", owner: "pods-01-run"})
+			cluster := l.docker.answer
+			l.docker.answer = func(cmd []string) (int, string) {
+				if cmd[0] == "bash" && cmd[2] == runSetup {
+					return tc.exit, ""
+				}
+				return cluster(cmd)
+			}
+			l.Life.Acquire("tab")
+			if _, found, busy, err := l.Prepare(context.Background(), "pods-01-run"); !found || busy || err != nil {
+				t.Fatalf("found=%v busy=%v err=%v", found, busy, err)
+			}
+			l.Life.Release("tab", true, true)
+			l.Life.Wait()
+			if got := len(l.docker.with("kind", "delete")) > 0; got != tc.replaced {
+				t.Fatalf("cluster replaced: %v, want %v (%q)", got, tc.replaced, l.docker.calls)
+			}
+			deleted := l.docker.with("docker", "exec", "cka-control-plane", "kubectl", "--kubeconfig=/etc/kubernetes/admin.conf", "delete", "namespace")
+			if len(deleted) != tc.namespaces {
+				t.Fatalf("%d namespace deletes, want %d: %q", len(deleted), tc.namespaces, l.docker.calls)
+			}
+		})
+	}
+}
+
+// Only a deletion that happened lets the lifecycle forget what ran on the cluster.
+func TestCreatingTheClusterForgetsWhatRanOnlyIfTheOldOneIsGone(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		deleteExit   int
+		createExit   int
+		wantTracking bool
+	}{{"deleted and created", 0, 0, false}, {"deleted, creating failed", 0, 1, false}, {"not deleted", 1, 1, true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := newLab(t)
+			l.Life.SetState("ready", "")
+			l.Life.Lock()
+			l.Life.noteUsedLocked("pods-01-run", true)
+			l.Life.Unlock()
+			l.docker.answer = func(cmd []string) (int, string) {
+				if cmd[0] == "kind" && cmd[1] == "delete" {
+					return tc.deleteExit, "kind delete output"
+				}
+				if cmd[0] == "kind" && cmd[1] == "create" {
+					return tc.createExit, "kind create output"
+				}
+				return -2, ""
+			}
+			l.createCluster(context.Background(), "starting")
+			l.Life.mu.Lock()
+			tracking := len(l.Life.used) > 0
+			l.Life.mu.Unlock()
+			if tracking != tc.wantTracking {
+				t.Fatalf("tracking %v, want %v", tracking, tc.wantTracking)
+			}
+			if tc.deleteExit != 0 {
+				var seen bool
+				for _, text := range statusTexts(l.Life) {
+					seen = seen || strings.Contains(text, "Could not delete the old cluster")
+				}
+				if !seen {
+					t.Fatal("the failed deletion is not reported")
+				}
+			}
+		})
+	}
+}
+
+func statusTexts(l *Lifecycle) []string {
+	var out []string
+	for _, s := range l.Status().Log {
+		out = append(out, s.Text)
+	}
+	return out
+}

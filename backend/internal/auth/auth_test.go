@@ -2,10 +2,12 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -273,5 +275,203 @@ func TestProgressUsesTheSessionCookie(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != 401 {
 		t.Fatalf("header identity accepted: %d", rec.Code)
+	}
+}
+
+func send(h http.Handler, method, path, body string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	for _, c := range cookies {
+		if c != nil {
+			req.AddCookie(c)
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestPasswordLengthLimitsWithPostgres(t *testing.T) {
+	srv, _ := testServer(t)
+	h := srv.Handler()
+	signup := func(email, password string) int {
+		b, _ := json.Marshal(map[string]string{"email": email, "password": password})
+		return send(h, "POST", "/api/auth/signup", string(b)).Code
+	}
+	// Length is counted in characters, not bytes.
+	for _, c := range []struct {
+		name, password string
+		status         int
+	}{
+		{"7 characters", "1234567", 400},
+		{"8 characters", "12345678", 201},
+		{"8 multi-byte characters", "ççççççç" + "ç", 201},
+		{"7 multi-byte characters (14 bytes)", "çççççç" + "ç", 400},
+		{"256 characters", strings.Repeat("a", 256), 201},
+		{"257 characters", strings.Repeat("a", 257), 400},
+		{"256 multi-byte characters", strings.Repeat("日", 256), 201},
+		{"257 multi-byte characters", strings.Repeat("日", 257), 400},
+		{"8 spaces", "        ", 201}, // not trimmed: the password is used as typed
+	} {
+		if got := signup(strings.NewReplacer(" ", "-", "(", "", ")", "").Replace(c.name)+"@example.com", c.password); got != c.status {
+			t.Errorf("%s: status %d, want %d", c.name, got, c.status)
+		}
+	}
+	// The longest password signs in again, and a prefix of it does not.
+	long := strings.Repeat("a", 256)
+	b, _ := json.Marshal(map[string]string{"email": "256-characters@example.com", "password": long})
+	if rec := send(h, "POST", "/api/auth/signin", string(b)); rec.Code != 200 {
+		t.Errorf("signin with 256 characters: %d", rec.Code)
+	}
+	b, _ = json.Marshal(map[string]string{"email": "256-characters@example.com", "password": long[:255]})
+	if rec := send(h, "POST", "/api/auth/signin", string(b)); rec.Code != 401 {
+		t.Errorf("signin with a prefix: %d", rec.Code)
+	}
+}
+
+func TestDuplicateEmailWithPostgres(t *testing.T) {
+	srv, db := testServer(t)
+	h := srv.Handler()
+	if rec := send(h, "POST", "/api/auth/signup", `{"email":"dup@example.com","password":"password1"}`); rec.Code != 201 {
+		t.Fatalf("first signup: %d", rec.Code)
+	}
+	for _, email := range []string{"dup@example.com", "DUP@EXAMPLE.COM", "  Dup@Example.com\t"} {
+		rec := send(h, "POST", "/api/auth/signup", `{"email":`+strconv.Quote(email)+`,"password":"another-password"}`)
+		if rec.Code != 409 || !strings.Contains(rec.Body.String(), "already exists") {
+			t.Errorf("%q: %d %s", email, rec.Code, rec.Body)
+		}
+		if len(rec.Result().Cookies()) != 0 {
+			t.Errorf("%q: a refused signup set a cookie", email)
+		}
+	}
+	var users, sessions int
+	db.QueryRow(context.Background(), "SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM sessions)").Scan(&users, &sessions)
+	if users != 1 || sessions != 1 {
+		t.Errorf("%d users and %d sessions, want 1 and 1", users, sessions)
+	}
+	// The first account still has its own password.
+	if rec := send(h, "POST", "/api/auth/signin", `{"email":"dup@example.com","password":"password1"}`); rec.Code != 200 {
+		t.Errorf("original password: %d", rec.Code)
+	}
+	if rec := send(h, "POST", "/api/auth/signin", `{"email":"dup@example.com","password":"another-password"}`); rec.Code != 401 {
+		t.Errorf("the refused signup's password works: %d", rec.Code)
+	}
+}
+
+func TestSessionCookieFlagsWithPostgres(t *testing.T) {
+	srv, _ := testServer(t)
+	h := srv.Handler()
+	check := func(what string, rec *httptest.ResponseRecorder) {
+		t.Helper()
+		cookies := rec.Result().Cookies()
+		if len(cookies) != 1 {
+			t.Fatalf("%s: %d cookies", what, len(cookies))
+		}
+		c := cookies[0]
+		if c.Name != CookieName || c.Value == "" || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode ||
+			c.Path != "/" || c.MaxAge != 30*86400 {
+			t.Errorf("%s: %+v", what, c)
+		}
+		if !strings.Contains(rec.Header().Get("Set-Cookie"), "SameSite=Strict") {
+			t.Errorf("%s: %q", what, rec.Header().Get("Set-Cookie"))
+		}
+	}
+	signup := send(h, "POST", "/api/auth/signup", `{"email":"flags@example.com","password":"password1"}`)
+	check("signup", signup)
+	signin := send(h, "POST", "/api/auth/signin", `{"email":"flags@example.com","password":"password1"}`)
+	check("signin", signin)
+	if a, b := signup.Result().Cookies()[0].Value, signin.Result().Cookies()[0].Value; a == b {
+		t.Error("two sessions share a token")
+	}
+	// A failed sign-in sets nothing.
+	if rec := send(h, "POST", "/api/auth/signin", `{"email":"flags@example.com","password":"wrong-password"}`); len(rec.Result().Cookies()) != 0 {
+		t.Error("a failed signin set a cookie")
+	}
+}
+
+func TestSignoutWithPostgres(t *testing.T) {
+	srv, db := testServer(t)
+	h := srv.Handler()
+	first := send(h, "POST", "/api/auth/signup", `{"email":"out@example.com","password":"password1"}`).Result().Cookies()[0]
+	second := send(h, "POST", "/api/auth/signin", `{"email":"out@example.com","password":"password1"}`).Result().Cookies()[0]
+	status := func(path string, c *http.Cookie) int { return send(h, "GET", path, "", c).Code }
+
+	rec := send(h, "POST", "/api/auth/signout", "", first)
+	if rec.Code != 204 {
+		t.Fatalf("signout: %d", rec.Code)
+	}
+	cleared := rec.Result().Cookies()
+	if len(cleared) != 1 || cleared[0].Name != CookieName || cleared[0].Value != "" || cleared[0].MaxAge != -1 {
+		t.Errorf("the cookie was not cleared: %+v", cleared)
+	}
+	for _, path := range []string{"/api/auth/verify", "/api/auth/me", "/api/progress/all"} {
+		if got := status(path, first); got != 401 {
+			t.Errorf("%s after signout: %d", path, got)
+		}
+	}
+	// Only that session ended; the other device stays signed in.
+	if got := status("/api/auth/verify", second); got != 204 {
+		t.Errorf("the other session: %d", got)
+	}
+	var n int
+	db.QueryRow(context.Background(), "SELECT count(*) FROM sessions").Scan(&n)
+	if n != 1 {
+		t.Errorf("%d sessions left, want 1", n)
+	}
+	// Signing out twice, with an unknown token, or with no cookie is harmless.
+	for _, c := range []*http.Cookie{first, {Name: CookieName, Value: "unknown"}, {Name: CookieName}, nil} {
+		if rec := send(h, "POST", "/api/auth/signout", "", c); rec.Code != 204 {
+			t.Errorf("signout with %+v: %d", c, rec.Code)
+		}
+	}
+	if got := status("/api/auth/verify", second); got != 204 {
+		t.Errorf("the other session after the no-op signouts: %d", got)
+	}
+}
+
+func TestExpiredSessionWithPostgres(t *testing.T) {
+	srv, db := testServer(t)
+	h := srv.Handler()
+	ctx := context.Background()
+	cookie := send(h, "POST", "/api/auth/signup", `{"email":"exp@example.com","password":"password1"}`).Result().Cookies()[0]
+	paths := []string{"/api/auth/verify", "/api/auth/me", "/api/progress/all"}
+	for _, path := range paths {
+		if got := send(h, "GET", path, "", cookie).Code; got == 401 {
+			t.Fatalf("%s: a fresh session was refused", path)
+		}
+	}
+	// The session is good until the second it expires.
+	db.Exec(ctx, "UPDATE sessions SET expires_at = now() + interval '1 hour'")
+	if got := send(h, "GET", "/api/auth/verify", "", cookie).Code; got != 204 {
+		t.Fatalf("not yet expired: %d", got)
+	}
+	db.Exec(ctx, "UPDATE sessions SET expires_at = now() - interval '1 second'")
+	for _, path := range paths {
+		if got := send(h, "GET", path, "", cookie).Code; got != 401 {
+			t.Errorf("%s with an expired session: %d", path, got)
+		}
+	}
+	// The row is still there until the next sign-in purges it, and the cookie stays useless meanwhile.
+	// A new session lasts the full 30 days.
+	rec := send(h, "POST", "/api/auth/signin", `{"email":"exp@example.com","password":"password1"}`)
+	if rec.Code != 200 {
+		t.Fatalf("signin: %d", rec.Code)
+	}
+	var days float64
+	db.QueryRow(ctx, "SELECT extract(epoch FROM (expires_at - now())) / 86400 FROM sessions").Scan(&days)
+	if days < 29.9 || days > 30 {
+		t.Errorf("a new session lasts %.2f days", days)
+	}
+	if got := send(h, "GET", "/api/auth/verify", "", cookie).Code; got != 401 {
+		t.Errorf("the old cookie after the purge: %d", got)
+	}
+}
+
+func TestEmailCaseAndSpacesWithPostgres(t *testing.T) {
+	srv, _ := testServer(t)
+	h := srv.Handler()
+	send(h, "POST", "/api/auth/signup", `{"email":"  Mixed@Example.COM ","password":"password1"}`)
+	rec := send(h, "POST", "/api/auth/signin", `{"email":"MIXED@example.com","password":"password1"}`)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"email":"mixed@example.com"`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 }

@@ -178,3 +178,123 @@ func TestTimeoutKillsWhatOutlivesTheScript(t *testing.T) {
 		t.Fatal("a background process of the check survived the timeout")
 	}
 }
+
+func TestParseEdgeCases(t *testing.T) {
+	for _, c := range []struct {
+		name, out string
+		want      []Check
+	}{
+		{"WHY without FAIL attaches to the last PASS", "PASS: a\nWHY: extra", []Check{{OK: true, Message: "a", Why: "extra"}}},
+		{"a later WHY replaces the earlier one", "FAIL: a\nWHY: one\nWHY: two", []Check{{Message: "a", Why: "two"}}},
+		{"KIND constraint", "FAIL: a\nKIND: constraint", []Check{{Message: "a", Kind: "constraint"}}},
+		{"KIND is trimmed but not validated", "FAIL: a\nKIND:   other  ", []Check{{Message: "a", Kind: "other"}}},
+		{"KIND and WHY belong to their own check", "FAIL: a\nKIND: constraint\nPASS: b\nWHY: w", []Check{{Message: "a", Kind: "constraint"}, {OK: true, Message: "b", Why: "w"}}},
+		{"indented or lowercase markers are noise", " PASS: a\npass: b\nFAIL:c\nWHY:x", []Check{}},
+		{"empty message", "PASS: \nFAIL: ", []Check{{OK: true}, {}}},
+		{"empty output", "", []Check{}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := Parse(c.out); !reflect.DeepEqual(got, c.want) {
+				t.Fatalf("got %+v\nwant %+v", got, c.want)
+			}
+		})
+	}
+}
+
+func TestRunPartialCredit(t *testing.T) {
+	r := fixture(t, "pass a\nfail b\npass c\nfail d\necho 'KIND: constraint'\necho 'WHY: 2 found'\n", 10*time.Second)
+	if r.Passed || r.Error != "" || len(r.Checks) != 4 {
+		t.Fatalf("%+v", r)
+	}
+	ok := 0
+	for _, c := range r.Checks {
+		if c.OK {
+			ok++
+		}
+	}
+	if ok != 2 {
+		t.Fatalf("%d of 4 passed, want 2: %+v", ok, r.Checks)
+	}
+	if last := r.Checks[3]; last.Kind != "constraint" || last.Why != "2 found" {
+		t.Fatalf("%+v", last)
+	}
+}
+
+func TestRunLimitsLongOutput(t *testing.T) {
+	t.Run("a long WHY is cut to 300 characters", func(t *testing.T) {
+		r := fixture(t, "fail a\necho 'WHY: '"+strings.Repeat("y", 5000)+"\n", 10*time.Second)
+		if len(r.Checks) != 1 || len(r.Checks[0].Why) != 300 {
+			t.Fatalf("%+v", r)
+		}
+	})
+	t.Run("lots of checks all come through", func(t *testing.T) {
+		r := fixture(t, "for i in $(seq 1 500); do pass \"check $i\"; done\n", 10*time.Second)
+		if !r.Passed || len(r.Checks) != 500 {
+			t.Fatalf("passed=%v checks=%d", r.Passed, len(r.Checks))
+		}
+	})
+	t.Run("output with no checks keeps the tail, not the head", func(t *testing.T) {
+		r := fixture(t, "echo HEAD\nfor i in $(seq 1 2000); do echo line-$i; done\n", 10*time.Second)
+		if strings.Contains(r.Error, "HEAD") || !strings.Contains(r.Error, "line-2000") || len(r.Error) > 4000 {
+			t.Fatalf("error length %d", len(r.Error))
+		}
+	})
+	t.Run("invalid UTF-8 is replaced", func(t *testing.T) {
+		r := fixture(t, "printf 'PASS: caf\\xe9\\n'\n", 10*time.Second)
+		if len(r.Checks) != 1 || r.Checks[0].Message != "caf\uFFFD" {
+			t.Fatalf("%+v", r)
+		}
+	})
+}
+
+func TestRunReportsScriptProblems(t *testing.T) {
+	dir := t.TempDir()
+	lib := filepath.Join(dir, "lib.sh")
+	os.WriteFile(lib, []byte("pass() { echo \"PASS: $*\"; }\n"), 0o644)
+	t.Run("the lock file cannot be opened", func(t *testing.T) {
+		r := RunWith(filepath.Join(dir, "x.sh"), filepath.Join(dir, "no-such-dir", "lock"), lib, time.Second)
+		if r.Passed || !strings.HasPrefix(r.Error, "could not open the check lock") || r.Checks == nil {
+			t.Fatalf("%+v", r)
+		}
+	})
+	t.Run("a missing script is reported as output, not a pass", func(t *testing.T) {
+		r := RunWith(filepath.Join(dir, "missing.sh"), filepath.Join(dir, "lock"), lib, 10*time.Second)
+		if r.Passed || r.Error == "" {
+			t.Fatalf("%+v", r)
+		}
+	})
+	t.Run("a syntax error is reported", func(t *testing.T) {
+		r := fixture(t, "if then\n", 10*time.Second)
+		if r.Passed || r.Error == "" {
+			t.Fatalf("%+v", r)
+		}
+	})
+}
+
+func TestTimeoutMessage(t *testing.T) {
+	r := fixture(t, "sleep 30\n", 1*time.Second)
+	if r.Passed || r.Error != "check.sh timed out after 1s" || r.Checks == nil || len(r.Checks) != 0 {
+		t.Fatalf("%+v", r)
+	}
+	// Checks printed before the deadline are not reported as a result.
+	r = fixture(t, "pass early\nsleep 30\n", 1*time.Second)
+	if r.Passed || len(r.Checks) != 0 || !strings.HasPrefix(r.Error, "check.sh timed out") {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestHTTPUnknownIDs(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, "index.json"), []byte(`[{"id":"pods-01-run","exam":"cka"},{"id":"evil-01-x","exam":"../x"},{"id":"odd","exam":"cka"}]`), 0o644)
+	h := Handler(root)
+	for _, id := range []string{"odd", "evil-01-x", "-01-x", "pods-01-run%00", "pods-01-run%20", "PODS-01-RUN", "pods-x-run", "a%2Fb", "%2e%2e"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("POST", "/api/check/"+id, nil))
+		if rec.Code != 404 && rec.Code != 301 {
+			t.Errorf("id %q: status %d", id, rec.Code)
+		}
+		if rec.Code == 404 && !strings.Contains(rec.Body.String(), "no check.sh") {
+			t.Errorf("id %q: %s", id, rec.Body)
+		}
+	}
+}

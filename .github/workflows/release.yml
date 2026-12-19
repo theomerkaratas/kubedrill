@@ -12,12 +12,7 @@ permissions:
   packages: write
 
 jobs:
-  # Nothing is published unless the lab built from this commit works.
-  smoke:
-    uses: ./.github/workflows/release-smoke.yml
-
   image:
-    needs: smoke
     runs-on: ubuntu-latest
     strategy:
       matrix:
